@@ -105,6 +105,19 @@ class CardWidget extends WidgetType {
         view.dispatch({ selection: { anchor: editPos(view.state.doc, view.posAtDOM(wrap)) }, scrollIntoView: true });
         view.focus();
       },
+      onChange: (nextBody) => {
+        const start = view.posAtDOM(wrap);
+        const hit = view.state.field(cardState).found.find((f) => start >= f.from && start <= f.to);
+        if (!hit) return;
+        const open = view.state.doc.lineAt(hit.from);
+        const close = view.state.doc.lineAt(hit.to);
+        if (close.number <= open.number) return;
+        const prefix = (/^[ \t>]*/.exec(open.text) || [''])[0];
+        const bodyLines = String(nextBody || '').split('\n').map((l) => (prefix ? prefix + l : l)).join('\n');
+        const from = open.to;
+        const to = close.from;
+        view.dispatch({ changes: { from, to, insert: '\n' + bodyLines + '\n' } });
+      },
       returnFocus: (el) => returnEditorFocus(view, el),
     });
     wrap._card = h;

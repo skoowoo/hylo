@@ -1,5 +1,6 @@
 // Chrome shared by every fence renderer: sizing, toolbar, fullscreen overlay, theme tokens.
 import { lineIconNode } from '../../line-icons.js';
+import { injectStyle } from './fields.js';
 
 const STYLE_ID = 'hy-card-style';
 
@@ -25,7 +26,7 @@ const CSS = `
 .hy-card .markmap-node:not([data-depth="1"],[data-depth="2"],[data-depth="3"]) .markmap-foreign>div>div{color:var(--muted,#696b75);font-size:var(--text-sm,.8125rem)}
 .hy-card .markmap-foreign code{font:.85em var(--font-mono,ui-monospace,monospace);padding:.1em .35em;border-radius:var(--r-xs,4px)}
 .hy-card-body{width:100%}
-.hy-card-body svg{width:100%;height:100%;display:block}
+.hy-card-body>svg{width:100%;height:100%;display:block}
 .hy-card-bar{position:absolute;top:8px;right:8px;display:flex;gap:4px;opacity:0;transition:opacity var(--motion-base,160ms);will-change:opacity;z-index:1}
 .hy-card:hover .hy-card-bar,.hy-card:focus-within .hy-card-bar{opacity:1}
 .hy-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;width:24px;height:24px;color:var(--muted,#696b75);border-radius:var(--r-sm,6px);transition:background-color var(--motion-fast,100ms),color var(--motion-fast,100ms)}
@@ -57,11 +58,7 @@ const CSS = `
 `;
 
 export function ensureStyle() {
-  if (document.getElementById(STYLE_ID)) return;
-  const el = document.createElement('style');
-  el.id = STYLE_ID;
-  el.textContent = CSS;
-  document.head.appendChild(el);
+  injectStyle(STYLE_ID, CSS);
 }
 
 export function iconButton(name, title, fn) {
@@ -88,7 +85,7 @@ const FADE_MS = 160;
 
 // Lightbox-style overlay: scrim click, Esc, focus held on its buttons and restored on close.
 // returnFocus(el) lets the host take focus back itself (true if it did).
-function openOverlay({ lang, source, renderer, onClose, returnFocus }) {
+function openOverlay({ lang, source, renderer, zoomable = true, onChange, onClose, returnFocus }) {
   const prevFocus = document.activeElement;
   const overlay = document.createElement('div');
   overlay.className = 'hy-card-full hy-card-full-hidden';
@@ -116,9 +113,10 @@ function openOverlay({ lang, source, renderer, onClose, returnFocus }) {
     if (prevFocus && prevFocus.isConnected && !(returnFocus && returnFocus(prevFocus))) prevFocus.focus({ preventScroll: true });
     onClose();
   };
-  const fit = iconButton('fit', 'Fit to view', () => inst && inst.fit && inst.fit());
+  const fit = zoomable ? iconButton('fit', 'Fit to view', () => inst && inst.fit && inst.fit()) : null;
   const shut = iconButton('close', 'Close (Esc)', close);
-  bar.append(...zoomButtons(() => inst), fit, shut);
+  if (zoomable) bar.append(...zoomButtons(() => inst), fit);
+  bar.append(shut);
   panel.append(body, bar);
   overlay.appendChild(panel);
 
@@ -128,8 +126,12 @@ function openOverlay({ lang, source, renderer, onClose, returnFocus }) {
       e.preventDefault();
       close();
     } else if (e.key === 'Tab') {
+      const buttons = [...bar.querySelectorAll('button:not(:disabled)')];
+      if (!buttons.length) return;
       e.preventDefault();
-      (document.activeElement === fit ? shut : fit).focus();
+      const idx = buttons.indexOf(document.activeElement);
+      const next = buttons[(idx + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length];
+      next.focus();
     }
   }
   document.addEventListener('keydown', onKey, true);
@@ -140,27 +142,35 @@ function openOverlay({ lang, source, renderer, onClose, returnFocus }) {
   requestAnimationFrame(() => {
     if (closed) return;
     overlay.classList.remove('hy-card-full-hidden');
-    inst = renderer.mount(body, source, { mode: 'full' });
+    inst = renderer.mount(body, source, {
+      mode: 'full',
+      bar,
+      onChange: onChange ? (next) => {
+        onChange(next);
+        if (inst) inst.update(next);
+      } : undefined,
+    });
   });
   return close;
 }
 
 // The card's box before anything is drawn in it, already at the size it keeps.
-export function cardFrame(lang, minHeight) {
+export function cardFrame(lang, minHeight, autosize = false) {
   const root = document.createElement('div');
   root.className = `hy-card hy-card-${lang}`;
   const body = root.appendChild(document.createElement('div'));
   body.className = 'hy-card-body';
-  body.style.height = minHeight + 'px';
+  if (autosize) body.style.minHeight = minHeight + 'px';
+  else body.style.height = minHeight + 'px';
   return { root, body };
 }
 
 // onEdit and returnFocus are supplied by the CM widget only; other hosts have no source to
 // jump to and no editor to refocus. mode tells the renderer which view state it may share:
 // 'card' | 'pip' | 'full'.
-export function mountShell({ into, lang, source, renderer, minHeight, onEdit, returnFocus, mode = 'card' }) {
+export function mountShell({ into, lang, source, renderer, minHeight, zoomable = true, autosize = false, onEdit, onChange, returnFocus, mode = 'card', partial = false }) {
   ensureStyle();
-  const { root, body } = cardFrame(lang, minHeight);
+  const { root, body } = cardFrame(lang, minHeight, autosize);
 
   let inst = null;
   let current = source;
@@ -177,11 +187,15 @@ export function mountShell({ into, lang, source, renderer, minHeight, onEdit, re
 
   const bar = document.createElement('div');
   bar.className = 'hy-card-bar';
+  if (zoomable) {
+    bar.append(
+      ...zoomButtons(() => inst),
+      iconButton('fit', 'Fit to view', () => inst && inst.fit && inst.fit()),
+    );
+  }
   bar.append(
-    ...zoomButtons(() => inst),
-    iconButton('fit', 'Fit to view', () => inst && inst.fit && inst.fit()),
     iconButton('expand', 'Fullscreen', () => {
-      if (!closeOverlay) closeOverlay = openOverlay({ lang, source: current, renderer, returnFocus, onClose: () => { closeOverlay = null; } });
+      if (!closeOverlay) closeOverlay = openOverlay({ lang, source: current, renderer, zoomable, onChange, returnFocus, onClose: () => { closeOverlay = null; } });
     }),
   );
   if (onEdit) bar.append(iconButton('code', 'Edit source', () => onEdit()));
@@ -193,7 +207,8 @@ export function mountShell({ into, lang, source, renderer, minHeight, onEdit, re
   // mounts now; a detached one when it's laid out with a width.
   const mountNow = () => {
     try {
-      inst = renderer.mount(body, current, { mode, onError: fail });
+      if (autosize) body.style.minHeight = '';
+      inst = renderer.mount(body, current, { mode, partial, onError: fail, onChange, bar });
     } catch (e) {
       fail(e);
     }
@@ -207,9 +222,9 @@ export function mountShell({ into, lang, source, renderer, minHeight, onEdit, re
   else ro.observe(body);
 
   return {
-    update(next) {
+    update(next, opts) {
       current = next;
-      if (inst) inst.update(next);
+      if (inst) inst.update(next, opts);
     },
     destroy() {
       destroyed = true;
@@ -222,7 +237,7 @@ export function mountShell({ into, lang, source, renderer, minHeight, onEdit, re
 
 // Chrome for inline cards: only the Edit button, the body just grows with the content.
 // Attached before the renderer mounts, so it lays out at its final size right away.
-export function mountInline({ into, lang, source, renderer, onEdit, mode = 'card', partial = false }) {
+export function mountInline({ into, lang, source, renderer, onEdit, onChange, mode = 'card', partial = false }) {
   ensureStyle();
   const root = document.createElement('div');
   root.className = `hy-card hy-card-inline hy-card-${lang}`;
@@ -238,7 +253,7 @@ export function mountInline({ into, lang, source, renderer, onEdit, mode = 'card
   into.replaceChildren(root);
   let inst = null;
   try {
-    inst = renderer.mount(body, source, { mode, partial });
+    inst = renderer.mount(body, source, { mode, partial, onChange });
   } catch (e) {
     const msg = document.createElement('div');
     msg.className = 'hy-card-error';

@@ -20,6 +20,9 @@
         return invoke("plugin:clipboard-manager|write_image", { image: image });
       },
     },
+    saveToDownloads: function (filename, bytes) {
+      return invoke("save_to_downloads", { filename: filename, bytes: bytes });
+    },
     stopServer: function (opts) {
       return invoke("stop_hylo_server", { opts: opts || {} });
     },

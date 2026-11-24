@@ -173,7 +173,7 @@ export function cardPip(cardState) {
 
     active(view) {
       const { found } = view.state.field(cardState);
-      return found.find((f) => !cardEntry(f.info).inline && headInBlock(view.state, f.from, f.to));
+      return found.find((f) => cardEntry(f.info).pip && headInBlock(view.state, f.from, f.to));
     }
 
     sync(view) {

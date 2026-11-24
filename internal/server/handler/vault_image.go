@@ -12,12 +12,10 @@ import (
 	"github.com/hardhacker/hylo/internal/storage"
 )
 
-// writeImageHeaders sets the headers for serving a stored image. The sandbox
-// CSP and nosniff keep an SVG opened as a top-level document from running
-// scripts on the app origin; <img> embedding is unaffected.
-func writeImageHeaders(w http.ResponseWriter, ext, cacheControl string) {
+// Sandbox SVG documents without blocking <img> embedding.
+func writeImageHeaders(w http.ResponseWriter, contentType, cacheControl string) {
 	h := w.Header()
-	h.Set("Content-Type", storage.ImageContentType(ext))
+	h.Set("Content-Type", contentType)
 	h.Set("Cache-Control", cacheControl)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
@@ -127,7 +125,7 @@ func (gh *VaultHandler) ServeAsset(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	writeImageHeaders(w, filepath.Ext(abs), "public, max-age=31536000, immutable")
+	writeImageHeaders(w, storage.ImageContentType(filepath.Ext(abs)), "public, max-age=31536000, immutable")
 	_, _ = io.Copy(w, f)
 }
 
@@ -165,7 +163,7 @@ func (gh *VaultHandler) ServeImageByName(w http.ResponseWriter, r *http.Request)
 	}
 	defer f.Close()
 
-	writeImageHeaders(w, filepath.Ext(abs), "public, max-age=3600")
+	writeImageHeaders(w, storage.ImageContentType(filepath.Ext(abs)), "public, max-age=3600")
 	_, _ = io.Copy(w, f)
 }
 
@@ -200,7 +198,7 @@ func (gh *VaultHandler) ServeImageAt(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	writeImageHeaders(w, filepath.Ext(abs), "public, max-age=3600")
+	writeImageHeaders(w, storage.ImageContentType(filepath.Ext(abs)), "public, max-age=3600")
 	_, _ = io.Copy(w, f)
 }
 

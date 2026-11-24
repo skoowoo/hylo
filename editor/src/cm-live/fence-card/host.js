@@ -8,13 +8,13 @@ import { focusInPlace } from '../focus.js';
 // With `replace`, the card takes that node's place first and, when its renderer is
 // already loaded, mounts there at once, at its final size.
 // `partial` marks a source still being typed or streamed; update can change it.
-export function mountCard(info, source, { onEdit, returnFocus, mode, replace, partial = false } = {}) {
+export function mountCard(info, source, { onEdit, onChange, returnFocus, mode, replace, partial = false } = {}) {
   const entry = cardEntry(info);
   ensureStyle();
   const el = document.createElement('div');
   el.className = 'hy-card-slot';
   if (entry.inline) el.style.minHeight = entry.minHeight + 'px';
-  else el.appendChild(cardFrame(entry.lang, entry.minHeight).root);
+  else el.appendChild(cardFrame(entry.lang, entry.minHeight, entry.autosize).root);
   let shell = null;
   let latest = source;
   let destroyed = false;
@@ -23,8 +23,8 @@ export function mountCard(info, source, { onEdit, returnFocus, mode, replace, pa
     if (destroyed) return;
     el.style.minHeight = '';
     shell = entry.inline
-      ? mountInline({ into: el, lang: entry.lang, source: latest, renderer, onEdit, mode, partial })
-      : mountShell({ into: el, lang: entry.lang, source: latest, renderer, minHeight: entry.minHeight, onEdit, returnFocus, mode });
+      ? mountInline({ into: el, lang: entry.lang, source: latest, renderer, onEdit, onChange, mode, partial })
+      : mountShell({ into: el, lang: entry.lang, source: latest, renderer, minHeight: entry.minHeight, zoomable: entry.zoomable, autosize: entry.autosize, onEdit, onChange, returnFocus, mode, partial });
   };
   if (replace) replace.replaceWith(el);
   if (replace && entry.renderer) mount(entry.renderer);

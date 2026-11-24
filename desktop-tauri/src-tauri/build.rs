@@ -20,6 +20,7 @@ fn main() {
             "notify_get_settings",
             "notify_set_settings",
             "notify_preview_sound",
+            "save_to_downloads",
             "toggle_maximize",
             "onboarding_get",
             "onboarding_set_step",

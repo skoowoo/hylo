@@ -4,9 +4,9 @@
 // keeps a card out of notes: it only renders where marked HTML is hydrated (chat).
 const entries = new Map();
 
-export function registerFenceCard({ lang, alias = [], load, minHeight = 280, inline = false, editor = true }) {
+export function registerFenceCard({ lang, alias = [], load, minHeight = 280, inline = false, editor = true, zoomable = true, autosize = false, pip = !inline }) {
   // `renderer` is set once loaded, so later cards can mount synchronously.
-  const entry = { lang, minHeight, inline, editor, renderer: null };
+  const entry = { lang, minHeight, inline, editor, zoomable, autosize, pip, renderer: null };
   let pending = null;
   entry.load = () => (pending = pending || load().then((r) => (entry.renderer = r), (e) => { pending = null; throw e; }));
   for (const name of [lang, ...alias]) entries.set(name.toLowerCase(), entry);
@@ -17,6 +17,7 @@ export function cardEntry(info) {
 }
 
 registerFenceCard({ lang: 'mindmap', load: () => import('./mindmap.js'), minHeight: 360 });
+registerFenceCard({ lang: 'share', load: () => import('./share.js'), minHeight: 340, zoomable: false, autosize: true, pip: false });
 registerFenceCard({ lang: 'choices', load: () => import('./choices.js'), minHeight: 36, inline: true, editor: false });
 registerFenceCard({ lang: 'proposal', load: () => import('./proposal.js'), minHeight: 120, inline: true, editor: false });
 registerFenceCard({ lang: 'receipt', load: () => import('./receipt.js'), minHeight: 48, inline: true, editor: false });

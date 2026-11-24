@@ -16,5 +16,6 @@ export function bundleOptions(outdir) {
     minify: true,
     target: ['chrome120'],
     treeShaking: true,
+    loader: { '.png': 'dataurl' },
   };
 }

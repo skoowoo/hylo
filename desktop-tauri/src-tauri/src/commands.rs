@@ -278,6 +278,42 @@ fn notify_preview_sound(sound: String) {
     notify::play_sound(&sound);
 }
 
+#[tauri::command]
+fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    let safe_name = std::path::Path::new(&filename)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty() && *s != "." && *s != "..")
+        .unwrap_or("hylo-share.png");
+    let dir = app
+        .path()
+        .download_dir()
+        .map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut target = dir.join(safe_name);
+    if target.exists() {
+        let stem = target
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("hylo-share")
+            .to_string();
+        let ext = target
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(|s| format!(".{s}"))
+            .unwrap_or_default();
+        for n in 1..1000 {
+            let candidate = dir.join(format!("{stem} ({n}){ext}"));
+            if !candidate.exists() {
+                target = candidate;
+                break;
+            }
+        }
+    }
+    std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
 pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         servers::check_server,
@@ -299,6 +335,7 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         notify_get_settings,
         notify_set_settings,
         notify_preview_sound,
+        save_to_downloads,
         toggle_maximize,
         crate::onboarding::onboarding_get,
         crate::onboarding::onboarding_set_step,

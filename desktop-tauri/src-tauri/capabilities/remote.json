@@ -25,6 +25,7 @@
     "allow-notify-get-settings",
     "allow-notify-set-settings",
     "allow-notify-preview-sound",
+    "allow-save-to-downloads",
     "allow-toggle-maximize"
   ]
 }

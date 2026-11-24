@@ -9,7 +9,7 @@
   }
 
   // Mirrors the registry in editor/src/cm-live/fence-card/registry.js; only these load the chunk.
-  var CARD_LANGS = ['mindmap', 'choices', 'proposal', 'receipt', 'sources', 'embed'];
+  var CARD_LANGS = ['mindmap', 'share', 'choices', 'proposal', 'receipt', 'sources', 'embed'];
   var FENCE_CARD_SEL = CARD_LANGS.map(function (l) {
     return 'pre > code.language-' + l;
   }).join(', ');

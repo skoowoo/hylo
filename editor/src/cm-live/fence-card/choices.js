@@ -1,6 +1,7 @@
 // Chat-only options card; `- [ ]` items allow several picks. Static until a host
 // calls el._hyChoices.setState({ mode, picked }); picks bubble as `hylo:choice`.
 import { lineIconNode } from '../../line-icons.js';
+import { injectStyle } from './fields.js';
 
 const STYLE_ID = 'hy-choices-style';
 
@@ -46,14 +47,6 @@ const CSS = `
 .hy-proposal .hy-choices-col{background:transparent;padding:0;margin-inline:-12px}
 `;
 
-function ensureStyle() {
-  if (document.getElementById(STYLE_ID)) return;
-  const el = document.createElement('style');
-  el.id = STYLE_ID;
-  el.textContent = CSS;
-  document.head.appendChild(el);
-}
-
 const ITEM = /^\s*(?:[-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?(.*\S)\s*$/;
 const SEP = ', ';
 
@@ -90,7 +83,7 @@ export function pickedOptions(options, reply) {
 }
 
 export function mount(el, source, ctx = {}) {
-  ensureStyle();
+  injectStyle(STYLE_ID, CSS);
   el.classList.add('hy-choices-host');
   let parsed = parseChoices(source);
   let state = { mode: 'static', picked: '' };

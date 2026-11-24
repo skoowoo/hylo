@@ -73,7 +73,7 @@ func (a *AgentAPI) ChatUploadGET(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
-	writeImageHeaders(w, filepath.Ext(id), "private, max-age=86400")
+	writeImageHeaders(w, storage.ImageContentType(filepath.Ext(id)), "private, max-age=86400")
 	http.ServeContent(w, r, id, st.ModTime(), f)
 }
 

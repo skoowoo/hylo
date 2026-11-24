@@ -218,6 +218,7 @@ func newRouter(
 	embeds, embedProgress := handler.NewEmbedHandlers(vault, proxy)
 	mux.Handle("POST /api/embeds", embeds)
 	mux.Handle("POST /api/embeds/progress", embedProgress)
+	mux.Handle("GET /api/embeds/image", handler.NewEmbedImageHandler(vault, proxy))
 
 	// Vault REST
 	mux.HandleFunc("POST /api/vault/read", gh.Read)

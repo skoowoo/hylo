@@ -37,6 +37,7 @@ const (
 	pruneEvery = time.Hour
 
 	maxBody  = 1 << 20
+	maxImage = 10 << 20
 	sniffLen = 4096
 
 	// MaxURLs is the most URLs one /api/embeds request may carry.
@@ -90,6 +91,49 @@ func NewResolver(v *storage.Vault, proxy config.Proxy) *Resolver {
 		now:      time.Now,
 		inflight: map[string]*flight{},
 	}
+}
+
+// FetchImage fetches an image URL through the resolver's SSRF-safe client so the
+// frontend can inline external embed thumbnails into exported share card PNGs.
+func (r *Resolver) FetchImage(ctx context.Context, rawURL string) ([]byte, string, error) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return nil, "", errBlocked
+	}
+	if !r.allowPrivate {
+		if err := validateURL(u); err != nil {
+			return nil, "", err
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, "", err
+	}
+	req.Header.Set("User-Agent", browserUA)
+	req.Header.Set("Accept", "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8")
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, "", errors.New("upstream error")
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxImage+1))
+	if err != nil {
+		return nil, "", err
+	}
+	if len(data) > maxImage {
+		return nil, "", errors.New("image too large")
+	}
+	ct, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	if !strings.HasPrefix(ct, "image/") {
+		ct = http.DetectContentType(data)
+	}
+	if !strings.HasPrefix(ct, "image/") {
+		return nil, "", errors.New("not an image")
+	}
+	return data, ct, nil
 }
 
 // ResolveEach emits each URL's result as soon as it is known: cached rows at

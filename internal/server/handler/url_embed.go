@@ -17,6 +17,31 @@ func NewEmbedHandlers(v *storage.Vault, proxy config.Proxy) (list, progress http
 	return &embedHandler{resolver: r}, &embedProgress{resolver: r}
 }
 
+// NewEmbedImageHandler returns GET /api/embeds/image?url=... for same-origin
+// thumbnail inlining when exporting share cards to PNG.
+func NewEmbedImageHandler(v *storage.Vault, proxy config.Proxy) http.Handler {
+	return &embedImage{resolver: urlembed.NewResolver(v, proxy)}
+}
+
+type embedImage struct {
+	resolver *urlembed.Resolver
+}
+
+func (h *embedImage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	raw := r.URL.Query().Get("url")
+	if raw == "" {
+		http.Error(w, "missing url", http.StatusBadRequest)
+		return
+	}
+	data, ct, err := h.resolver.FetchImage(r.Context(), raw)
+	if err != nil {
+		http.Error(w, "failed to fetch image", http.StatusBadGateway)
+		return
+	}
+	writeImageHeaders(w, ct, "private, max-age=3600")
+	_, _ = w.Write(data)
+}
+
 type embedHandler struct {
 	resolver *urlembed.Resolver
 }

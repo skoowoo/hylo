@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,49 @@ import (
 	"github.com/hardhacker/hylo/internal/config"
 	"github.com/hardhacker/hylo/internal/storage"
 )
+
+func TestEmbedImageSafeHeaders(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		contentType string
+		body        []byte
+	}{
+		{"svg", "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.domain)</script></svg>`)},
+		{"png", "image/png", tinyPNG(t)},
+		{"avif", "image/avif", []byte("avif image")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				_, _ = w.Write(tc.body)
+			}))
+			t.Cleanup(upstream.Close)
+			proxy, err := config.ParseProxy(upstream.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := NewEmbedImageHandler(nil, proxy)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/embeds/image?url="+url.QueryEscape("http://93.184.216.34/image."+tc.name), nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+			}
+			for key, want := range map[string]string{
+				"Content-Type":            tc.contentType,
+				"Cache-Control":           "private, max-age=3600",
+				"X-Content-Type-Options":  "nosniff",
+				"Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+			} {
+				if got := rec.Header().Get(key); got != want {
+					t.Errorf("%s = %q, want %q", key, got, want)
+				}
+			}
+			if !bytes.Equal(rec.Body.Bytes(), tc.body) {
+				t.Fatal("image body changed")
+			}
+		})
+	}
+}
 
 func TestEmbedsCachedAndRejected(t *testing.T) {
 	v, err := storage.New(t.TempDir())

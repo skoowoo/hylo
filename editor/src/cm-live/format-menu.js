@@ -11,6 +11,7 @@ import { FORMAT_KEYS } from './format-keymap.js';
 import { charPosAtCoords, wordRangeAt } from './cjk-words.js';
 import { touchedLines } from './selection-lines.js';
 import { lineIcon } from '../line-icons.js';
+import { convertToShareFence } from './fence-card/share-convert.js';
 
 // Right-click formatting menu. There's no native context menu to coexist
 // with here — the desktop shell never wires up `webContents.on('context-
@@ -88,6 +89,7 @@ const ICONS = {
   code: lineIcon('code'),
   link: lineIcon('link'),
   quote: lineIcon('quote'),
+  share: lineIcon('layers'),
 };
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -131,6 +133,30 @@ const canPaste = () => !!(navigator.clipboard && navigator.clipboard.readText);
 // Each action owns its own isActive check instead of branching on `group` —
 // group only decides menu layout (which section it's in, and whether it
 // needs real selected text to be enabled), not which state it reflects.
+function convertSelectionToShare(view) {
+  const { state } = view;
+  const sel = state.selection.main;
+  if (sel.empty) return false;
+  const raw = state.sliceDoc(sel.from, sel.to);
+  if (!raw.trim()) return false;
+  const fence = convertToShareFence(raw);
+  const doc = state.doc;
+  const before = sel.from > 0 ? doc.sliceString(sel.from - 1, sel.from) : '\n';
+  const after = sel.to < doc.length ? doc.sliceString(sel.to, sel.to + 1) : '';
+  const lead = before === '\n' ? '' : '\n';
+  const trail = after === '\n' ? '' : '\n';
+  const insert = lead + fence + trail;
+  // Place caret outside the fence so the card renders immediately.
+  const anchor = sel.from + lead.length + fence.length + (trail ? 1 : 0);
+  view.dispatch({
+    changes: { from: sel.from, to: sel.to, insert },
+    selection: { anchor: Math.min(anchor, sel.from + insert.length) },
+    scrollIntoView: true,
+    userEvent: 'input.share',
+  });
+  return true;
+}
+
 const ACTIONS = [
   { id: 'cut', label: 'Cut', group: 'clipboard', key: 'Mod-x', run: clipboardCommand('cut'), isActive: () => false },
   { id: 'copy', label: 'Copy', group: 'clipboard', key: 'Mod-c', run: clipboardCommand('copy'), isActive: () => false },
@@ -144,6 +170,7 @@ const ACTIONS = [
   { id: 'ordered', label: 'Numbered List', group: 'block', run: toggleOrderedList, isActive: (state, sel) => listFormatActiveAt(state, sel) === 'ordered' },
   { id: 'task', label: 'Checklist', group: 'block', run: toggleTaskList, isActive: (state, sel) => listFormatActiveAt(state, sel) === 'task' },
   { id: 'quote', label: 'Quote', group: 'block', run: toggleBlockquote, isActive: quoteFormatActiveAt },
+  { id: 'share', label: 'Share Card', group: 'share', run: convertSelectionToShare, isActive: () => false },
 ];
 
 class FormatMenuPlugin {
@@ -207,6 +234,7 @@ class FormatMenuPlugin {
       code: sel.empty || trimmedSel.from >= trimmedSel.to
         || rangeTouchesCodeBlock(view.state, sel.from, sel.to)
         || rangeCrossesBlock(view.state, sel.from, sel.to),
+      share: sel.empty || trimmedSel.from >= trimmedSel.to,
     };
 
     const dom = this._dom();

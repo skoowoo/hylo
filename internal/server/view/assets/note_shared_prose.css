@@ -94,6 +94,9 @@
     .prose pre:has(> code.language-mindmap) {
       box-sizing: border-box; min-height: 360px;
     }
+    .prose pre:has(> code.language-share) {
+      box-sizing: border-box; min-height: 340px;
+    }
     .prose pre:has(> code.language-embed) {
       box-sizing: border-box; min-height: 84px;
     }

@@ -70,6 +70,7 @@ func TestPlainTextCards(t *testing.T) {
 		"```proposal\ntitle: Daily AI briefing\nsummary: Every day at 08:00\ndetails: Main bot · daily 08:00\n- Go ahead\n- Not now\n```\n\n" +
 		"```receipt\ntitle: Daily briefing is on\n- Runs at 08:00\nundo: Undo it\nids: trigger 9f/a1\n```\n\n" +
 		"```mindmap\n# Pricing\n## Value metric\n- per seat\n- per usage\n  - API calls\n\nignored paragraph\n## Packaging\n- Free\n```\n\n" +
+		"```share\nratio: 3:4\ntheme: editorial\nkicker: Note · 01/04\nfooter: @skoowu\n---\n**Headline**: body text.\n```\n\n" +
 		"- item\n\n  ```choices\n  - nested\n  ```"
 	want := "Today:\n\nhttps://a.example/1\nhttps://a.example/2\n\nWhy it matters.\n\n" +
 		"- Yes, go ahead\n- Not now\n\n" +
@@ -78,6 +79,7 @@ func TestPlainTextCards(t *testing.T) {
 		"Daily AI briefing\nEvery day at 08:00\nMain bot · daily 08:00\n- Go ahead\n- Not now\n\n" +
 		"✓ Daily briefing is on\n- Runs at 08:00\n↩ Undo it\n\n" +
 		"[Mind map: view on desktop]\n\n" +
+		"Note · 01/04\nHeadline: body text.\n@skoowu\n\n" +
 		"- item\n\n  - nested"
 	if got := plainText(in); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
