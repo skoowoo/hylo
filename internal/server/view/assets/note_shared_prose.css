@@ -50,6 +50,10 @@
 
     .prose strong { color: var(--prose-strong); font-weight: 600; }
     .prose em     { color: var(--prose-em); font-style: italic; }
+    .prose mark   {
+      background: var(--highlight-bg); color: inherit;
+      border-radius: var(--r-xs); padding: 0.05em 0;
+    }
     /* Color carries the link, not an underline — matches the CM6 editor's
        .cm-lp-link (cm-live/theme.js) so a note reads the same in both. */
     .prose a {

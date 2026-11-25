@@ -1,6 +1,8 @@
 import { EditorSelection } from '@codemirror/state';
+import { syntaxTree } from '@codemirror/language';
 import { rangeTouchesCode, rangeTouchesCodeBlock, rangeCrossesBlock, trimWhitespace } from './format-guards.js';
 import { resolveAncestor } from './tree-utils.js';
+import { readingMode } from './selection.js';
 
 // Bold/italic/strikethrough toggle commands for the right-click format menu
 // (format-menu.js). CM6 ships no markdown-formatting commands at all (only
@@ -36,9 +38,43 @@ function stripMarks(state, node, markName, range) {
   return { changes, range: EditorSelection.range(changes.mapPos(range.anchor, -1), changes.mapPos(range.head, -1)) };
 }
 
-function toggleWrap(view, { nodeNames, markName, markStart, markEnd, touchesCode = rangeTouchesCode }) {
+function wrapHighlight(state, from, to, inReading) {
+  const spans = [];
+  syntaxTree(state).iterate({
+    enter(node) {
+      if (node.name === 'Highlight') spans.push(node.node);
+    },
+  });
+  const merged = new Set();
+  let expanded;
+  do {
+    expanded = false;
+    for (const node of spans) {
+      if (merged.has(node) || node.to < from || node.from > to) continue;
+      merged.add(node);
+      from = Math.min(from, node.from);
+      to = Math.max(to, node.to);
+      expanded = true;
+    }
+  } while (expanded);
+  const edits = [];
+  for (const node of merged) {
+    for (const mark of node.getChildren('HighlightMark')) edits.push({ from: mark.from, to: mark.to });
+  }
+  // Keep one pair around the union, including partially selected highlights.
+  const changes = state.changes(edits);
+  const text = changes.apply(state.doc).sliceString(changes.mapPos(from), changes.mapPos(to));
+  const end = from + 2 + text.length;
+  return {
+    changes: { from, to, insert: '==' + text + '==' },
+    range: inReading ? EditorSelection.cursor(end) : EditorSelection.range(from + 2, end),
+  };
+}
+
+function toggleWrap(view, { nodeNames, markName, markStart, markEnd, touchesCode = rangeTouchesCode, scrollIntoView = true, allowInReading = false, wrapRange }) {
   const state = view.state;
-  if (state.readOnly) return false;
+  const inReading = state.facet(readingMode);
+  if (state.readOnly && !(allowInReading && inReading)) return false;
   const tr = state.changeByRange(range => {
     // Code content is verbatim — inserting mark characters into it doesn't
     // format anything, so leave it untouched regardless of selection shape.
@@ -50,6 +86,7 @@ function toggleWrap(view, { nodeNames, markName, markStart, markEnd, touchesCode
       const node = enclosingNode(state, range, nodeNames);
       const stripped = node && stripMarks(state, node, markName, range);
       if (stripped) return stripped;
+      if (inReading) return { range };
       // Second press on a pair it just inserted takes the pair back out.
       if (state.sliceDoc(pos - markStart.length, pos) === markStart && state.sliceDoc(pos, pos + markEnd.length) === markEnd) {
         const changes = [{ from: pos - markStart.length, to: pos + markEnd.length, insert: '' }];
@@ -90,24 +127,40 @@ function toggleWrap(view, { nodeNames, markName, markStart, markEnd, touchesCode
       ];
       const newFrom = open.from;
       const newTo = newFrom + (close.from - open.to);
-      return { changes, range: EditorSelection.range(newFrom, newTo) };
+      return { changes, range: inReading ? EditorSelection.cursor(newTo) : EditorSelection.range(newFrom, newTo) };
     }
     // Not wrapped — wrap the trimmed core, leaving any outer whitespace
     // untouched outside the marks.
+    if (wrapRange) return wrapRange(state, from, to, inReading);
     const changes = [
       { from, insert: markStart },
       { from: to, insert: markEnd },
     ];
     const newFrom = from + markStart.length;
     const newTo = to + markStart.length;
-    return { changes, range: EditorSelection.range(newFrom, newTo) };
+    return { changes, range: inReading ? EditorSelection.cursor(newTo) : EditorSelection.range(newFrom, newTo) };
   });
-  view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: 'input' }));
+  const wantScroll = inReading ? false : scrollIntoView;
+  const prevTop = !wantScroll && view.scrollDOM ? view.scrollDOM.scrollTop : null;
+  if (inReading) {
+    view.root?.getSelection?.()?.removeAllRanges();
+    if (view.hasFocus) view.contentDOM.blur();
+  }
+  view.dispatch(state.update(tr, { scrollIntoView: wantScroll, userEvent: 'input' }));
+  // WORKAROUND(wkwebview-scroll): WKWebView shifts scrollTop natively during CM6's measure() frame; pin back before paint.
+  if (prevTop !== null && typeof requestAnimationFrame === 'function') {
+    const nextDoc = view.state.doc;
+    requestAnimationFrame(() => {
+      if (view.dom?.isConnected && view.state.doc === nextDoc && view.scrollDOM && view.scrollDOM.scrollTop !== prevTop) {
+        view.scrollDOM.scrollTop = prevTop;
+      }
+    });
+  }
   return true;
 }
 
-export function toggleBold(view) {
-  return toggleWrap(view, { nodeNames: ['StrongEmphasis'], markName: 'EmphasisMark', markStart: '**', markEnd: '**' });
+export function toggleBold(view, opts) {
+  return toggleWrap(view, { nodeNames: ['StrongEmphasis'], markName: 'EmphasisMark', markStart: '**', markEnd: '**', ...opts });
 }
 
 // Inserts `*..*`, not `_..._`: underscores can't open/close emphasis
@@ -120,22 +173,27 @@ export function toggleBold(view) {
 // there's no real tradeoff here, `*` is simply the more correct default. The
 // two markers are equivalent to the parser either way (both resolve to the
 // same Emphasis node), so toggle-off recognizes existing `_text_` too.
-export function toggleItalic(view) {
-  return toggleWrap(view, { nodeNames: ['Emphasis'], markName: 'EmphasisMark', markStart: '*', markEnd: '*' });
+export function toggleItalic(view, opts) {
+  return toggleWrap(view, { nodeNames: ['Emphasis'], markName: 'EmphasisMark', markStart: '*', markEnd: '*', ...opts });
 }
 
-export function toggleStrikethrough(view) {
-  return toggleWrap(view, { nodeNames: ['Strikethrough'], markName: 'StrikethroughMark', markStart: '~~', markEnd: '~~' });
+export function toggleStrikethrough(view, opts) {
+  return toggleWrap(view, { nodeNames: ['Strikethrough'], markName: 'StrikethroughMark', markStart: '~~', markEnd: '~~', ...opts });
+}
+
+export function toggleHighlight(view, opts) {
+  return toggleWrap(view, { nodeNames: ['Highlight'], markName: 'HighlightMark', markStart: '==', markEnd: '==', allowInReading: true, wrapRange: wrapHighlight, ...opts });
 }
 
 // Only block code is off-limits here; an existing inline span is what this toggles off.
-export function toggleInlineCode(view) {
+export function toggleInlineCode(view, opts) {
   return toggleWrap(view, {
     nodeNames: ['InlineCode'],
     markName: 'CodeMark',
     markStart: '`',
     markEnd: '`',
     touchesCode: rangeTouchesCodeBlock,
+    ...opts,
   });
 }
 
@@ -143,7 +201,7 @@ const BARE_URL_RE = /^(?:https?:\/\/|www\.)\S+$/i;
 
 // Selected text becomes the label (caret lands in the empty URL); a selected
 // URL becomes the target (caret lands in the empty label).
-export function insertLink(view) {
+export function insertLink(view, { scrollIntoView = true } = {}) {
   const state = view.state;
   if (state.readOnly) return false;
   const tr = state.changeByRange(range => {
@@ -157,7 +215,7 @@ export function insertLink(view) {
     const insert = '[' + text + ']()';
     return { changes: { from, to, insert }, range: EditorSelection.cursor(from + insert.length - 1) };
   });
-  view.dispatch(state.update(tr, { scrollIntoView: true, userEvent: 'input' }));
+  view.dispatch(state.update(tr, { scrollIntoView, userEvent: 'input' }));
   return true;
 }
 
@@ -172,7 +230,7 @@ export function insertLink(view) {
 // toggleWrap would re-wrap it — CM6 has no primitive for splitting a range
 // at existing-format boundaries.
 export function inlineFormatActiveAt(state, range) {
-  const none = { bold: false, italic: false, strike: false };
+  const none = { bold: false, italic: false, strike: false, highlight: false };
   if (rangeTouchesCode(state, range.from, range.to)) return none;
   if (range.empty) return none;
   const { from, to } = trimWhitespace(state, range.from, range.to);
@@ -182,6 +240,7 @@ export function inlineFormatActiveAt(state, range) {
     bold: !!enclosingNode(state, r, ['StrongEmphasis']),
     italic: !!enclosingNode(state, r, ['Emphasis']),
     strike: !!enclosingNode(state, r, ['Strikethrough']),
+    highlight: !!enclosingNode(state, r, ['Highlight']),
   };
 }
 

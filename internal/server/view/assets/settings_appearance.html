@@ -33,6 +33,22 @@
                 </div>
                 <div class="settings-row">
                   <div>
+                    <span class="settings-label">Highlight color</span>
+                    <span class="settings-desc">Background color for ==highlighted== text.</span>
+                  </div>
+                  <div class="settings-row-ctrl">
+                    <div class="accent-swatches" role="radiogroup" aria-label="Highlight color">
+                      <template x-for="p in highlightPresets" :key="p.id">
+                        <button type="button" class="accent-swatch" role="radio"
+                                :class="{active: highlightPref===p.id}" :aria-checked="highlightPref===p.id"
+                                :style="'--sw:' + p.s" :title="p.name" :aria-label="p.name"
+                                @click="setHighlight(p.id)"></button>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-row">
+                  <div>
                     <span class="settings-label">Sidebar tint</span>
                     <span class="settings-desc">How much of the accent color tints the sidebar and the frame around your notes. The mark is the default; double-click to return to it.</span>
                   </div>

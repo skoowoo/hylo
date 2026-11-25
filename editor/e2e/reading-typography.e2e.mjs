@@ -53,6 +53,59 @@ const lineWidth = (page, needle) =>
     return v.coordsAtPos(at + needle.length, -1).right - v.coordsAtPos(at, 1).left;
   }, needle);
 
+test('reading view stays non-editable after an agent write and editing can resume', async (t) => {
+  const page = await open(t, '正文');
+  if (!page) return;
+  try {
+    await setReading(page, true);
+    assert.equal(await page.locator('.cm-content').getAttribute('contenteditable'), 'false');
+    const result = await page.evaluate(async () => {
+      const { cm, view } = window;
+      return cm.agentType(view, { pos: view.state.doc.length, text: '补充' }, { speed: 'instant' });
+    });
+    assert.equal(result.ok, true);
+    assert.equal(await page.locator('.cm-content').getAttribute('contenteditable'), 'false');
+    assert.equal(await page.evaluate(() => window.view.state.doc.toString()), '正文补充');
+    await setReading(page, false);
+    assert.equal(await page.locator('.cm-content').getAttribute('contenteditable'), 'true');
+    await page.locator('.cm-content').click();
+    await page.keyboard.type('x');
+    assert.match(await page.evaluate(() => window.view.state.doc.toString()), /x/);
+  } finally {
+    await page.close();
+  }
+});
+
+test('reading view allows right-click highlighting while remaining non-editable', async (t) => {
+  const page = await open(t, '待高亮文字');
+  if (!page) return;
+  try {
+    await page.evaluate(() => {
+      const { cm, view, reading } = window;
+      view.dispatch({ effects: reading.reconfigure([cm.readingExtensions(), cm.selectionFormatMenu()]) });
+    });
+    for (const highlighted of [true, false]) {
+      const point = await page.evaluate(() => {
+        const view = window.view;
+        const from = view.state.doc.toString().startsWith('==') ? 2 : 0;
+        const start = view.coordsAtPos(from, 1);
+        const end = view.coordsAtPos(from + 5, -1);
+        return { x: start.left, endX: end.right, y: (start.top + start.bottom) / 2 };
+      });
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      await page.mouse.move(point.endX, point.y, { steps: 5 });
+      await page.mouse.up();
+      await page.mouse.click((point.x + point.endX) / 2, point.y, { button: 'right' });
+      await page.locator('.cm-format-menu-row').filter({ hasText: /^Highlight/ }).click({ timeout: 3000 });
+      assert.equal(await page.evaluate(() => window.view.state.doc.toString()), highlighted ? '==待高亮文字==' : '待高亮文字');
+      assert.equal(await page.locator('.cm-content').getAttribute('contenteditable'), 'false');
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test('autospace separates CJK and Latin in reading view, not in code', async (t) => {
   const page = await open(t, '中文Latin中文\n\n`代码code代码`\n');
   if (!page) return;

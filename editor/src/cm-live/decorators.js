@@ -157,6 +157,7 @@ function decorateEmphasis(node, view, decos) {
   }
 }
 const decorateStrikethrough = decorateWrappedMark('StrikethroughMark', 'cm-lp-strike');
+const decorateHighlight = decorateWrappedMark('HighlightMark', 'cm-lp-highlight');
 const decorateInlineCode = decorateWrappedMark('CodeMark', 'cm-lp-code');
 
 // ── Blockquote — QuoteMark lives on leaf lines, not as Blockquote children.
@@ -553,6 +554,7 @@ export const nodeDecorators = {
   StrongEmphasis: decorateStrong,
   Emphasis: decorateEmphasis,
   Strikethrough: decorateStrikethrough,
+  Highlight: decorateHighlight,
   InlineCode: decorateInlineCode,
   Blockquote: decorateBlockquote,
   QuoteMark: decorateQuoteMark,

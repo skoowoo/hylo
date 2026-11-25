@@ -23,7 +23,7 @@ const agentWritingField = StateField.define({
     return on;
   },
   provide: (f) => [
-    EditorView.editable.compute([f], (state) => !state.field(f)),
+    EditorView.editable.computeN([f], (state) => state.field(f) ? [false] : []),
     EditorView.editorAttributes.compute([f], (state) => (state.field(f) ? { class: 'cm-agent-writing' } : {})),
   ],
 });

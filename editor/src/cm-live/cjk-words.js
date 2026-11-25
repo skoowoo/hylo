@@ -38,7 +38,7 @@ export const cjkWordSelection = EditorView.domEventHandlers({
     if (!word) return false;
     e.preventDefault();
     view.dispatch({ selection: word, userEvent: 'select.pointer' });
-    view.focus();
+    if (!view.hasFocus) view.focus();
     return true;
   },
 });

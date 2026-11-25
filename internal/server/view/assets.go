@@ -43,7 +43,7 @@ func init() {
 	modules := `window.__hyloModules = {"editor": "` + static.URL("editor.js") + `", "fenceCard": "` + static.URL("fence-card.js") + `"};` + "\n"
 	static.Bundle("bundle/home.js", modules+readAssets(
 		"clipboard.js", "shared_icons_line.js", "home_init.js", "live.js", "note_changes.js", "keys.js", "card_menu.js", "image_clipboard.js", "ac_list.js", "chat_slash.js",
-		"chat_reduce.js", "chat_text.js", "chat_kernel.js", "chat_rows.js", "chat_view.js",
+		"chat_reduce.js", "highlight.js", "chat_text.js", "chat_kernel.js", "chat_rows.js", "chat_view.js",
 		"list_tighten.js", "scrollbar.js", "graph_layout.js", "editor_session.js", "editor_agent.js", "content_pane.js", "note_activity.js",
 		"search_overlay.js", "confirm_dialog.js", "info_dialog.js", "servers_store.js",
 		"settings_modal.js", "settings_appearance.js", "settings_server.js", "settings_agentcli.js",

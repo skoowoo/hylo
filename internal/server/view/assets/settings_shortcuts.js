@@ -20,6 +20,8 @@
       ],
       // Taken by the OS/webview menus or hard-wired elsewhere (find).
       reservedKeys: ['Mod+Q', 'Mod+H', 'Mod+Alt+H', 'Mod+M', 'Mod+X', 'Mod+C', 'Mod+V', 'Mod+A', 'Mod+Z', 'Mod+Y', 'Mod+Shift+Z', 'Mod+F'],
+      // Owned by the editor's inline formatting keymap (format-keymap.js).
+      editorKeys: ['Mod+B', 'Mod+I', 'Mod+Shift+X', 'Mod+Shift+H', 'Mod+Shift+E', 'Mod+Shift+K'],
       getCombo(s) { return this.customKeys[s.id] || s.key; },
       fmtCombo(combo) {
         const parts = combo.split('+');
@@ -52,6 +54,7 @@
         } else if (!combo.startsWith('Mod+') && !/^F\d+$/.test(combo)) return 'Include ' + (this.isMac ? '⌘' : 'Ctrl') + ' or use a function key';
         if (/(^|\+)(Ctrl|Meta)\+/.test(combo)) return 'Unsupported modifier';
         if (this.reservedKeys.includes(combo)) return this.fmtCombo(combo) + ' is reserved by the system';
+        if (this.editorKeys.includes(combo)) return this.fmtCombo(combo) + ' is reserved by the editor';
         const other = this.shortcutDefs.find(d => d.id !== s.id && this.getCombo(d) === combo);
         if (other) return this.fmtCombo(combo) + ' is already used by ' + other.label;
         return '';

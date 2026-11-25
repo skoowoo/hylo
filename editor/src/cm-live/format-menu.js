@@ -1,7 +1,7 @@
 import clipboard from '../../../internal/server/view/assets/clipboard.js';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import {
-  toggleBold, toggleItalic, toggleStrikethrough, toggleInlineCode, insertLink,
+  toggleBold, toggleItalic, toggleStrikethrough, toggleHighlight, toggleInlineCode, insertLink,
   inlineFormatActiveAt, inlineCodeActiveAt,
 } from './inline-format.js';
 import { toggleBulletList, toggleOrderedList, toggleTaskList, listFormatActiveAt } from './list-format.js';
@@ -12,6 +12,7 @@ import { charPosAtCoords, wordRangeAt } from './cjk-words.js';
 import { touchedLines } from './selection-lines.js';
 import { lineIcon } from '../line-icons.js';
 import { convertToShareFence } from './fence-card/share-convert.js';
+import { readingMode } from './selection.js';
 
 // Right-click formatting menu. There's no native context menu to coexist
 // with here — the desktop shell never wires up `webContents.on('context-
@@ -80,6 +81,7 @@ const ICONS = {
   bold: lineIcon('bold'),
   italic: lineIcon('italic'),
   strike: lineIcon('strikethrough'),
+  highlight: lineIcon('highlighter'),
   bullet: lineIcon('bullet-list'),
   ordered: lineIcon('ordered-list'),
   task: lineIcon('task-list'),
@@ -161,11 +163,12 @@ const ACTIONS = [
   { id: 'cut', label: 'Cut', group: 'clipboard', key: 'Mod-x', run: clipboardCommand('cut'), isActive: () => false },
   { id: 'copy', label: 'Copy', group: 'clipboard', key: 'Mod-c', run: clipboardCommand('copy'), isActive: () => false },
   { id: 'paste', label: 'Paste', group: 'clipboard', key: 'Mod-v', run: pasteFromClipboard, isActive: () => false },
-  { id: 'bold', label: 'Bold', group: 'inline', key: FORMAT_KEYS.bold, run: toggleBold, isActive: (state, sel) => inlineFormatActiveAt(state, sel).bold },
-  { id: 'italic', label: 'Italic', group: 'inline', key: FORMAT_KEYS.italic, run: toggleItalic, isActive: (state, sel) => inlineFormatActiveAt(state, sel).italic },
-  { id: 'strike', label: 'Strikethrough', group: 'inline', key: FORMAT_KEYS.strike, run: toggleStrikethrough, isActive: (state, sel) => inlineFormatActiveAt(state, sel).strike },
-  { id: 'code', label: 'Code', group: 'inline', key: FORMAT_KEYS.code, run: toggleInlineCode, isActive: inlineCodeActiveAt },
-  { id: 'link', label: 'Link', group: 'inline', key: FORMAT_KEYS.link, run: insertLink, isActive: () => false },
+  { id: 'bold', label: 'Bold', group: 'inline', key: FORMAT_KEYS.bold, run: (v) => toggleBold(v, { scrollIntoView: false }), isActive: (state, sel) => inlineFormatActiveAt(state, sel).bold },
+  { id: 'italic', label: 'Italic', group: 'inline', key: FORMAT_KEYS.italic, run: (v) => toggleItalic(v, { scrollIntoView: false }), isActive: (state, sel) => inlineFormatActiveAt(state, sel).italic },
+  { id: 'strike', label: 'Strikethrough', group: 'inline', key: FORMAT_KEYS.strike, run: (v) => toggleStrikethrough(v, { scrollIntoView: false }), isActive: (state, sel) => inlineFormatActiveAt(state, sel).strike },
+  { id: 'highlight', label: 'Highlight', group: 'inline', key: FORMAT_KEYS.highlight, run: (v) => toggleHighlight(v, { scrollIntoView: false }), isActive: (state, sel) => inlineFormatActiveAt(state, sel).highlight },
+  { id: 'code', label: 'Code', group: 'inline', key: FORMAT_KEYS.code, run: (v) => toggleInlineCode(v, { scrollIntoView: false }), isActive: inlineCodeActiveAt },
+  { id: 'link', label: 'Link', group: 'inline', key: FORMAT_KEYS.link, run: (v) => insertLink(v, { scrollIntoView: false }), isActive: () => false },
   { id: 'bullet', label: 'Bullet List', group: 'block', run: toggleBulletList, isActive: (state, sel) => listFormatActiveAt(state, sel) === 'bullet' },
   { id: 'ordered', label: 'Numbered List', group: 'block', run: toggleOrderedList, isActive: (state, sel) => listFormatActiveAt(state, sel) === 'ordered' },
   { id: 'task', label: 'Checklist', group: 'block', run: toggleTaskList, isActive: (state, sel) => listFormatActiveAt(state, sel) === 'task' },
@@ -208,33 +211,38 @@ class FormatMenuPlugin {
   open(event) {
     const view = this.view;
     const pos = charPosAtCoords(view, event.clientX, event.clientY);
-    // Right-click on a bare cursor (no selection) over a word auto-selects
-    // it first, same as most editors — makes the inline actions usable
-    // immediately instead of a dead click. CJK goes by segmented words.
-    if (view.state.selection.main.empty && pos != null) {
+    // Right-click outside the current selection (or with no selection) targets
+    // the word under the pointer instead of a stale selection elsewhere.
+    const curSel = view.state.selection.main;
+    if (pos != null && (curSel.empty || pos < curSel.from || pos > curSel.to)) {
       const word = wordRangeAt(view.state, pos);
-      if (word) view.dispatch({ selection: word });
+      view.dispatch({ selection: word || { anchor: pos } });
     }
     const sel = view.state.selection.main;
+    const readOnly = view.state.readOnly;
+    const inReading = view.state.facet(readingMode);
     // Mirrors the guards inline-format.js's toggleWrap itself runs, so a
     // disabled row and a no-op click never disagree: needs real, non-
     // whitespace, single-block, non-code text to do anything sensible.
     const trimmedSel = sel.empty ? sel : trimWhitespace(view.state, sel.from, sel.to);
-    const inlineDisabled = sel.empty
+    const inlineInvalid = sel.empty
       || trimmedSel.from >= trimmedSel.to
       || rangeTouchesCode(view.state, sel.from, sel.to)
       || rangeCrossesBlock(view.state, sel.from, sel.to);
+    const inlineDisabled = readOnly || inlineInvalid;
     // Mirrors list-format.js/quote-format.js's own code-block guard.
-    const blockDisabled = touchedLines(view.state).some(line => lineInsideCodeBlock(view.state, line));
+    const blockDisabled = readOnly || touchedLines(view.state).some(line => lineInsideCodeBlock(view.state, line));
     const disabled = {
-      cut: sel.empty,
+      cut: readOnly || sel.empty,
       copy: sel.empty,
-      paste: !canPaste(),
+      paste: readOnly || !canPaste(),
+      // Highlighting is a reading-time annotation (like task checkboxes), so it stays enabled in reading mode.
+      highlight: (readOnly && !inReading) || inlineInvalid,
       // Inline code toggles off an existing span, so only block code rules it out.
-      code: sel.empty || trimmedSel.from >= trimmedSel.to
+      code: readOnly || sel.empty || trimmedSel.from >= trimmedSel.to
         || rangeTouchesCodeBlock(view.state, sel.from, sel.to)
         || rangeCrossesBlock(view.state, sel.from, sel.to),
-      share: sel.empty || trimmedSel.from >= trimmedSel.to,
+      share: readOnly || sel.empty || trimmedSel.from >= trimmedSel.to,
     };
 
     const dom = this._dom();
@@ -260,15 +268,17 @@ class FormatMenuPlugin {
       // code-block check applies to them.
       const off = action.id in disabled ? disabled[action.id] : action.group === 'inline' ? inlineDisabled : blockDisabled;
       if (off) row.disabled = true;
-      if (action.isActive(view.state, sel)) row.classList.add('is-active');
+      else if (action.isActive(view.state, sel)) row.classList.add('is-active');
       // preventDefault keeps the editor focused/selected through the click —
       // without it, the default mousedown blur fires update() with
       // focusChanged (closing the menu) before the click event ever lands.
       row.addEventListener('mousedown', e => e.preventDefault());
       row.addEventListener('click', () => {
+        const hadFocus = view.hasFocus;
         action.run(view);
         this.close();
-        view.focus();
+        // Skip view.focus() when focus never left or in reading mode: WKWebView centers the caret on .focus().
+        if (hadFocus && !view.hasFocus && !view.state.facet(readingMode)) view.focus();
       });
       dom.appendChild(row);
     }
@@ -318,8 +328,6 @@ export function selectionFormatMenu() {
     formatMenuPlugin,
     EditorView.domEventHandlers({
       contextmenu(event, view) {
-        // readOnly doesn't block dispatch, so the menu would still rewrite the doc.
-        if (view.state.readOnly) return false;
         event.preventDefault();
         view.plugin(formatMenuPlugin).open(event);
         return true;

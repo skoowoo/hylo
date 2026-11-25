@@ -3,6 +3,35 @@
 (function (root) {
   var mdCache = new Map();
 
+  if (typeof marked !== 'undefined' && !marked.__hyloHighlightExt) {
+    marked.__hyloHighlightExt = true;
+    marked.use({
+      extensions: [{
+        name: 'highlight',
+        level: 'inline',
+        start: function (src) {
+          var idx = src.indexOf('==');
+          return idx >= 0 ? idx : undefined;
+        },
+        tokenizer: function (src, tokens) {
+          var prev = tokens && tokens.length ? tokens[tokens.length - 1] : null;
+          if (prev && prev.raw.endsWith('=')) return;
+          var m = root.__hyloHighlight.match(src);
+          if (!m) return;
+          return {
+            type: 'highlight',
+            raw: m.raw,
+            text: m.text,
+            tokens: this.lexer.inlineTokens(m.text),
+          };
+        },
+        renderer: function (token) {
+          return '<mark>' + this.parser.parseInline(token.tokens) + '</mark>';
+        },
+      }],
+    });
+  }
+
   // Fence hydration needs `class` on <code>; nothing else keeps it.
   function onlyFenceClass(node, data) {
     if (data.attrName === 'class' && !(node.nodeName === 'CODE' && /^language-[\w-]+$/.test(data.attrValue))) data.keepAttr = false;
@@ -79,7 +108,7 @@
     DOMPurify.addHook('uponSanitizeAttribute', onlyFenceClass);
     try {
       return DOMPurify.sanitize(html, {
-        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 's', 'del', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 's', 'del', 'mark', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
           'ul', 'ol', 'li', 'blockquote', 'a', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img'],
         ALLOWED_ATTR: ['href', 'title', 'src', 'alt', 'class'],
       });

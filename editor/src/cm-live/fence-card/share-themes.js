@@ -57,7 +57,7 @@ registerShareTheme({
   --share-muted:oklch(0.5295 0.008 var(--accent-h,275.2));
   --share-line:oklch(0.2092 0.0061 var(--accent-h,275.2) / 0.11);
   --share-accent:var(--accent,#5e6ad2);
-  --share-mark-bg:rgba(250,204,21,0.32);
+  --share-mark-bg:var(--highlight-bg-light,rgba(250,204,21,0.34));
   --share-border:1px solid oklch(0.2092 0.0061 var(--accent-h,275.2) / 0.09);
   --share-radius:0px;
   --share-shadow:none;
@@ -80,7 +80,7 @@ registerShareTheme({
   --share-muted:oklch(0.68 0.004 var(--accent-h,275.2));
   --share-line:oklch(0.965 0.004 var(--accent-h,275.2) / 0.12);
   --share-accent:#7b86e8;
-  --share-mark-bg:rgba(250,204,21,0.22);
+  --share-mark-bg:var(--highlight-bg-dark,rgba(250,204,21,0.24));
   --share-border:1px solid oklch(0.965 0.004 var(--accent-h,275.2) / 0.10);
   --share-radius:0px;
   --share-shadow:none;

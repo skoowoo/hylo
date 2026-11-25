@@ -1,3 +1,5 @@
+import highlight from '../../../../internal/server/view/assets/highlight.js';
+
 // Parser for ```share fenced cards: optional `key: value` header separated by `---`,
 // followed by minimal Markdown (headings, lists, paragraphs, bold, highlight) and standalone URL embeds.
 export const SHARE_RATIOS = ['3:4', '1:1', '16:9', 'auto'];
@@ -218,21 +220,40 @@ export function parseShareBlocks(body) {
   return blocks;
 }
 
-// Inline Markdown tokenizer: bold (**...** / __...__) and highlight (==...==).
-const INLINE_SRC = '\\*\\*([^*]+)\\*\\*|__([^_]+)__|==([^=]+)==';
-
+// Share cards preserve unsupported inline syntax as text.
 export function tokenizeInline(text) {
   const tokens = [];
   const src = String(text || '');
-  const re = new RegExp(INLINE_SRC, 'g');
+  const appendText = (text) => {
+    if (!text) return;
+    if (tokens.at(-1)?.type === 'text') tokens.at(-1).text += text;
+    else tokens.push({ type: 'text', text });
+  };
   let last = 0;
-  let m;
-  while ((m = re.exec(src))) {
-    if (m.index > last) tokens.push({ type: 'text', text: src.slice(last, m.index) });
-    if (m[1] !== undefined || m[2] !== undefined) tokens.push({ type: 'strong', children: tokenizeInline(m[1] ?? m[2]) });
-    else if (m[3] !== undefined) tokens.push({ type: 'mark', children: tokenizeInline(m[3]) });
-    last = m.index + m[0].length;
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '\\') {
+      if (/[!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~]/.test(src[i + 1] || '')) {
+        appendText(src.slice(last, i) + src[i + 1]);
+        last = i + 2;
+      }
+      i++;
+      continue;
+    }
+    if (src[i] === '`') {
+      const end = highlight.codeEnd(src, i);
+      appendText(src.slice(last, end));
+      last = end;
+      i = end - 1;
+      continue;
+    }
+    const bold = /^(?:\*\*([^*]+)\*\*|__([^_]+)__)/.exec(src.slice(i));
+    const mark = !bold && highlight.delimiter(src, i)?.open && highlight.match(src.slice(i));
+    if (!bold && !mark) continue;
+    appendText(src.slice(last, i));
+    tokens.push({ type: bold ? 'strong' : 'mark', children: tokenizeInline(bold ? bold[1] ?? bold[2] : mark.text) });
+    i += (bold ? bold[0] : mark.raw).length - 1;
+    last = i + 1;
   }
-  if (last < src.length) tokens.push({ type: 'text', text: src.slice(last) });
+  appendText(src.slice(last));
   return tokens;
 }

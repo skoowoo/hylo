@@ -35,8 +35,10 @@ var viewFuncs = template.FuncMap{
 	},
 	"settingsTabs":   func() []settingsTab { return settingsTabs },
 	"settingsGroups": func() []settingsGroup { return settingsGroups },
-	"accentPresets":  func() []accentPreset { return accentPresets },
-	"accentDefault":  func() string { return accentDefaultID },
+	"accentPresets":    func() []accentPreset { return accentPresets },
+	"accentDefault":    func() string { return accentDefaultID },
+	"highlightPresets": func() []highlightPreset { return highlightPresets },
+	"highlightDefault": func() string { return highlightDefaultID },
 	// tagsJSON serializes the wall's tag list for __hyloRenderTagCloud
 	// (home.js) to lay out client-side via d3-cloud. Returned as a plain
 	// string, not template.HTML, so html/template still HTML-escapes it into

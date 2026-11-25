@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { ensureSyntaxTree } from '@codemirror/language';
 import { history, undo } from '@codemirror/commands';
@@ -9,6 +9,7 @@ import { autocompletion, completionStatus } from '@codemirror/autocomplete';
 import { planAgentInsert, planAgentRewrite, readAgentDoc, docBlocks, agentType, agentWritingExtension, agentWriting, closeFences } from '../src/cm-live/agent-typing.js';
 import { revealOff } from '../src/cm-live/selection.js';
 import { fenceAutoClose } from '../src/cm-live/fence-close.js';
+import { readingExtensions } from '../src/cm-live/reading.js';
 
 const lang = wikiMarkdownLanguage();
 
@@ -242,6 +243,46 @@ test('type: the editor is not editable while the agent writes', async () => {
   await agentType(view, { pos: 0, text: 'abc' }, { speed: 'slow', sleep: async () => seen.push(view.state.facet(EditorView.editable)) });
   assert.ok(seen.length && seen.every((v) => v === false), JSON.stringify(seen));
   assert.equal(view.state.facet(EditorView.editable), true);
+});
+
+test('type: respects reading mode before and after writing in either extension order', async () => {
+  for (const reverse of [false, true]) {
+    const mode = new Compartment();
+    const extensions = [agentWritingExtension, mode.of(readingExtensions())];
+    const view = viewFor('');
+    view.state = EditorState.create({ extensions: reverse ? extensions.reverse() : extensions });
+    for (const reading of [true, false, true]) {
+      view.dispatch({ effects: mode.reconfigure(reading ? readingExtensions() : []) });
+      assert.equal(view.state.facet(EditorView.editable), !reading);
+      const seen = [];
+      const res = await agentType(view, { pos: view.state.doc.length, text: 'abc' }, {
+        speed: 'slow', sleep: async () => seen.push(view.state.facet(EditorView.editable)),
+      });
+      assert.equal(res.ok, true);
+      assert.ok(seen.length && seen.every(value => value === false));
+      assert.equal(view.state.facet(EditorView.editable), !reading);
+    }
+  }
+});
+
+test('type: changing modes during writing keeps editing locked and preserves the final mode', async () => {
+  for (const reading of [false, true]) {
+    const mode = new Compartment();
+    const view = viewFor('', 0, mode.of(reading ? readingExtensions() : []));
+    let switched = false;
+    const res = await agentType(view, { pos: 0, text: 'abc' }, {
+      speed: 'slow',
+      sleep: async () => {
+        if (switched) return;
+        switched = true;
+        view.dispatch({ effects: mode.reconfigure(reading ? [] : readingExtensions()) });
+        assert.equal(view.state.facet(EditorView.editable), false);
+      },
+    });
+    assert.equal(res.ok, true);
+    assert.equal(switched, true);
+    assert.equal(view.state.facet(EditorView.editable), reading);
+  }
 });
 
 test('type: one undo reverts the whole agent write', async () => {

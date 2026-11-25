@@ -114,6 +114,13 @@ export const livePreviewTheme = EditorView.theme({
     WebkitTextEmphasisPosition: 'under right',
   },
   '.cm-lp-strike': { textDecoration: 'line-through', color: 'var(--muted, #696b75)' },
+  // No horizontal padding or box-decoration-break: clone — both alter line
+  // breaks under reading mode's text-wrap-style: pretty in WebKit.
+  '.cm-lp-highlight': {
+    background: 'var(--highlight-bg, rgba(250,204,21,0.34))',
+    borderRadius: 'var(--r-xs, 4px)',
+    padding: '0.05em 0',
+  },
   '.cm-lp-code': {
     fontFamily: 'var(--font-mono, "JetBrains Mono", ui-monospace, monospace)',
     fontSize: '0.85em',

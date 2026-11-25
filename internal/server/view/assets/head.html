@@ -82,6 +82,30 @@ other same-origin views (desktop shell) in step.
   });
 })()</script>
   <script>(function(){
+  var presets={{highlightPresets}};
+  window.__hyloHighlightPresets=presets;
+  var KEY='hylo-highlight',PROPS=['--highlight-bg-light','--highlight-bg-dark'];
+  window.__hyloApplyHighlight=function(id){
+    try{
+      if(id==null)id=localStorage.getItem(KEY);
+      var p=null;
+      for(var i=0;i<presets.length;i++)if(presets[i].id===id)p=presets[i];
+      var st=document.documentElement.style;
+      if(!p||p.id==={{highlightDefault}}){
+        PROPS.forEach(function(k){st.removeProperty(k);});
+      }else{
+        st.setProperty('--highlight-bg-light',p.l);
+        st.setProperty('--highlight-bg-dark',p.d);
+      }
+      window.dispatchEvent(new CustomEvent('hylo:highlight'));
+    }catch(_){}
+  };
+  window.__hyloApplyHighlight();
+  window.addEventListener('storage',function(e){
+    if(e.key===KEY)window.__hyloApplyHighlight(e.newValue);
+  });
+})()</script>
+  <script>(function(){
   // Home shell knobs (Appearance). Bounds keep the shell reading as grey glass: past them warm hues go brown.
   var S=window.__hyloShell={
     tint:{prop:'--shell-tint',min:0,max:2.5,def:1}

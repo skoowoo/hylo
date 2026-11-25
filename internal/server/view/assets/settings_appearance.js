@@ -30,6 +30,17 @@
         if (window.__hyloApplyAccent) window.__hyloApplyAccent(id);
       },
 
+      highlightPresets: window.__hyloHighlightPresets || [],
+      highlightPref: (function() {
+        var id = localStorage.getItem('hylo-highlight');
+        return (window.__hyloHighlightPresets || []).some(function(p) { return p.id === id; }) ? id : 'yellow';
+      })(),
+      setHighlight(id) {
+        this.highlightPref = id;
+        localStorage.setItem('hylo-highlight', id);
+        if (window.__hyloApplyHighlight) window.__hyloApplyHighlight(id);
+      },
+
       // Sidebar knobs: bounds and storage live in head.html's __hyloShell, which applies them at first paint.
       shell: window.__hyloShell,
       shellPref: {

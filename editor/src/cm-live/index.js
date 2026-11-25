@@ -7,6 +7,7 @@ import { syntaxHighlighting } from '@codemirror/language';
 import { wikiSyntax } from './wiki-syntax.js';
 import { tagSyntax } from './tag-syntax.js';
 import { frontmatterSyntax } from './frontmatter-syntax.js';
+import { highlightSyntax } from './highlight-syntax.js';
 import { livePreviewPlugin, skipHairlines } from './live-preview.js';
 import { tableCaret } from './table-caret.js';
 import { fenceCardField, cardState } from './fence-card/card-field.js';
@@ -49,7 +50,7 @@ export function mountPreviewTarget(container, target, opts = {}) {
 // scratch.
 // codeLanguages nests a matching grammar inside fenced code so codeHighlightStyle can color it.
 export function wikiMarkdownLanguage() {
-  return markdown({ extensions: [GFM, wikiSyntax, tagSyntax, frontmatterSyntax], codeLanguages });
+  return markdown({ extensions: [GFM, wikiSyntax, tagSyntax, frontmatterSyntax, highlightSyntax], codeLanguages });
 }
 
 /**

@@ -16,7 +16,9 @@ const contentTokensShared = `
       --ul-mk:var(--prose-body); --ol-mk:var(--prose-body);
       --code-bg:oklch(var(--ink) / 0.055);
       --th-bg:oklch(var(--ink) / 0.04); --tbl-bd:oklch(var(--ink) / 0.12);
-      --th-tx:var(--fg-2);`
+      --th-tx:var(--fg-2);
+      --highlight-bg-light:rgba(250,204,21,0.34);
+      --highlight-bg-dark:rgba(250,204,21,0.24);`
 
 // Default palette (bare :root). Only tokens that differ from light.
 const contentTokensDark = `
@@ -26,6 +28,7 @@ const contentTokensDark = `
       --h1:var(--fg); --h2:var(--fg); --h3:var(--fg); --h4:var(--fg); --h5:var(--prose-body); --h6:var(--muted);
       --prose-body:oklch(0.888 0.004 var(--accent-h));
       --prose-strong:var(--fg); --prose-em:var(--prose-body);
+      --highlight-bg:var(--highlight-bg-dark);
       --pre-tx:oklch(0.945 0.004 var(--accent-h));
       --code-tx:var(--prose-body);
       --bq-tx:oklch(0.888 0.004 var(--accent-h) / 0.85);
@@ -44,6 +47,7 @@ const contentTokensLight = `
       --h1:var(--fg); --h2:var(--fg); --h3:var(--fg); --h4:var(--fg); --h5:var(--prose-body); --h6:var(--muted);
       --prose-body:oklch(0.3694 0.008 var(--accent-h));
       --prose-strong:var(--fg); --prose-em:var(--prose-body);
+      --highlight-bg:var(--highlight-bg-light);
       --pre-tx:var(--fg);
       --code-tx:var(--prose-body);
       --bq-tx:oklch(0.3694 0.008 var(--accent-h) / 0.88);
