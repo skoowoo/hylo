@@ -90,6 +90,9 @@
   // A list narrower than this share of the split is too small to use, so the
   // split snaps to maximized (ratio 0) instead.
   var SPLIT_SNAP = 0.05;
+  var PREVIEW_STORE_KEY = 'hylo.preview-panel';
+  var PREVIEW_DEFAULT_BOTTOM = 280;
+  var PREVIEW_MIN_BOTTOM = 160;
 
   function __hyloSplitGap(main) {
     return parseFloat(getComputedStyle(main).getPropertyValue('--split-gap')) || 0;
@@ -118,6 +121,11 @@
       _renameSubmitting: false, // reentrancy guard — see submitRenameActiveNote's leading comment
       _renameCheckTimer: null, // debounce handle for checkRenameNameAvailable's /api/vault/check-name call
       splitRatio: 0.5, isPaneResizing: false, _prevSplitRatio: 0.5,
+      // Bottom preview panel state.
+      previewOpen: false, previewPinned: false, previewHasContent: false,
+      previewTitle: 'Preview', previewSize: PREVIEW_DEFAULT_BOTTOM, isPreviewResizing: false,
+      _previewBottomH: PREVIEW_DEFAULT_BOTTOM,
+      _previewActiveTarget: null, _previewShownTarget: null, _previewInst: null, _previewRo: null,
       // What the shell lays out (home.html): the open state and ratio above,
       // committed a frame after the list has prepared for the move.
       layoutOpen: false, layoutRatio: 0.5,
@@ -286,6 +294,7 @@
           if (!isNaN(savedRatio) && savedRatio >= 0 && savedRatio <= 0.9) this.splitRatio = savedRatio < SPLIT_SNAP ? 0 : savedRatio;
         } catch(_) {}
         this.layoutRatio = this.splitRatio;
+        this._initPreviewPanel();
 
         var self = this;
         // Esc still closes whatever's layered on top of the editor (the
@@ -604,6 +613,7 @@
           clearTimeout(__hyloEditor.saveTimer); __hyloEditor.saveTimer = null;
           __hyloEditor.currentPath = ''; __hyloEditor.currentMd = ''; __hyloEditor.dirty = false;
           __hyloEditorSaveStatus('');
+          this._resetPreviewNote();
           if (__hyloEditor.view) {
             __hyloEditor.view.setState(__hyloEditor._buildState('', false, false));
             __hyloEditorSetModeState(false, false);
@@ -628,6 +638,177 @@
             void this._openUntitledTab(t, savedState);
           }
         }
+      },
+
+      _initPreviewPanel() {
+        var self = this;
+        try {
+          var saved = JSON.parse(localStorage.getItem(PREVIEW_STORE_KEY) || 'null');
+          if (saved && typeof saved === 'object') {
+            if (typeof saved.open === 'boolean') this.previewOpen = saved.open;
+            if (typeof saved.bottomH === 'number' && saved.bottomH >= PREVIEW_MIN_BOTTOM) this._previewBottomH = Math.round(saved.bottomH);
+          }
+        } catch(_) {}
+
+        window.__hyloPreview = {
+          onTarget: function(target) { self._onPreviewTarget(target); },
+          resetNote: function() { self._resetPreviewNote(); },
+        };
+
+        var ws = document.getElementById('content-pane-workspace');
+        if (ws && typeof ResizeObserver !== 'undefined') {
+          this._previewRo = new ResizeObserver(function() { self._syncPreviewLayout(); });
+          this._previewRo.observe(ws);
+        }
+        this._syncPreviewLayout();
+      },
+
+      _persistPreview() {
+        try {
+          localStorage.setItem(PREVIEW_STORE_KEY, JSON.stringify({
+            open: !!this.previewOpen,
+            bottomH: this._previewBottomH,
+          }));
+        } catch(_) {}
+      },
+
+      _syncPreviewLayout() {
+        var ws = document.getElementById('content-pane-workspace');
+        var avail = ws ? ws.clientHeight : 0;
+        var max = avail ? Math.max(PREVIEW_MIN_BOTTOM, Math.floor(avail * 0.65)) : this._previewBottomH;
+        this.previewSize = Math.max(PREVIEW_MIN_BOTTOM, Math.min(max, this._previewBottomH));
+      },
+
+      _destroyPreviewInst() {
+        if (this._previewInst) {
+          this._previewInst.destroy();
+          this._previewInst = null;
+        }
+      },
+
+      _mountPreviewTarget(target) {
+        if (!this.previewOpen || !target || !__hyloCM || !__hyloCM.mountPreviewTarget) return;
+        var stage = document.getElementById('content-pane-preview-stage');
+        if (!stage) return;
+        if (this._previewInst && this._previewInst.id === target.id && this._previewInst.kind === target.kind && this._previewInst.info === target.info) {
+          this._previewInst.update(target);
+          return;
+        }
+        this._destroyPreviewInst();
+        this._previewInst = __hyloCM.mountPreviewTarget(stage, target, { view: __hyloEditor.view });
+      },
+
+      _onPreviewTarget(target) {
+        this._previewActiveTarget = target || null;
+        if (!target) return;
+        if (this.previewPinned && this._previewShownTarget) {
+          var same = this._previewShownTarget.id === target.id && this._previewShownTarget.info === target.info;
+          if (!same) return;
+        }
+        this._previewShownTarget = target;
+        this.previewTitle = target.label || 'Preview';
+        this.previewHasContent = true;
+        if (this.previewOpen) {
+          var self = this;
+          this.$nextTick(function() { self._mountPreviewTarget(self._previewShownTarget); });
+        }
+      },
+
+      _resetPreviewNote() {
+        this._destroyPreviewInst();
+        this._previewActiveTarget = null;
+        this._previewShownTarget = null;
+        this.previewHasContent = false;
+        this.previewPinned = false;
+        this.previewTitle = 'Preview';
+      },
+
+      openPreviewPanel() {
+        if (this.previewOpen) return;
+        this.previewOpen = true;
+        this._syncPreviewLayout();
+        this._persistPreview();
+        var target = (!this.previewPinned && this._previewActiveTarget) || this._previewShownTarget || this._previewActiveTarget;
+        if (target) {
+          this._previewShownTarget = target;
+          this.previewTitle = target.label || 'Preview';
+          this.previewHasContent = true;
+        }
+        var self = this;
+        this.$nextTick(function() {
+          self._syncPreviewLayout();
+          if (self._previewShownTarget) self._mountPreviewTarget(self._previewShownTarget);
+        });
+      },
+
+      closePreviewPanel() {
+        if (!this.previewOpen) return;
+        this.previewOpen = false;
+        this._destroyPreviewInst();
+        this._persistPreview();
+      },
+
+      togglePreviewPanel() {
+        if (this.previewOpen) this.closePreviewPanel();
+        else this.openPreviewPanel();
+      },
+
+      togglePreviewPin() {
+        if (!this.previewHasContent) return;
+        this.previewPinned = !this.previewPinned;
+        if (!this.previewPinned && this._previewActiveTarget) {
+          this._onPreviewTarget(this._previewActiveTarget);
+        }
+      },
+
+      startPreviewResize(e) {
+        e.preventDefault();
+        var self = this;
+        if (e.detail === 2) {
+          this._previewBottomH = PREVIEW_DEFAULT_BOTTOM;
+          this._syncPreviewLayout();
+          this._persistPreview();
+          return;
+        }
+        var ws = document.getElementById('content-pane-workspace');
+        if (!ws) return;
+        var rect = ws.getBoundingClientRect();
+        var max = Math.max(PREVIEW_MIN_BOTTOM, Math.floor(rect.height * 0.65));
+
+        self.isPreviewResizing = true;
+        var prevCursor = document.body.style.cursor;
+        var prevUserSelect = document.body.style.userSelect;
+        document.body.style.cursor = 'row-resize';
+        document.body.style.userSelect = 'none';
+
+        var capture = document.createElement('div');
+        capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:row-resize;';
+        document.body.appendChild(capture);
+
+        var latest = self.previewSize;
+        var rafId = null;
+        function applySize() {
+          rafId = null;
+          ws.style.setProperty('--preview-size', latest + 'px');
+        }
+        function onMove(ev) {
+          latest = Math.round(Math.max(PREVIEW_MIN_BOTTOM, Math.min(max, rect.bottom - ev.clientY)));
+          if (rafId == null) rafId = requestAnimationFrame(applySize);
+        }
+        function onUp() {
+          if (rafId != null) { cancelAnimationFrame(rafId); applySize(); }
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          capture.remove();
+          document.body.style.cursor = prevCursor;
+          document.body.style.userSelect = prevUserSelect;
+          self.isPreviewResizing = false;
+          self._previewBottomH = latest;
+          self.previewSize = latest;
+          self._persistPreview();
+        }
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
       },
 
       async togglePinActiveNote() {
@@ -1094,6 +1275,12 @@
     var tab = pane.tabs[pane.activeTab];
     if (!tab || !tab.path) return;
     editorMode.toggleReading();
+  });
+
+  window.__hyloHotkeys.register('preview-panel', 'p', function() {
+    var pane = window.__hyloContentPane;
+    if (!pane || !pane.contentPaneOpen || pane.agentWriting) return;
+    pane.togglePreviewPanel();
   });
 
   window.__hyloHotkeys.register('find', 'f', function() {

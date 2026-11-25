@@ -444,6 +444,7 @@
         // Mutating the set alone doesn't repaint; that function also dispatches
         // wikiLinksRevalidated.
         isWikiLinkBroken: function(target) { return s.brokenWikiLinkNames.has(__hyloWikiLinkTargetName(target)); },
+        onPreviewTarget: function(target) { if (window.__hyloPreview) window.__hyloPreview.onTarget(target); },
       };
       s.decoCompartment = new cm.Compartment();
       s.readCompartment = new cm.Compartment();
@@ -807,6 +808,7 @@
     // A note/tab switch: brand-new EditorState (mode baked in from the
     // start) swapped in via setState(), not a dispatch()'d replace onto the
     // previous tab's state — see s._buildState's comment for why.
+    if (window.__hyloPreview) window.__hyloPreview.resetNote();
     s.view.setState(s._buildState(s.currentMd, wantSource, wantReading, state.selection));
     // A fresh state is parsed only ~3000 chars deep; the background worker
     // finishes 100–500ms later, so the rest would paint as raw markdown first.

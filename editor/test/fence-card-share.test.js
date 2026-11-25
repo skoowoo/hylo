@@ -15,7 +15,7 @@ test('share fence is registered as an autosized, non-zoomable editor card', () =
   assert.equal(entry.inline, false);
   assert.equal(entry.zoomable, false);
   assert.equal(entry.autosize, true);
-  assert.equal(entry.pip, false);
+  assert.equal(entry.preview, true);
 
   const src = '```share\n# Hello\n```';
   const doc = Text.of(src.split('\n'));

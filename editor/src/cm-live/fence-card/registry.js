@@ -1,12 +1,22 @@
 // Fenced-block renderers keyed by info string. A renderer's module is fetched on first use:
-//   mount(el, source, { mode: 'card' | 'pip' | 'full', onError }) → { update(source), fit?(), destroy() }
-// An inline card sizes to its content and gets no zoom, fullscreen or floating preview while edited. `editor: false`
+//   mount(el, source, { mode: 'card' | 'preview' | 'full', onError }) → { update(source), fit?(), destroy() }
+// An inline card sizes to its content and gets no zoom, fullscreen or preview panel while edited. `editor: false`
 // keeps a card out of notes: it only renders where marked HTML is hydrated (chat).
 const entries = new Map();
 
-export function registerFenceCard({ lang, alias = [], load, minHeight = 280, inline = false, editor = true, zoomable = true, autosize = false, pip = !inline }) {
+export function registerFenceCard({ lang, label, alias = [], load, minHeight = 280, inline = false, editor = true, zoomable = true, autosize = false, preview = !inline }) {
   // `renderer` is set once loaded, so later cards can mount synchronously.
-  const entry = { lang, minHeight, inline, editor, zoomable, autosize, pip, renderer: null };
+  const entry = {
+    lang,
+    label: label || lang.charAt(0).toUpperCase() + lang.slice(1),
+    minHeight,
+    inline,
+    editor,
+    zoomable,
+    autosize,
+    preview,
+    renderer: null,
+  };
   let pending = null;
   entry.load = () => (pending = pending || load().then((r) => (entry.renderer = r), (e) => { pending = null; throw e; }));
   for (const name of [lang, ...alias]) entries.set(name.toLowerCase(), entry);
@@ -17,7 +27,7 @@ export function cardEntry(info) {
 }
 
 registerFenceCard({ lang: 'mindmap', load: () => import('./mindmap.js'), minHeight: 360 });
-registerFenceCard({ lang: 'share', load: () => import('./share.js'), minHeight: 340, zoomable: false, autosize: true, pip: false });
+registerFenceCard({ lang: 'share', load: () => import('./share.js'), minHeight: 340, zoomable: false, autosize: true });
 registerFenceCard({ lang: 'choices', load: () => import('./choices.js'), minHeight: 36, inline: true, editor: false });
 registerFenceCard({ lang: 'proposal', load: () => import('./proposal.js'), minHeight: 120, inline: true, editor: false });
 registerFenceCard({ lang: 'receipt', load: () => import('./receipt.js'), minHeight: 48, inline: true, editor: false });

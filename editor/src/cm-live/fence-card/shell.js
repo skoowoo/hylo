@@ -43,18 +43,6 @@ const CSS = `
 .hy-card-full>.hy-card{--full-w:min(1400px,100vw - 4rem);position:absolute;top:2rem;left:round(down,(100vw - var(--full-w))/2,1px);width:var(--full-w);height:calc(100vh - 4rem);margin:0;border-radius:var(--r-xl,16px);background:var(--surface-soft,#f2f2f4);box-shadow:var(--float-shadow-lg,0 14px 34px rgba(15,15,25,.1))}
 .hy-card-full .hy-card-body{height:100%!important}
 .hy-card-full .hy-card-bar{opacity:1;top:12px;right:12px}
-.hy-pip{position:absolute;z-index:20;display:flex;flex-direction:column;min-width:240px;min-height:160px;background:var(--surface-soft,#f2f2f4);border:1px solid var(--float-bd,rgba(23,24,27,.16));border-radius:var(--r-lg,12px);box-shadow:var(--float-shadow,0 5px 14px rgba(15,15,25,.1));overflow:hidden}
-.hy-pip-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-xs,8px);height:32px;padding:0 4px 0 var(--space-sm,12px);font:var(--fw-medium,500) var(--text-xs,.75rem)/1 var(--font-ui,system-ui,sans-serif);color:var(--muted,#696b75);cursor:grab;user-select:none;touch-action:none}
-.hy-pip-head:active{cursor:grabbing}
-.hy-pip-sep{flex:none;height:1px;background:var(--line-hair,rgba(23,24,27,.09))}
-.hy-pip-grip{position:absolute;right:0;bottom:0;width:16px;height:16px;z-index:2;cursor:nwse-resize;touch-action:none;color:var(--muted-soft,#9c9ea7);background:linear-gradient(135deg,transparent 55%,currentColor 55%,currentColor 62%,transparent 62%,transparent 75%,currentColor 75%,currentColor 82%,transparent 82%);opacity:.7}
-.hy-pip-grip:hover{opacity:1}
-.hy-pip-body{flex:1;min-height:0;position:relative;overflow:hidden}
-.hy-pip .hy-card-slot{height:100%;min-height:0!important}
-.hy-pip .hy-card{height:100%;margin:0;border-radius:0!important;background:transparent}
-.hy-pip .hy-card-body{height:100%!important}
-.hy-pip-folded{height:auto!important;min-height:0}
-.hy-pip-folded .hy-pip-body,.hy-pip-folded .hy-pip-sep,.hy-pip-folded .hy-pip-grip{display:none}
 `;
 
 export function ensureStyle() {
@@ -68,7 +56,7 @@ export function iconButton(name, title, fn) {
   b.append(lineIconNode(name));
   b.title = title;
   b.setAttribute('aria-label', title);
-  // Keep the editor's selection (and the pip open) while clicking chrome.
+  // Keep the editor's selection while clicking card chrome.
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', fn);
   return b;
@@ -167,7 +155,7 @@ export function cardFrame(lang, minHeight, autosize = false) {
 
 // onEdit and returnFocus are supplied by the CM widget only; other hosts have no source to
 // jump to and no editor to refocus. mode tells the renderer which view state it may share:
-// 'card' | 'pip' | 'full'.
+// 'card' | 'preview' | 'full'.
 export function mountShell({ into, lang, source, renderer, minHeight, zoomable = true, autosize = false, onEdit, onChange, returnFocus, mode = 'card', partial = false }) {
   ensureStyle();
   const { root, body } = cardFrame(lang, minHeight, autosize);

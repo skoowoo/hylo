@@ -39,4 +39,6 @@ export {
   preloadImageSizes,
   editorScroll,
   focusInPlace,
+  mountPreviewTarget,
+  replaceFenceBody,
 } from './cm-live/index.js';

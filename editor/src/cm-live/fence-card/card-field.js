@@ -1,6 +1,6 @@
 // Block widgets for registered fence cards. A StateField because CM6 refuses block decorations
 // from a ViewPlugin (see live-preview.js). While a selection's head is inside, the source stays
-// plain and a large card's preview lives in the floating pip.js panel instead of the document flow.
+// plain and preview-source.js emits the active block to the host's docked preview panel.
 import { StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
@@ -8,7 +8,7 @@ import { headInBlock, revealToggled, selectionMatters } from '../selection.js';
 import { cardEntry, cardFence } from './registry.js';
 import { LEAF_BLOCKS } from '../tree-utils.js';
 import { mountCard, returnEditorFocus } from './host.js';
-import { cardPip } from './pip.js';
+import { cardPreviewSource, replaceFenceBody } from './preview-source.js';
 import { heldBlocks, blockHold, blockSpacer } from '../block-hold.js';
 
 // A card scrolled out of the viewport loses its widget; kept rendered here, it
@@ -109,14 +109,7 @@ class CardWidget extends WidgetType {
         const start = view.posAtDOM(wrap);
         const hit = view.state.field(cardState).found.find((f) => start >= f.from && start <= f.to);
         if (!hit) return;
-        const open = view.state.doc.lineAt(hit.from);
-        const close = view.state.doc.lineAt(hit.to);
-        if (close.number <= open.number) return;
-        const prefix = (/^[ \t>]*/.exec(open.text) || [''])[0];
-        const bodyLines = String(nextBody || '').split('\n').map((l) => (prefix ? prefix + l : l)).join('\n');
-        const from = open.to;
-        const to = close.from;
-        view.dispatch({ changes: { from, to, insert: '\n' + bodyLines + '\n' } });
+        replaceFenceBody(view, hit.from, hit.to, nextBody);
       },
       returnFocus: (el) => returnEditorFocus(view, el),
     });
@@ -196,6 +189,6 @@ const heldCards = heldBlocks.of((state) => state.field(cardState).found.map((f) 
   estimate: cardEntry(f.info).minHeight + 20,
 })));
 
-export function fenceCardField() {
-  return [cardState, heldCards, blockHold, cardPip(cardState)];
+export function fenceCardField(options = {}) {
+  return [cardState, heldCards, blockHold, cardPreviewSource(cardState, options.onPreviewTarget)];
 }

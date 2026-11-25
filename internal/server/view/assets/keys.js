@@ -67,7 +67,8 @@
       // fn may return false to decline the event (it then propagates untouched).
       register: function(id, key, fn) {
         _reg = _reg.filter(function(r) { return r.id !== id; });
-        _reg.push({ id: id, def: 'Mod+' + key.toUpperCase(), fn: fn });
+        var norm = key.indexOf('+') >= 0 ? key : key.toUpperCase();
+        _reg.push({ id: id, def: 'Mod+' + norm, fn: fn });
       },
       unregister: function(id) {
         _reg = _reg.filter(function(r) { return r.id !== id; });

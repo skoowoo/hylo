@@ -172,7 +172,9 @@
     .content-pane-source-toggle-btn.active .dstb-goto-source { display: none; }
     .content-pane-source-toggle-btn.active .dstb-goto-wysiwyg { display: inline; }
     .content-pane-source-toggle-btn.active,
-    .content-pane-source-toggle-btn.active:hover { color: var(--accent-text); background: var(--tint-soft); }
+    .content-pane-source-toggle-btn.active:hover,
+    .content-pane-preview-toggle-btn.active,
+    .content-pane-preview-toggle-btn.active:hover { color: var(--accent-text); background: var(--tint-soft); }
     .content-pane-compile-btn:disabled { cursor: progress; }
     .content-pane-compile-btn.success { color: var(--s-ok); background: var(--s-ok-bg); }
     @keyframes content-pane-compile-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
@@ -202,19 +204,19 @@
     .content-pane-info-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .content-pane-info-more { padding: 0.3rem 0.55rem; font-size: var(--text-xs); color: var(--muted-soft); }
 
-    /* ── Editor area ─────────────────────────────────────────────── */
-    /* One CodeMirror 6 view mounts directly into #content-pane-edit-area now
-       (both live-preview and source modes — see content_pane.js's editorMode) —
-       no more separate #drawer-milkdown / #drawer-cm-wrap (their old names,
-       back when this pane was still called the drawer). .cm-scroller is
-       CM's own internal scrolling element, so overflow/padding move there;
-       the outer container no longer scrolls itself. The scroller's
-       horizontal padding formula keeps the same ~720px centered reading
-       column the old #drawer-milkdown max-width produced, without needing
-       a separate wrapper div (CM's content structure doesn't have one to
-       hang that off of). */
+    /* ── Workspace (Editor + Bottom Preview) ─────────────────────── */
+    .content-pane-workspace {
+      flex: 1; min-height: 0; min-width: 0;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* One CodeMirror 6 view mounts directly into #content-pane-edit-area.
+       .cm-scroller is CM's own internal scrolling element, so overflow/padding
+       move there; the outer container no longer scrolls itself. */
     #content-pane-edit-area {
-      flex: 1; overflow: hidden; position: relative; z-index: 1; isolation: isolate;
+      flex: 1; min-width: 0; min-height: 0;
+      overflow: hidden; position: relative; z-index: 1; isolation: isolate;
     }
     #content-pane-edit-area:focus { outline: none; }
     #content-pane-edit-area .cm-editor {
@@ -222,6 +224,84 @@
       outline: none;
     }
     #content-pane-edit-area .cm-editor.cm-focused { outline: none; }
+
+    /* ── Bottom preview panel ────────────────────────────────────── */
+    .content-pane-preview-resizer {
+      flex: none; position: relative; z-index: 5;
+      height: var(--bd-w); width: 100%; cursor: row-resize;
+      background: var(--line-hair);
+      transition: background-color var(--motion-fast);
+    }
+    .content-pane-preview-resizer::before {
+      content: ""; position: absolute;
+      left: 0; right: 0; top: -4px; bottom: -4px;
+    }
+    .content-pane-preview-resizer:hover,
+    .content-pane-workspace.is-preview-resizing > .content-pane-preview-resizer {
+      background: var(--accent);
+    }
+
+    .content-pane-preview {
+      flex: none; min-width: 0; min-height: 0;
+      height: var(--preview-size, 280px); width: 100%;
+      display: flex; flex-direction: column;
+      background: var(--surface-soft);
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .content-pane-preview-head {
+      flex: none; display: flex; align-items: center; justify-content: space-between;
+      gap: var(--space-xs);
+      height: 34px; padding: 0 var(--space-xs) 0 var(--space-sm);
+      box-shadow: none;
+      user-select: none;
+    }
+    .content-pane-preview-meta {
+      min-width: 0; display: flex; align-items: center; gap: var(--space-xs);
+    }
+    .content-pane-preview-title {
+      font-size: var(--text-xs); font-weight: var(--fw-medium);
+      color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .content-pane-preview-pin-tag {
+      font-size: var(--text-3xs); font-weight: var(--fw-medium);
+      color: var(--accent-text); background: var(--tint-soft);
+      padding: 1px 6px; border-radius: var(--r-xs);
+      white-space: nowrap;
+    }
+    .content-pane-preview-actions {
+      flex-shrink: 0; display: flex; align-items: center; gap: 2px;
+    }
+    .content-pane-preview-ctrl {
+      width: 24px; height: 24px;
+    }
+    .content-pane-preview-ctrl svg { width: 13px; height: 13px; }
+    .content-pane-preview-ctrl.active { color: var(--accent-text); background: var(--tint-md); }
+    .content-pane-preview-ctrl:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+
+    .content-pane-preview-body {
+      flex: 1; min-height: 0; min-width: 0;
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .content-pane-preview-stage {
+      flex: 1; min-height: 0; min-width: 0;
+      position: relative; overflow: hidden;
+    }
+    .content-pane-preview-stage .hy-card-slot { height: 100%; min-height: 0 !important; }
+    .content-pane-preview-stage .hy-card {
+      height: 100%; margin: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .content-pane-preview-stage .hy-card-body { height: 100% !important; }
+    .content-pane-preview-empty {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: var(--space-md); text-align: center;
+      font-size: var(--text-xs); color: var(--muted-soft);
+      user-select: none;
+    }
     /* The tool bar has no divider, so text scrolled under it fades out. A
        mask, not a --bg veil: cards, code and selection fade like the text
        instead of under a haze. --fade-top (cm-live/scroll.js) follows

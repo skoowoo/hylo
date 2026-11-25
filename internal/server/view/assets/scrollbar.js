@@ -10,12 +10,32 @@
   var W = 10;
   var SHOWN = 900; // ms the bar stays after the last scroll
   var MIN_THUMB = 32;
-  var bar = null, thumb = null, pane = null, timer = 0, drag = null;
+  var bar = null, thumb = null, pane = null, timer = 0, drag = null, lastLeft = null;
 
   function pageStep(h) { return Math.max(h * 0.875, h - 40, 1); }
   // A thread stuck to its bottom scrolls column-reverse: 0 is the bottom, up is negative.
   function reversed(el) { return getComputedStyle(el).flexDirection === 'column-reverse'; }
   function range(el) { return el.scrollHeight - el.clientHeight; }
+  function clearHot() { if (!drag && bar) bar.classList.remove('is-hot'); }
+
+  function detach() {
+    if (ro && pane) ro.unobserve(pane);
+    pane = null;
+    lastLeft = null;
+    if (bar) {
+      bar.hidden = true;
+      bar.classList.remove('is-hot', 'is-shown');
+    }
+  }
+
+  var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(function () {
+    if (!pane || !bar) return;
+    if (!pane.isConnected) { detach(); return; }
+    var prevLeft = lastLeft;
+    var visible = draw();
+    // Moving the bar under a stationary pointer won't fire pointerleave.
+    if (!drag && (!visible || lastLeft !== prevLeft)) bar.classList.remove('is-hot');
+  }) : null;
 
   function build() {
     bar = document.createElement('div');
@@ -29,14 +49,17 @@
     bar.addEventListener('pointermove', move);
     bar.addEventListener('pointerup', release);
     bar.addEventListener('pointercancel', release);
-    bar.addEventListener('pointerleave', function () { if (!drag) bar.classList.remove('is-hot'); });
+    bar.addEventListener('pointerleave', clearHot);
   }
 
   // Beside the pane, so it shares the pane's containing block and stacking context.
   function attach(el) {
     if (!bar) build();
     if (pane !== el) {
+      if (ro && pane) ro.unobserve(pane);
       pane = el;
+      lastLeft = null;
+      if (ro) ro.observe(el);
       bar.classList.remove('is-hot', 'is-shown');
     }
     if (el.nextSibling !== bar) el.after(bar);
@@ -52,8 +75,10 @@
     var len = Math.round(Math.max(MIN_THUMB, (client * client) / el.scrollHeight));
     var top = reversed(el) ? r + el.scrollTop : el.scrollTop;
     var at = Math.round((Math.min(Math.max(top, 0), r) / r) * (client - len));
+    var left = el.offsetLeft + el.clientLeft + el.clientWidth - W;
     bar.style.top = (el.offsetTop + el.clientTop) + 'px';
-    bar.style.left = (el.offsetLeft + el.clientLeft + el.clientWidth - W) + 'px';
+    bar.style.left = left + 'px';
+    lastLeft = left;
     bar.style.height = client + 'px';
     thumb.style.height = len + 'px';
     thumb.style.transform = 'translateY(' + at + 'px)';
@@ -137,11 +162,19 @@
   }, { capture: true, passive: true });
 
   document.addEventListener('pointermove', function (e) {
-    if (drag || e.pointerType === 'touch' || !e.target.closest) return;
-    var el = e.target.closest('.overlay-scroll');
-    if (!el) return;
+    if (drag || e.pointerType === 'touch') return;
+    if (bar && bar.contains(e.target)) {
+      if (!pane || !pane.isConnected) detach();
+      return;
+    }
+    var el = e.target && e.target.closest ? e.target.closest('.overlay-scroll') : null;
+    if (!el) { clearHot(); return; }
     var right = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth;
-    if (e.clientX < right - W || e.clientX >= right) return;
+    if (e.clientX < right - W || e.clientX >= right) { clearHot(); return; }
     if (attach(el)) bar.classList.add('is-hot');
+    else clearHot();
   }, { passive: true });
+
+  document.addEventListener('pointerleave', clearHot);
+  window.addEventListener('blur', clearHot);
 })();

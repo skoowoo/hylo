@@ -15,6 +15,7 @@ const CSS = `
 .hy-card-slot>.hy-card-share{background:transparent;overflow:visible}
 .hy-card-slot>.hy-card-share>.hy-card-body{height:auto}
 .hy-share-stage{display:flex;justify-content:center;align-items:center;padding:8px 0;position:relative}
+.hy-share-stage[data-mode="preview"]{height:100%;padding:16px;box-sizing:border-box;overflow:auto;align-items:flex-start}
 .hy-share-stage[data-mode="full"]{height:100%;padding:28px;box-sizing:border-box;overflow:auto}
 .hy-share-wrap{position:relative;width:100%;max-width:260px}
 .hy-share-wrap[data-ratio="16:9"]{max-width:380px}
@@ -59,7 +60,7 @@ const CSS = `
   --share-font-body:var(--font-ui,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif);
   --share-font-heading:var(--share-font-body);
   --share-font-meta:var(--share-font-body);
-  --share-size:14px;
+  --share-size:15px;
   --share-leading:1.62;
   /* Re-bind embedded component tokens so .hy-embed inherits the card's own theme. */
   --bg:var(--share-bg);
@@ -192,10 +193,10 @@ const CSS = `
   font-weight:600;
   letter-spacing:-0.015em;
 }
-.hy-share-h1{font-size:18px;line-height:1.35}
-.hy-share-h2{font-size:15.5px;line-height:1.4}
-.hy-share-h3{font-size:14.5px;line-height:1.45}
-.hy-share-h4{font-size:13.5px;line-height:1.45;color:var(--share-muted)}
+.hy-share-h1{font-size:19px;line-height:1.35}
+.hy-share-h2{font-size:16.5px;line-height:1.4}
+.hy-share-h3{font-size:15.5px;line-height:1.45}
+.hy-share-h4{font-size:14px;line-height:1.45;color:var(--share-muted)}
 .hy-share-body ul,.hy-share-body ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:4px}
 .hy-share-body li{margin:0}
 .hy-share-embed{width:100%;min-width:0}

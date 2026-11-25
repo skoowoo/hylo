@@ -5,10 +5,12 @@
 const BODY_BUDGET = 440;
 const BLOCK_GAP = 10;
 const EMBED_HEIGHT = 104;
-const LINE_H_BODY = 22.7; // 14px * 1.62
-const LINE_H_H1 = 24.3;   // 18px * 1.35
-const LINE_H_H2 = 21.7;   // 15.5px * 1.4
-const LINE_H_H3 = 21.0;   // 14.5px * 1.45
+const LINE_H_BODY = 24.3; // 15px * 1.62
+const LINE_H_H1 = 25.7;   // 19px * 1.35
+const LINE_H_H2 = 23.1;   // 16.5px * 1.4
+const LINE_H_H3 = 22.5;   // 15.5px * 1.45
+const CPL_BODY = 22.5;
+const CPL_LIST = 21;
 const LIST_ITEM_GAP = 4;
 
 const URL_LINE = /^https?:\/\/\S+$/i;
@@ -21,7 +23,7 @@ const HR_RE = /^\s*(?:---+|\*\*\*+|___+)\s*$/;
 const EMBED_FENCE_OPEN = /^\s*(`{3,}|~{3,})\s*embed\b.*$/i;
 const ANY_FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
 
-// Visual width in CJK-character units (14px = 1.0 unit), ignoring ** and == syntax marks.
+// Visual width in CJK-character units (15px = 1.0 unit), ignoring ** and == syntax marks.
 export function visualWidth(text) {
   const clean = String(text || '').replace(/\*\*|__|==/g, '');
   let w = 0;
@@ -62,7 +64,7 @@ function blockHeight(block) {
     return 216;
   }
   if (block.type === 'heading') {
-    const cpl = block.level === 1 ? 19 : block.level === 2 ? 22 : 23.5;
+    const cpl = block.level === 1 ? 18 : block.level === 2 ? 20.5 : 22;
     const lh = block.level === 1 ? LINE_H_H1 : block.level === 2 ? LINE_H_H2 : LINE_H_H3;
     return estimateLines(block.text, cpl) * lh;
   }
@@ -70,11 +72,11 @@ function blockHeight(block) {
     let h = 0;
     for (let i = 0; i < block.items.length; i++) {
       if (i > 0) h += LIST_ITEM_GAP;
-      h += estimateLines(block.items[i], 22.5) * LINE_H_BODY;
+      h += estimateLines(block.items[i], CPL_LIST) * LINE_H_BODY;
     }
     return h;
   }
-  return estimateLines(block.text, 24) * LINE_H_BODY;
+  return estimateLines(block.text, CPL_BODY) * LINE_H_BODY;
 }
 
 // Normalizes inline markdown from a note into the subset supported by share cards
@@ -238,15 +240,15 @@ function splitLongParagraph(text, firstBudget, fullBudget) {
 
   for (const sent of sentences) {
     const candidate = cur ? `${cur}${/[\u4e00-\u9fff]$/.test(cur) ? '' : ' '}${sent}` : sent;
-    if (estimateLines(candidate, 24) * LINE_H_BODY <= budget) {
+    if (estimateLines(candidate, CPL_BODY) * LINE_H_BODY <= budget) {
       cur = candidate;
       continue;
     }
     if (cur) pushChunk(cur);
     // Single sentence still exceeds a full card: hard-wrap by visual width.
-    if (estimateLines(sent, 24) * LINE_H_BODY > budget) {
+    if (estimateLines(sent, CPL_BODY) * LINE_H_BODY > budget) {
       const maxLines = Math.max(1, Math.floor(budget / LINE_H_BODY));
-      const maxUnits = maxLines * 24;
+      const maxUnits = maxLines * CPL_BODY;
       let piece = '';
       let units = 0;
       for (const ch of sent) {
@@ -318,7 +320,7 @@ export function paginateShareText(raw, budget = BODY_BUDGET) {
       if (next.type !== 'break') {
         const nextH = blockHeight(next);
         const minNext = next.type === 'list'
-          ? estimateLines(next.items[0] || '', 22.5) * LINE_H_BODY
+          ? estimateLines(next.items[0] || '', CPL_LIST) * LINE_H_BODY
           : next.type === 'paragraph' && nextH > budget
             ? LINE_H_BODY * 3
             : nextH;
@@ -338,7 +340,7 @@ export function paginateShareText(raw, budget = BODY_BUDGET) {
       let acc = [];
       let accH = 0;
       for (const item of block.items) {
-        const ih = estimateLines(item, 22.5) * LINE_H_BODY;
+        const ih = estimateLines(item, CPL_LIST) * LINE_H_BODY;
         const nextAccH = accH + (acc.length ? LIST_ITEM_GAP : 0) + ih;
         const slideGap = curBlocks.length ? BLOCK_GAP : 0;
         if (curH + slideGap + nextAccH <= budget) {

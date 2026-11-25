@@ -38,7 +38,7 @@ function collectFolds(data, out = new Set()) {
 export function mount(el, source, ctx = {}) {
   const mode = ctx.mode || 'card';
   const persist = mode !== 'full';
-  // Pan/zoom is per-viewport: the pip's would misplace the full-width card, so it only carries it along.
+  // Pan/zoom is per-viewport: the docked preview's would misplace the full-width card, so it only carries it along.
   const ownsView = mode === 'card';
   const onError = ctx.onError || ((e) => console.error(e));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
