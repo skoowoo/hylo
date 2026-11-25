@@ -77,10 +77,12 @@
     btn.replaceChildren(svg(on ? CHECK_SVG : COPY_SVG));
   }
 
-  // Every text the bot wrote this turn is part of what it told the reader.
+  // Only the final reply is copied; earlier text segments live in the trace.
   function answerText(msg) {
-    return (msg.segments || []).filter(function (s) { return s.type === 'text'; })
-      .map(function (s) { return (s.content || '').trim(); }).filter(Boolean).join('\n\n');
+    var segs = msg.segments || [];
+    var ai = R.answerIndex(segs, false);
+    if (ai >= 0) return (segs[ai].content || '').trim();
+    return (msg.content || '').trim();
   }
 
   // ── Note info, shared by every row and the trigger log ──────────────
@@ -290,6 +292,15 @@
       return {
         node: p.node,
         update: function (seg, ctx) { p.update(seg.content || '', ctx.running); },
+        destroy: p.destroy,
+      };
+    },
+
+    trace_text: function () {
+      var p = Prose('seg-trace-text');
+      return {
+        node: p.node,
+        update: function (seg) { p.update(seg.content || '', false); },
         destroy: p.destroy,
       };
     },
@@ -849,8 +860,17 @@
 
     var built = false;
     var comps = Object.create(null); // step key -> { node, update, destroy }
+    var dismissed = Object.create(null); // narration key -> { box, comp, done, timer }
     var trace = null, notes = null, notesReveal = null, bannerKey = '';
     var current = msg, curSnap = snap;
+
+    function finishDismiss(d) {
+      if (d.done) return;
+      d.done = true;
+      if (d.timer) { clearTimeout(d.timer); d.timer = 0; }
+      if (d.box.parentNode) d.box.parentNode.removeChild(d.box);
+      if (d.comp.destroy) d.comp.destroy();
+    }
 
     function currentAvatar() {
       return trace ? trace.avatar : footer.avatar();
@@ -870,20 +890,52 @@
       var segs = m.segments || [];
       var ctx = { running: running, live: built };
       var keys = stepKeys(segs);
+      var ai = running ? -1 : R.answerIndex(segs, false);
 
-      // Steps fold into the trace; texts stay in order below it, each its own block.
+      // Steps fold into the trace. While running every text shows in the body;
+      // once done, earlier texts move into the trace and fold out of the body.
       var lead = [], texts = [], rest = [], used = Object.create(null), stepCount = 0;
+      var toDismiss = [];
       for (var i = 0; i < segs.length; i++) {
         var sg = segs[i], type = sg.type;
         if (type === 'note_access' || !steps[type]) continue;
-        var c = comp(keys[i], type);
+        if (type === 'text') {
+          if (!(sg.content || '').trim()) continue;
+          var key = keys[i];
+          if (!running && ai >= 0 && i < ai) {
+            var tk = 'trace:' + key;
+            var tc = comp(tk, 'trace_text');
+            used[tk] = true;
+            tc.update(sg, ctx);
+            lead.push(tc.node);
+            stepCount++;
+            var d = dismissed[key];
+            if (d) {
+              if (!d.done) texts.push(d.box);
+            } else if (built && comps[key]) {
+              var lc = comps[key];
+              delete comps[key];
+              lc.update(sg, ctx);
+              var box = fold(lc.node, 'chat-dismiss is-open');
+              d = dismissed[key] = { box: box, comp: lc, done: false, timer: 0 };
+              texts.push(box);
+              toDismiss.push(d);
+            }
+          } else {
+            var c = comp(key, 'text');
+            used[key] = true;
+            c.update(sg, ctx);
+            texts.push(c.node);
+          }
+          continue;
+        }
+        var sc = comp(keys[i], type);
         used[keys[i]] = true;
-        c.update(sg, ctx);
-        if (type === 'text') { if ((sg.content || '').trim()) texts.push(c.node); }
-        else if (TRACE_TYPES[type]) {
-          lead.push(c.node);
+        sc.update(sg, ctx);
+        if (TRACE_TYPES[type]) {
+          lead.push(sc.node);
           if (type !== 'status') stepCount++;
-        } else rest.push(c.node);
+        } else rest.push(sc.node);
       }
 
       var top = [];
@@ -904,6 +956,21 @@
         top.push(notesReveal.node);
       }
       arrange(body, top.concat(texts, rest));
+
+      if (toDismiss.length) {
+        void body.offsetHeight;
+        toDismiss.forEach(function (d) {
+          var dur = parseFloat(getComputedStyle(d.box).transitionDuration) || 0;
+          if (!dur) { finishDismiss(d); return; }
+          d.box.addEventListener('transitionend', function onEnd(e) {
+            if (e.target !== d.box || e.propertyName !== 'grid-template-rows') return;
+            d.box.removeEventListener('transitionend', onEnd);
+            finishDismiss(d);
+          });
+          d.timer = setTimeout(function () { finishDismiss(d); }, Math.ceil(dur * 1000) + 150);
+          d.box.classList.remove('is-open');
+        });
+      }
 
       Object.keys(comps).forEach(function (k) {
         if (used[k]) return;
@@ -938,6 +1005,7 @@
       copyBtn: footer.copy,
       destroy: function () {
         Object.keys(comps).forEach(function (k) { if (comps[k].destroy) comps[k].destroy(); });
+        Object.keys(dismissed).forEach(function (k) { finishDismiss(dismissed[k]); });
         if (notes) notes.destroy();
       },
     };

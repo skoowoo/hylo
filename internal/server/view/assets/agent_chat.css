@@ -410,7 +410,30 @@
     }
 
     /* Each text the bot wrote is its own block, a paragraph apart. */
-    .msg-body > .prose + .prose { margin-top: calc(0.75em - var(--row-gap)); }
+    .msg-body > .prose + .prose,
+    .msg-body > .chat-dismiss.is-open + .chat-dismiss.is-open,
+    .msg-body > .chat-dismiss.is-open + .prose { margin-top: calc(0.75em - var(--row-gap)); }
+    .msg-body > .chat-dismiss + .prose { transition: margin-top var(--motion-view) ease; }
+
+    .seg-trace-rail .prose.seg-trace-text {
+      font-size: var(--text-xs);
+      color: var(--muted);
+    }
+
+    .seg-trace-rail .prose.seg-trace-text p,
+    .seg-trace-rail .prose.seg-trace-text li {
+      line-height: 1.55;
+    }
+
+    .seg-trace-rail .prose.seg-trace-text p,
+    .seg-trace-rail .prose.seg-trace-text ul,
+    .seg-trace-rail .prose.seg-trace-text ol {
+      margin-bottom: 0.45em;
+    }
+
+    .seg-trace-rail .prose.seg-trace-text > :last-child {
+      margin-bottom: 0;
+    }
 
     .seg-trace .seg-thinking {
       border-left: 0;
@@ -797,6 +820,26 @@
     /* Its parent's gap travels inside the clip, so a closed reveal leaves no gap either. */
     .chat-reveal { margin-top: calc(-1 * var(--row-gap, 0px)); }
     .chat-reveal > .chat-clip > * { margin-top: var(--row-gap, 0px); }
+
+    /* Settled narration folds out of the body once the final answer lands. */
+    .chat-dismiss {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: calc(-1 * var(--row-gap, 0px));
+      pointer-events: none;
+      transition:
+        grid-template-rows var(--motion-view) ease,
+        opacity var(--motion-fast) ease,
+        margin-top var(--motion-view) ease;
+    }
+    .chat-dismiss.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 0;
+      pointer-events: auto;
+    }
+    .msg-body > .chat-dismiss:first-child { margin-top: 0; }
 
     .msg-banner-slot { display: contents; }
 
@@ -1373,7 +1416,7 @@
       .seg-tool-check.is-fresh,
       .seg-note-chip.is-fresh { animation: none; }
       .working-dots > span { animation: none; }
-      .chat-reveal, .chat-fold { transition: none; }
+      .chat-reveal, .chat-fold, .chat-dismiss, .msg-body > .chat-dismiss + .prose { transition: none; }
     }
 
     html.macos .content-pane.open {

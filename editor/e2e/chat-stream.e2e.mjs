@@ -213,8 +213,70 @@ test('a streamed reply never rebuilds, shrinks under the reader, or moves once s
     assert.ok(live.some((f) => f.cards > 0), 'touched notes show while the run is live');
     assert.ok(T.frames.every((f) => !f.bodyStatus), 'a status never takes a block of its own');
     const texts = await page.evaluate(() => [...[...document.querySelectorAll('.msg-row-assistant')].pop().querySelectorAll('.msg-body > .prose')].map((p) => p.textContent.slice(0, 6)));
-    assert.deepEqual(texts, ['我先看看你最', '接着把结论写', '根据你最近的'], 'every text the bot wrote stays in order, each its own block');
+    assert.deepEqual(texts, ['根据你最近的'], 'only the final reply stays in the body once settled');
+    const traceTexts = await page.evaluate(() => [...[...document.querySelectorAll('.msg-row-assistant')].pop().querySelectorAll('.seg-trace-rail .seg-trace-text')].map((p) => p.textContent.slice(0, 6)));
+    assert.deepEqual(traceTexts, ['我先看看你最', '接着把结论写'], 'earlier narration moves into the trace in order');
+    const leftover = await page.evaluate(() => [...document.querySelectorAll('.msg-row-assistant')].pop().querySelectorAll('.chat-dismiss').length);
+    assert.equal(leftover, 0, 'dismissed narration wrappers are cleaned up after folding out');
     assertSettledStill(T);
+  } finally {
+    await page.close();
+  }
+});
+
+test('reopening a stored reply shows only the final answer in the body and keeps narration in the trace', async (t) => {
+  if (launchError) return t.skip('WebKit unavailable');
+  const page = await browser.newPage({ viewport: { width: 760, height: 720 } });
+  try {
+    await page.addInitScript(({ reply }) => {
+      const iso = (ms) => new Date(ms).toISOString();
+      const t0 = Date.now() - 60e3;
+      const trace = [
+        { type: 'thinking_start', at: t0 },
+        { type: 'thinking_delta', delta: '先查一下笔记。', at: t0 + 50 },
+        { type: 'text_delta', delta: '我先看看你最近写的笔记。', at: t0 + 100 },
+        { type: 'tool_use', id: 't1', name: 'Read', input: { file_path: '/journal/october.md' }, at: t0 + 150 },
+        { type: 'tool_result', content: 'october', at: t0 + 250 },
+        { type: 'text_delta', delta: '接着整理结论。', at: t0 + 300 },
+        { type: 'tool_use', id: 't2', name: 'Edit', input: { file_path: '/projects/chat-redesign.md' }, at: t0 + 350 },
+        { type: 'tool_result', content: 'ok', at: t0 + 450 },
+        { type: 'text_delta', delta: reply, at: t0 + 500 },
+      ];
+      const db = [
+        { id: 'u1', role: 'user', content: '整理一下', createdAt: iso(t0), updatedAt: iso(t0) },
+        { id: 'a1', role: 'assistant', mateId: 'm1', agentId: 'claude', content: reply, status: 'succeeded', createdAt: iso(t0), updatedAt: iso(t0 + 600), trace },
+      ];
+      window.fetch = async (input) => {
+        const u = new URL(typeof input === 'string' ? input : input.url, location.href);
+        if (u.pathname === '/api/mates') return new Response(JSON.stringify({ mates: [{ id: 'm1', name: 'Hylo', enabled: true, agentId: 'claude' }] }));
+        if (u.pathname === '/api/mate-events') return new Response(JSON.stringify({ events: [] }));
+        if (u.pathname === '/api/mates/m1') return new Response(JSON.stringify({ mate: { id: 'm1', triggers: [] } }));
+        if (u.pathname === '/api/conversations') return new Response(JSON.stringify({ conversations: [{ id: 'c1' }], activeId: 'c1' }));
+        if (u.pathname === '/api/conversations/c1') return new Response(JSON.stringify({ messages: db, hasMore: false }));
+        return new Response('', { status: 404 });
+      };
+    }, { reply: REPLY });
+    await page.goto(server.url + '/chat');
+    await page.evaluate(() => {
+      const k = window.__hyloChatCreate({});
+      k.start();
+      k.attach(document.getElementById('chat-root'));
+      k.tryOpen('m1');
+    });
+    await page.waitForSelector('.msg-row-assistant .msg-body > .prose');
+    const state = await page.evaluate(() => {
+      const row = document.querySelector('.msg-row-assistant');
+      return {
+        bodyTexts: [...row.querySelectorAll('.msg-body > .prose')].map((p) => p.textContent.slice(0, 6)),
+        traceTexts: [...row.querySelectorAll('.seg-trace-rail .seg-trace-text')].map((p) => p.textContent.slice(0, 6)),
+        dismisses: row.querySelectorAll('.chat-dismiss').length,
+        traceOpen: row.querySelector('.seg-trace-head').classList.contains('open'),
+      };
+    });
+    assert.deepEqual(state.bodyTexts, ['根据你最近的']);
+    assert.deepEqual(state.traceTexts, ['我先看看你最', '接着整理结论']);
+    assert.equal(state.dismisses, 0);
+    assert.equal(state.traceOpen, false);
   } finally {
     await page.close();
   }
