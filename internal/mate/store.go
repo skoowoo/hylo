@@ -199,6 +199,7 @@ func Open(vaultRoot string) (*Store, error) {
 		{"mates", "seen_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"mates", "proactive", "TEXT NOT NULL DEFAULT ''"},
 		{"pulse_runs", "nudged", "TEXT NOT NULL DEFAULT ''"},
+		{"pulse_runs", "topic", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if _, err := db.Exec(`ALTER TABLE ` + c.table + ` ADD COLUMN ` + c.col + ` ` + c.def); err != nil {
 			if !strings.Contains(err.Error(), "duplicate column name") {

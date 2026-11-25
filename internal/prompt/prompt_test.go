@@ -105,10 +105,10 @@ func TestMessageResumeSendsOnlyTheRequest(t *testing.T) {
 // Each app says how the bot reaches it: its skill, or the apps_* tools.
 func TestAppsNameHowToReachThem(t *testing.T) {
 	got := System(Run{Main: true, MCP: true, Apps: []App{
-		{ID: "podwise", Name: "Podwise", About: "Podcasts."},
+		{ID: "podwise", Name: "Podwise", About: "Podcasts.", Guidance: "Act as a curator."},
 		{ID: "weread", Name: "WeChat Reading", About: "Reading.", Skill: "weread-skills"},
 	}})
-	for _, want := range []string{"- Podwise: Podcasts. Its tools run through `apps_tools` and `apps_call` with app `podwise`",
+	for _, want := range []string{"- Podwise: Podcasts. Act as a curator. Its tools run through `apps_tools` and `apps_call` with app `podwise`",
 		"- WeChat Reading: Reading. Use its skill `weread-skills`"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

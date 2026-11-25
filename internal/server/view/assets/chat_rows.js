@@ -33,6 +33,8 @@
   var COPY_SVG = hyloIcon('copy');
   var CHECK_SVG = hyloIcon('check');
   var RETRY_SVG = hyloIcon('retry');
+  var NOTE_SVG = hyloIcon('note');
+  var EDIT_SVG = hyloIcon('pencil');
   var CHECK_MARK = hyloIcon('check', 'seg-tool-check');
   var CROSS_MARK = hyloIcon('close', 'seg-tool-check');
 
@@ -478,14 +480,16 @@
 
   // ── Trace: the run's steps behind one line, open only when the reader asks ──
   // Keep internal steps behind a stable, quiet label.
-  function Trace(msg) {
+  function Trace(msg, snap) {
     var wrap = el('div', 'seg-trace');
     var head = el('button', 'seg-trace-head');
     head.type = 'button';
-    var activity = blinkDots();
-    head.appendChild(activity);
+    var avatar = botAvatar(msg, snap);
+    head.appendChild(avatar);
     var label = el('span', 'seg-trace-label');
     head.appendChild(label);
+    var activity = blinkDots();
+    head.appendChild(activity);
     head.appendChild(svg(CHEVRON));
     var rail = el('div', 'seg-trace-rail');
     var shell = fold(rail, 'chat-fold seg-trace-shell');
@@ -506,7 +510,9 @@
     return {
       node: wrap,
       rail: rail,
-      update: function (running) {
+      avatar: avatar,
+      update: function (running, m, s) {
+        syncAvatar(avatar, m, s);
         if (running !== live) {
           live = running;
           wrap.classList.toggle('is-live', live);
@@ -518,50 +524,31 @@
     };
   }
 
-  // ── Notes touched: a strip of fixed-height cards, built as notes are touched ──
+  // ── Notes touched: a single-line pill strip, built as notes are touched ──
   function noteCard(path, action) {
     var base = path.split('/').pop() || path;
-    var card = el('div', 'list-card list-card--clickable home-list-card note-card seg-note-access-card');
-    card.title = path;
-    var cover = el('div', 'note-card-cover');
-    var coverImg = document.createElement('img');
-    coverImg.alt = ''; coverImg.loading = 'lazy'; coverImg.decoding = 'async';
-    cover.appendChild(coverImg);
-    show(cover, false);
-    card.appendChild(cover);
-    var head = el('div', 'note-card-head');
-    var titleEl = el('span', 'note-card-title');
+    var card = el('button', 'seg-note-access-card');
+    card.type = 'button';
+    var icon = el('span', 'seg-note-access-icon');
+    var titleEl = el('span', 'seg-note-access-title');
     titleEl.textContent = base.replace(/\.md$/i, '');
-    head.appendChild(titleEl);
-    var end = el('span', 'note-card-end');
-    var badge = el('span', 'badge badge--sm');
-    end.appendChild(badge);
-    head.appendChild(end);
-    card.appendChild(head);
-    var previewEl = el('p', 'note-card-preview');
-    card.appendChild(previewEl);
-    var meta = el('div', 'note-card-meta');
-    var timeEl = el('span', 'note-card-time');
-    meta.appendChild(timeEl);
-    card.appendChild(meta);
+    card.appendChild(icon);
+    card.appendChild(titleEl);
     card.addEventListener('click', function () { openNote(path, titleEl.textContent); });
 
-    var hydrated = false;
+    var hydrated = false, lastWrite = null;
     function update(act) {
       var write = act === 'write';
-      badge.className = 'badge badge--sm' + (write ? ' badge--accent' : '');
-      badge.textContent = write ? 'write' : 'read';
+      if (write !== lastWrite) {
+        lastWrite = write;
+        card.classList.toggle('is-write', write);
+        card.title = (write ? 'Edited · ' : '') + path;
+        icon.replaceChildren(svg(write ? EDIT_SVG : NOTE_SVG));
+      }
       var info = noteInfoCache[path];
       if (!info || hydrated) return;
       hydrated = true;
       if (info.title) titleEl.textContent = info.title.replace(/\.md$/i, '');
-      previewEl.textContent = info.preview || '';
-      timeEl.textContent = R.formatDate(info.updatedAt);
-      if (info.cover) {
-        coverImg.src = info.cover;
-        show(cover, true);
-        card.classList.add('has-cover');
-      }
     }
     update(action);
     return { node: card, update: update };
@@ -615,10 +602,10 @@
   // note the vault doesn't have never flashes in.
   function NotesStrip(trusting, onChange) {
     var wrap = el('div', 'seg-note-access');
-    var label = el('div', 'seg-note-access-label');
-    label.textContent = 'Notes touched';
+    var label = el('span', 'seg-note-access-label');
+    label.textContent = 'Notes';
     var scroller = el('div', 'seg-note-access-scroller');
-    var row = el('div', 'seg-note-access-row home-list-body is-grid');
+    var row = el('div', 'seg-note-access-row');
     scroller.appendChild(row);
     wrap.appendChild(label);
     wrap.appendChild(scroller);
@@ -678,16 +665,18 @@
     return msg.agentBotId || '';
   }
 
-  function header(msg, snap) {
-    var h = el('div', 'msg-agent-header');
-    var name = snap.mateName(msg);
-    var avatar = el('div', 'avatar avatar--md msg-agent-avatar');
-    if (root.agentBotAvatarSVG) avatar.innerHTML = root.agentBotAvatarSVG(botColorKey(msg, snap), snap.mates);
-    h.appendChild(avatar);
-    var nameEl = el('div', 'msg-agent-name');
-    nameEl.textContent = name;
-    h.appendChild(nameEl);
-    return h;
+  function syncAvatar(av, msg, snap) {
+    if (!root.agentBotAvatarSVG) return;
+    var svgHtml = root.agentBotAvatarSVG(botColorKey(msg, snap), snap.mates);
+    if (av._svg === svgHtml) return;
+    av._svg = svgHtml;
+    av.innerHTML = svgHtml;
+  }
+
+  function botAvatar(msg, snap) {
+    var av = el('span', 'avatar avatar--xs');
+    syncAvatar(av, msg, snap);
+    return av;
   }
 
   function statusBanner(msg, snap, api) {
@@ -718,10 +707,13 @@
     return d;
   }
 
-  function dots(text) {
+  function dots(text, msg, snap) {
     var label = el('span', 'msg-thinking-label');
-    label.appendChild(blinkDots());
+    var av = botAvatar(msg, snap);
+    label.appendChild(av);
     label.appendChild(document.createTextNode(text));
+    label.appendChild(blinkDots());
+    label._avatar = av;
     return label;
   }
 
@@ -776,7 +768,7 @@
     foot.appendChild(time);
     foot.appendChild(source);
     foot.appendChild(copy);
-    var shownState = null, shownSource = null, msg = null;
+    var shownState = null, stateAvatar = null, shownSource = null, msg = null;
     copy.addEventListener('click', function () {
       var text = answerText(msg);
       if (!text) return;
@@ -790,6 +782,7 @@
       node: foot,
       time: time,
       copy: copy,
+      avatar: function () { return stateAvatar; },
       update: function (m, snap) {
         msg = m;
         var running = m.status === 'running';
@@ -798,8 +791,12 @@
         var st = running && snap.stoppingId === m.id ? 'Stopping' : (running && !shown ? 'Working' : '');
         if (st !== shownState) {
           shownState = st;
-          stateEl.replaceChildren(st ? dots(st) : '');
+          var node = st ? dots(st, m, snap) : null;
+          stateAvatar = node ? node._avatar : null;
+          stateEl.replaceChildren(node || '');
           show(stateEl, !!st);
+        } else if (stateAvatar) {
+          syncAvatar(stateAvatar, m, snap);
         }
         var label = !running && R.msgAt(m) ? R.formatTime(R.msgAt(m)) : '';
         setText(time, label);
@@ -842,12 +839,9 @@
   function assistantRow(msg, snap, api) {
     var row = el('div', 'msg-row msg-row-assistant');
     var wrap = el('div', 'msg-assistant-wrap');
-    var head = header(msg, snap);
-    var headSig = '';
     var body = el('div', 'msg-body');
     var bannerSlot = el('div', 'msg-banner-slot');
     var footer = Footer();
-    wrap.appendChild(head);
     wrap.appendChild(body);
     wrap.appendChild(bannerSlot);
     wrap.appendChild(footer.node);
@@ -857,6 +851,10 @@
     var comps = Object.create(null); // step key -> { node, update, destroy }
     var trace = null, notes = null, notesReveal = null, bannerKey = '';
     var current = msg, curSnap = snap;
+
+    function currentAvatar() {
+      return trace ? trace.avatar : footer.avatar();
+    }
 
     function comp(key, type) {
       var c = comps[key];
@@ -872,14 +870,6 @@
       var segs = m.segments || [];
       var ctx = { running: running, live: built };
       var keys = stepKeys(segs);
-
-      var sig = [s.mateName(m), m.agentBotId, s.catalogEpoch].join('\0');
-      if (built && sig !== headSig) {
-        var nh = header(m, s);
-        wrap.replaceChild(nh, head);
-        head = nh;
-      }
-      headSig = sig;
 
       // Steps fold into the trace; texts stay in order below it, each its own block.
       var lead = [], texts = [], rest = [], used = Object.create(null), stepCount = 0;
@@ -898,8 +888,8 @@
 
       var top = [];
       if (stepCount) {
-        if (!trace) trace = Trace(m);
-        trace.update(running);
+        if (!trace) trace = Trace(m, s);
+        trace.update(running, m, s);
         arrange(trace.rail, lead);
         top.push(trace.node);
       } else trace = null;
@@ -938,11 +928,12 @@
     update(msg, snap);
     row._msgId = msg.id;
     // A reply that starts in front of the user greets them once; history stays still.
-    if (msg.status === 'running' && root.agentBotAvatarPlay) root.agentBotAvatarPlay(head.querySelector('.bot-face'));
+    var av = currentAvatar();
+    if (msg.status === 'running' && av && root.agentBotAvatarPlay) root.agentBotAvatarPlay(av.querySelector('.bot-face'));
     return {
       node: row,
       update: update,
-      avatar: function () { return head.firstChild; },
+      avatar: currentAvatar,
       timeEl: footer.time,
       copyBtn: footer.copy,
       destroy: function () {

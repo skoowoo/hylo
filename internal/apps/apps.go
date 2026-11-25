@@ -52,10 +52,11 @@ func (e *limitedError) Error() string { return e.msg }
 
 // App is one app Hylo knows how to connect.
 type App struct {
-	ID    string
-	Name  string
-	About string // what it gives the bot, under its name in Settings
-	Kind  Kind
+	ID       string
+	Name     string
+	About    string // what it gives the bot, under its name in Settings
+	Guidance string // how the bot should engage with this app (curator vs companion, etc.)
+	Kind     Kind
 
 	// MCP apps.
 	URL string
@@ -115,10 +116,11 @@ type Status struct {
 
 // Brief is a connected app as a bot's prompt names it.
 type Brief struct {
-	ID    string
-	Name  string
-	About string
-	Skill string
+	ID       string
+	Name     string
+	About    string
+	Guidance string
+	Skill    string
 }
 
 // Tool is one tool of a connected MCP app.
@@ -426,7 +428,7 @@ func (m *Manager) Connected(b Bot) []Brief {
 	for i := range m.catalog {
 		a := &m.catalog[i]
 		if m.creds.get(a.ID).usable() && m.isOn(b, a.ID) {
-			out = append(out, Brief{ID: a.ID, Name: a.Name, About: a.About, Skill: a.Skill})
+			out = append(out, Brief{ID: a.ID, Name: a.Name, About: a.About, Guidance: a.Guidance, Skill: a.Skill})
 		}
 	}
 	return out

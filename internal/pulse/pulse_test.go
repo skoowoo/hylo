@@ -422,3 +422,132 @@ func TestDisabledProactiveAllowsEmptyHours(t *testing.T) {
 		t.Fatal("want error when enabling with empty ActiveHours")
 	}
 }
+
+func TestSpeakCooldownHotSignalAndCap(t *testing.T) {
+	r := newRig(t)
+	r.odds = 0
+	// Record one sent speak at 09:00.
+	p1, _ := r.store.StartPulse(r.bot.ID, "Nothing in particular woke you.", at(9, 0))
+	p1.Decision, p1.Brief, p1.EndedAt = mate.PulseSpeak, "b1", at(9, 1)
+	_ = r.store.EndPulse(p1)
+	// Simulate delivery at 09:02 (SetPulseDelivery stamps time.Now, so we test via in-flight delivery='' whose timestamp is ended_at).
+
+	// At 10:00 (59m after 09:01): idle round is blocked by 2h speakCooldown.
+	r.clock = at(10, 0)
+	if why, _ := r.weighs(t); why != "" || !strings.HasPrefix(r.last.Skip, "message cooldown") {
+		t.Fatalf("expected message cooldown at 10:00: why=%q odds=%+v", why, r.last)
+	}
+
+	// A fresh note change makes it hot -> speakHotCooldown (45m) is satisfied at 10:00.
+	r.Notify(plugin.Event{Type: plugin.EventVaultWrite, Path: "/draft.md", Time: at(9, 55)})
+	if why, _ := r.weighs(t); why == "" || !strings.Contains(why, "1 note changed") {
+		t.Fatalf("hot signal should pass 45m cooldown: why=%q odds=%+v", why, r.last)
+	}
+
+	// Fill up to maxSpeaksPerDay (4 total).
+	for i := 1; i < maxSpeaksPerDay; i++ {
+		p, _ := r.store.StartPulse(r.bot.ID, "Nothing in particular woke you.", at(9+i, 0))
+		p.Decision, p.Brief, p.EndedAt = mate.PulseSpeak, "b", at(9+i, 1)
+		_ = r.store.EndPulse(p)
+	}
+	r.clock = at(16, 0)
+	if why, _ := r.weighs(t); why != "" || !strings.Contains(r.last.Skip, "daily message cap reached") {
+		t.Fatalf("expected daily cap at 16:00: why=%q odds=%+v", why, r.last)
+	}
+
+	// Due agenda still wakes even when daily speak cap is reached.
+	if _, err := r.store.AddAgenda(r.bot.ID, "call mom", at(15, 55)); err != nil {
+		t.Fatal(err)
+	}
+	if why, due := r.weighs(t); len(due) != 1 || !strings.Contains(why, "call mom") {
+		t.Fatalf("due agenda blocked by cap: why=%q due=%v odds=%+v", why, due, r.last)
+	}
+}
+
+func TestIdleRoundThinning(t *testing.T) {
+	r := newRig(t)
+	r.clock = at(10, 0)
+	r.odds = 1
+	r.weighs(t)
+	idleChance := r.last.Chance
+	want := chance(r.cfg.WakesPerDay, at(24, 0).Sub(at(10, 0)), 0) * idleRoundFactor
+	if idleChance != want {
+		t.Fatalf("idle chance = %v, want %v", idleChance, want)
+	}
+}
+
+func TestIgnoredBackoffAndReset(t *testing.T) {
+	r := newRig(t)
+	now := time.Now()
+	r.clock = now
+	r.odds = 0
+	conv, _ := r.store.StartConversation(r.bot.ID, "")
+	// Insert two pulse messages older than 30m with no user reply.
+	for _, agoDur := range []time.Duration{4 * time.Hour, 2 * time.Hour} {
+		m, _ := r.store.InsertMessage(mate.Message{
+			ConversationID: conv.ID, Role: "assistant", MateID: r.bot.ID,
+			Status: "succeeded", Content: "unanswered", TriggerEvent: string(mate.MateEventPulse),
+		})
+		// Backdate via a second round won't touch chat_messages; verify consecutiveIgnored directly with fresh clock.
+		_ = m
+		_ = agoDur
+	}
+	// Advance clock 1 hour past both messages so neither is pending.
+	r.clock = now.Add(time.Hour)
+	if n := r.consecutiveIgnored(r.bot.ID, r.clock); n != 2 {
+		t.Fatalf("consecutiveIgnored = %d, want 2", n)
+	}
+	// User writes a message newer than the latest pulse -> streak resets to 0.
+	time.Sleep(2 * time.Millisecond)
+	_, _ = r.store.InsertMessage(mate.Message{ConversationID: conv.ID, Role: "user", MateID: r.bot.ID, Content: "hi"})
+	if n := r.consecutiveIgnored(r.bot.ID, r.clock); n != 0 {
+		t.Fatalf("consecutiveIgnored after user message = %d, want 0", n)
+	}
+}
+
+func TestTopicExtractedAndDigestPreviewFocusFellows(t *testing.T) {
+	r := newRig(t)
+	r.readNote = func(path string) string {
+		if path == "/draft.md" {
+			return "---\ntags: [test]\n---\n\n# My Draft\nThis is the core idea."
+		}
+		return ""
+	}
+	now := time.Now()
+	r.clock = now
+	r.reply = mate.RunResult{Success: true, LastMessage: "Great angle on the draft.\n\n[topic: Draft blind spot]"}
+	p := r.round(t)
+	if p.Topic != "Draft blind spot" || strings.Contains(p.Brief, "[topic:") {
+		t.Fatalf("topic extraction failed: %+v", p)
+	}
+	if len(r.woken) != 1 || strings.Contains(r.woken[0].Prompt, "[topic:") {
+		t.Fatalf("topic leaked into wake prompt: %+v", r.woken)
+	}
+	r.WakeEnded(p.ID, "succeeded", true) // skipped by chat
+
+	// Add note edit, focus activity, and a fellow bot with fresh unread output.
+	r.Notify(plugin.Event{Type: plugin.EventVaultWrite, Path: "/draft.md", Time: now.Add(time.Minute)})
+	_ = r.store.RecordUserVisit("/focus.md", mate.NoteAccessWrite, now.Add(-time.Hour))
+	fellow := &mate.Mate{Name: "News", Description: "Daily news", Enabled: true}
+	_ = r.store.CreateMate(fellow)
+	conv, _ := r.store.StartConversation(fellow.ID, "")
+	_, _ = r.store.InsertMessage(mate.Message{
+		ConversationID: conv.ID, Role: "assistant", MateID: fellow.ID,
+		Status: "succeeded", Content: "AI chip roundup", TriggerEvent: "scheduled",
+	})
+
+	d, _ := r.digest(r.bot, now, now, now.Add(2*time.Minute))
+	for _, want := range []string{
+		"/draft.md: changed",
+		"# My Draft This is the core idea.",
+		"## Recent focus (last 7 days)",
+		"/focus.md (1 edits",
+		"latest: AI chip roundup",
+		"## Topics already sent or skipped (last 7 days — do not repeat)",
+		"[skipped by chat]: Draft blind spot",
+	} {
+		if !strings.Contains(d, want) {
+			t.Errorf("digest missing %q:\n%s", want, d)
+		}
+	}
+}

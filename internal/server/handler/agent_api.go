@@ -540,7 +540,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 	appBot := apps.Bot{ID: body.MateID, Main: main, Dir: dir}
 	if body.MateID != "" && a.apps != nil {
 		for _, b := range a.apps.Connected(appBot) {
-			pr.Apps = append(pr.Apps, prompt.App{ID: b.ID, Name: b.Name, About: b.About, Skill: b.Skill})
+			pr.Apps = append(pr.Apps, prompt.App{ID: b.ID, Name: b.Name, About: b.About, Guidance: b.Guidance, Skill: b.Skill})
 		}
 	}
 	switch {

@@ -12,13 +12,19 @@ import (
 )
 
 const (
-	digestNotes  = 20
-	digestChat   = 8
-	digestRounds = 8
-	chatWithin   = 48 * time.Hour
+	digestNotes        = 20
+	digestPreviewNotes = 5
+	digestPreviewLen   = 180
+	digestChat         = 8
+	digestRounds       = 8
+	digestTopics       = 20
+	digestFocusNotes   = 6
+	chatWithin         = 48 * time.Hour
 	// digestWindow is the furthest back "since then" reaches.
 	digestWindow = 24 * time.Hour
 	sentWithin   = 72 * time.Hour
+	topicWithin  = 7 * 24 * time.Hour
+	focusWithin  = 7 * 24 * time.Hour
 	excerptLen   = 280
 )
 
@@ -47,6 +53,18 @@ func (p *Pulse) digest(m *mate.Mate, last, since, now time.Time) (string, []live
 	if t, err := p.store.LastUserMessageAt(m.ID); err == nil && !t.IsZero() {
 		moment = append(moment, "- The user last wrote to you "+ago(now.Sub(t))+".")
 	}
+	_, hours, _ := p.snapshot()
+	dayFrom, _, awake := hours.window(now)
+	if !awake {
+		dayFrom = now.Add(-24 * time.Hour)
+	}
+	if sentToday, _, err := p.store.PulseSentCount(m.ID, dayFrom); err == nil {
+		line := fmt.Sprintf("- Proactive messages sent today: %d/%d.", sentToday, maxSpeaksPerDay)
+		if ignored := p.consecutiveIgnored(m.ID, now); ignored >= ignoredBackoffAfter {
+			line += fmt.Sprintf(" Last %d got no quick follow-up; keep the bar high.", ignored)
+		}
+		moment = append(moment, line)
+	}
 	section("Now", moment, "")
 	section("Where the user is", p.whereLines(m.ID, now), "You can't tell: the desktop app hasn't reported lately, and they haven't written from their phone.")
 
@@ -74,9 +92,11 @@ func (p *Pulse) digest(m *mate.Mate, last, since, now time.Time) (string, []live
 			fmt.Fprintf(&b, "\n### %s\n\n%s\n\n%s\n", n.name, strings.Join(n.lines, "\n"), prompt.Nudge(n.name))
 		}
 	}
+	section("Recent focus (last 7 days)", p.focusLines(now), "No active notes recorded.")
 	section("Your chat lately", p.chatLines(m.ID, now), "No recent messages.")
-	section("Your fellow bots", p.botLines(m.ID), "None; you are the user's only bot.")
+	section("Your fellow bots", p.botLines(m.ID, s.fellows), "None; you are the user's only bot.")
 	section("What you sent on your own lately", p.sentLines(m.ID, now), "Nothing in the last three days.")
+	section("Topics already sent or skipped (last 7 days — do not repeat)", p.topicLines(m.ID, now), "None yet.")
 	section("Your recent rounds (unverified summaries; check delivery separately)", p.roundLines(m.ID, now), "None yet.")
 	return strings.TrimSpace(b.String()), sv.nudges
 }
@@ -99,8 +119,9 @@ func shortLines(changed []change) []string {
 	return out
 }
 
-// changedLines lists the notes that changed, newest first, each once.
-func changedLines(changed []change) []string {
+// changedLines lists the notes that changed, newest first, each once, with a
+// short preview for the most recent edits when a note reader is wired.
+func (p *Pulse) changedLines(changed []change) []string {
 	type note struct {
 		created bool
 		at      time.Time
@@ -130,9 +151,25 @@ func changedLines(changed []change) []string {
 		if byPath[path].created {
 			what = "new"
 		}
-		out = append(out, fmt.Sprintf("- %s: %s, %s", path, what, byPath[path].at.Format("15:04")))
+		line := fmt.Sprintf("- %s: %s, %s", path, what, byPath[path].at.Format("15:04"))
+		if i < digestPreviewNotes && p.readNote != nil {
+			if preview := notePreview(p.readNote(path)); preview != "" {
+				line += " — " + preview
+			}
+		}
+		out = append(out, line)
 	}
 	return out
+}
+
+func notePreview(raw string) string {
+	s := strings.TrimSpace(raw)
+	if strings.HasPrefix(s, "---\n") || strings.HasPrefix(s, "---\r\n") {
+		if end := strings.Index(s[4:], "\n---"); end >= 0 {
+			s = strings.TrimSpace(s[4+end+4:])
+		}
+	}
+	return excerptN(s, digestPreviewLen)
 }
 
 func (p *Pulse) chatLines(mateID string, now time.Time) []string {
@@ -183,11 +220,15 @@ func (p *Pulse) whereLines(mateID string, now time.Time) []string {
 	return out
 }
 
-// botLines is one line per other enabled bot: where to start looking.
-func (p *Pulse) botLines(self string) []string {
+// botLines is one line per other enabled bot, including its latest message preview.
+func (p *Pulse) botLines(self string, fellows []mate.FellowLatest) []string {
 	bots, err := p.store.ListMates()
 	if err != nil {
 		return nil
+	}
+	latestByID := make(map[string]mate.FellowLatest, len(fellows))
+	for _, fl := range fellows {
+		latestByID[fl.MateID] = fl
 	}
 	var out []string
 	for _, b := range bots {
@@ -208,7 +249,47 @@ func (p *Pulse) botLines(self string) []string {
 		if len(state) > 0 {
 			line += ": " + strings.Join(state, ", ")
 		}
+		if fl, ok := latestByID[b.ID]; ok && fl.Text != "" {
+			line += " — latest: " + excerptN(fl.Text, 160)
+		}
 		out = append(out, line)
+	}
+	return out
+}
+
+func (p *Pulse) focusLines(now time.Time) []string {
+	notes, err := p.store.RecentFocusNotes(now.Add(-focusWithin), digestFocusNotes)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, fn := range notes {
+		var parts []string
+		if fn.Writes > 0 {
+			parts = append(parts, fmt.Sprintf("%d edits", fn.Writes))
+		}
+		if fn.Reads > 0 {
+			parts = append(parts, fmt.Sprintf("%d reads", fn.Reads))
+		}
+		out = append(out, fmt.Sprintf("- %s (%s, last %s)", fn.Path, strings.Join(parts, ", "), ago(now.Sub(fn.LastAt))))
+	}
+	return out
+}
+
+func (p *Pulse) topicLines(mateID string, now time.Time) []string {
+	topics, err := p.store.RecentTopics(mateID, now.Add(-topicWithin), digestTopics)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, t := range topics {
+		status := t.Delivery
+		if status == "" {
+			status = "in flight"
+		} else if status == "silent" {
+			status = "skipped by chat"
+		}
+		out = append(out, fmt.Sprintf("- %s [%s]: %s", t.At.Format("Mon 15:04"), status, t.Topic))
 	}
 	return out
 }
@@ -227,12 +308,14 @@ func (p *Pulse) sentLines(mateID string, now time.Time) []string {
 				from = fmt.Sprintf("trigger %q", w.TriggerName)
 			}
 		}
-		took := "no later user message"
+		took := "no follow-up"
 		switch {
 		case w.Replied:
-			took = "user later wrote in this chat; not necessarily a reply"
+			took = fmt.Sprintf("user wrote %s later: %q", span(w.NextUserAt.Sub(w.At)), excerptN(w.NextUserText, 100))
+		case !w.NextUserAt.IsZero():
+			took = fmt.Sprintf("no quick reply; user later wrote (%s later): %q", span(w.NextUserAt.Sub(w.At)), excerptN(w.NextUserText, 80))
 		case w.ReplyPending:
-			took = "recent; no later user message"
+			took = "sent recently; waiting"
 		}
 		out = append(out, fmt.Sprintf("- %s, from %s (%s): %s", w.At.Format("Mon 15:04"), from, took, excerpt(w.Text)))
 	}
@@ -267,10 +350,12 @@ func (p *Pulse) roundLines(mateID string, now time.Time) []string {
 	return out
 }
 
-func excerpt(s string) string {
+func excerpt(s string) string { return excerptN(s, excerptLen) }
+
+func excerptN(s string, maxLen int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > excerptLen {
-		return string(r[:excerptLen]) + "…"
+	if r := []rune(s); len(r) > maxLen {
+		return string(r[:maxLen]) + "…"
 	}
 	return s
 }

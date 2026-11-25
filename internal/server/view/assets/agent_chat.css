@@ -253,19 +253,6 @@
       gap: var(--row-gap);
     }
 
-    .msg-agent-header {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-
-    .msg-agent-name {
-      font-size: var(--text-title-sm);
-      font-weight: var(--fw-semibold);
-      color: var(--fg);
-    }
-
     .msg-agent-time {
       font-size: var(--text-2xs);
       color: var(--muted-soft);
@@ -299,12 +286,6 @@
       display: flex;
       flex-direction: column;
       gap: var(--row-gap);
-      /* A slight inset from the avatar's left edge (well under half its
-         28px width) — reads as "belonging to" the header above it rather
-         than being flush with the avatar, without looking like a reply
-         thread. .msg-footer picks up the same inset so the copy button/
-         timestamp/retry row stays aligned under the text. */
-      padding-left: 0.625rem;
     }
 
     /* Assistant markdown — reuse .prose from noteSharedCSS (same tokens as
@@ -387,14 +368,14 @@
       color: var(--muted);
     }
 
-    .seg-trace-head svg {
+    .seg-trace-head > svg {
       width: 12px;
       height: 12px;
       flex-shrink: 0;
       color: var(--muted-soft);
     }
 
-    .seg-trace-head.open svg { transform: rotate(90deg); }
+    .seg-trace-head.open > svg { transform: rotate(90deg); }
 
     .seg-trace-label {
       min-width: 0;
@@ -411,13 +392,13 @@
       flex-direction: column;
       gap: var(--row-gap);
       margin-top: 0.3rem;
-      padding-left: 0.7rem;
+      padding-left: 19px;
     }
 
     .seg-trace-rail::before {
       content: '';
       position: absolute;
-      left: 0;
+      left: 6.5px;
       top: 2px;
       bottom: 2px;
       width: var(--bd-w);
@@ -651,70 +632,103 @@
       margin: 0;
     }
 
-    /* The cards are home.css's .note-card, so they look and behave like the
-       note grid's; only the strip layout and the wrapper's spacing are local. */
     .seg-note-access {
       display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
+      align-items: center;
+      gap: 0.45rem;
       align-self: stretch;
       min-width: 0;
-      /* Breathing room from the trace above and the reply below —
-         .msg-body's generic inter-segment gap (0.35rem) reads as too tight
-         next to a block this visually heavy. Padding, not margin, so its
-         reveal folds it to nothing. */
-      padding: 0.5rem 0;
+      padding: 0.15rem 0;
     }
 
     .seg-note-access-label {
+      flex-shrink: 0;
       font-size: var(--text-xs);
       color: var(--muted-soft);
     }
 
-    /* Same three classes (.seg-note-access-row.home-list-body.is-grid) beats
-       plain .home-list-body.is-grid's specificity for `display`, but CSS
-       cascades per property, not per rule — every other property .home-list-
-       body's own (single-class) base rule sets (flex-direction: column,
-       padding: 20px 24px 40px, overflow-y: auto, flex: 1, …) still wins
-       wherever this rule stays silent on it. So this has to restate each one
-       explicitly rather than relying on display:flex alone to "reset" it. */
-    .seg-note-access-row.home-list-body.is-grid {
+    .seg-note-access-scroller {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .seg-note-access-row {
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
-      flex: 0 0 auto;
-      min-height: 0;
-      padding: 0;
+      align-items: center;
+      gap: 0.35rem;
       overflow-x: auto;
-      overflow-y: visible;
+      scrollbar-width: none;
     }
-    /* Fixed at the tallest a card gets (two-line title, three-line preview), so
-       one filling in its title, preview or cover never moves the reply. */
-    .seg-note-access-row .home-list-card {
-      flex: 0 0 220px;
-      height: 11rem;
-      overflow: hidden;
+    .seg-note-access-row::-webkit-scrollbar { display: none; }
+
+    /* Fixed single-line height so hydrating titles never shifts the reply. */
+    .seg-note-access-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex: 0 0 auto;
+      max-width: 190px;
+      height: 26px;
+      padding: 0 0.55rem 0 0.45rem;
+      border-radius: var(--r-full);
+      border: none;
+      background: var(--surface-soft);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: var(--text-xs);
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color var(--motion-fast), color var(--motion-fast);
     }
 
-    .seg-note-access-scroller {
-      position: relative;
+    .seg-note-access-card:hover {
+      background: var(--btn-bg-hov);
+    }
+
+    .seg-note-access-card.is-write {
+      background: rgba(var(--accent-rgb), 0.1);
+      color: var(--accent-text);
+    }
+
+    .seg-note-access-card.is-write:hover {
+      background: rgba(var(--accent-rgb), 0.16);
+    }
+
+    .seg-note-access-icon {
+      display: inline-flex;
+      flex-shrink: 0;
+      color: var(--muted);
+    }
+    .seg-note-access-card.is-write .seg-note-access-icon { color: var(--accent-text); }
+    .seg-note-access-icon svg { width: 12px; height: 12px; }
+
+    .seg-note-access-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .seg-note-access-arrow {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      /* Above the cards scrolling under it. */
+      width: 22px;
+      height: 22px;
       z-index: 2;
       border-radius: var(--r-full);
       box-shadow: var(--shadow-sm) var(--shadow-color);
       background: var(--glass-bg);
       -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
     }
+    .seg-note-access-arrow svg { width: 12px; height: 12px; }
     .seg-note-access-arrow:hover,
     .seg-note-access-arrow:active { background: linear-gradient(var(--icon-hov), var(--icon-hov)), var(--glass-bg); }
-    .seg-note-access-arrow--prev { left: 0.4rem; }
-    .seg-note-access-arrow--next { right: 0.4rem; }
+    .seg-note-access-arrow--prev { left: 0; }
+    .seg-note-access-arrow--next { right: 0; }
     .seg-note-access-arrow--prev svg { transform: rotate(180deg); }
 
     .seg-status {
@@ -750,15 +764,13 @@
       line-height: 1.5;
     }
 
-    /* Message footer — same left inset as .msg-body, see there. Tall enough
-       for the copy button, so the row keeps its height when it appears at the
-       end of a run. */
+    /* Tall enough for the copy button, so the row keeps its height when it
+       appears at the end of a run. */
     .msg-footer {
       display: flex;
       align-items: center;
       gap: 0.5rem;
       min-height: 22px;
-      padding-left: 0.625rem;
     }
 
     /* A part that shows up after its row was built (notes, a failed run's
@@ -793,7 +805,6 @@
       align-self: flex-start;
       align-items: center;
       gap: 0.6rem;
-      margin-left: 0.625rem;
       padding: 0.3rem 0.35rem 0.3rem 0.65rem;
       border-radius: var(--r-sm);
       font-size: var(--text-xs);
@@ -848,7 +859,7 @@
       color: var(--muted);
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
     }
 
     .msg-copy-btn {
@@ -1317,8 +1328,6 @@
       background: currentColor;
       animation: working-blink 1.4s linear infinite;
     }
-
-    .seg-trace-head > .working-dots { margin-right: 2px; }
 
     @keyframes working-blink {
       0%, 60%, 100% { transform: scaleY(1); opacity: 1; }

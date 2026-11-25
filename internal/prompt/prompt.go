@@ -46,6 +46,7 @@ type Run struct {
 // the apps_* tools.
 type App struct {
 	ID, Name, About string
+	Guidance        string
 	Skill           string
 }
 

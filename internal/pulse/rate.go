@@ -43,15 +43,25 @@ func chance(left int, until time.Duration, boost float64) float64 {
 // note written, then one the user read. All fade over signalFade. The user
 // coming back after awayGap counts until a round sees it.
 const (
-	shortWeight  = 0.6
-	writeWeight  = 0.5
-	readWeight   = 0.2
-	signalFade   = 45 * time.Minute
-	signalWindow = 3 * time.Hour
-	maxBoost     = 3.0
-	awayGap      = 4 * time.Hour
-	backWithin   = 30 * time.Minute
-	returnWeight = 1.5
+	shortWeight     = 0.6
+	writeWeight     = 0.5
+	readWeight      = 0.2
+	fellowBotWeight = 0.4
+	signalFade      = 45 * time.Minute
+	signalWindow    = 3 * time.Hour
+	maxBoost        = 3.0
+	awayGap         = 4 * time.Hour
+	backWithin      = 30 * time.Minute
+	returnWeight    = 1.5
+
+	// Speak-level pacing decouples message frequency from round budget so idle
+	// rounds can't flood the chat. Due agenda items bypass these caps.
+	maxSpeaksPerDay      = 4
+	speakCooldown        = 2 * time.Hour
+	speakHotCooldown     = 45 * time.Minute
+	ignoredBackoffAfter  = 2
+	ignoredBackoffFactor = 2
+	idleRoundFactor      = 0.35
 )
 
 // signalLookback is how far back the signals need changes and the user's activity.

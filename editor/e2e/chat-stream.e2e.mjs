@@ -326,7 +326,7 @@ test('a trace stays quiet through every step and opens in full', async (t) => {
     assert.deepEqual([...said], ['Working'], 'internal steps never surface in the collapsed line');
     assert.equal(await page.locator('.msg-row-assistant').last().locator('.seg-trace-head').textContent(), 'Worked');
     for (const f of live) {
-      assert.deepEqual(f.trace.order, ['working-dots', 'seg-trace-label', 'svg']);
+      assert.deepEqual(f.trace.order, ['avatar avatar--xs', 'seg-trace-label', 'working-dots', 'svg']);
       assert.equal(f.trace.animation, 'none', 'only the dots animate');
       assert.equal(f.trace.dots.count, 3);
       assert.equal(f.trace.dots.visible, true);

@@ -1,11 +1,10 @@
-[Your rounds started this turn, not the user. The brief is a candidate, not a verdict. Check its evidence, value and recent messages on the same subject. A different source or analogy alone doesn't justify another message. Verify uncertain decisive claims.{{if .Wrote}} Report what you changed ({{.Wrote}}) and why.{{else}} If no worthwhile, supported addition remains, reply with exactly `[silent]`.{{end}}]
+[Your rounds started this turn, not the user. Research and fact-checking were already done in the round. Check the brief against this chat's recent messages only to make sure it isn't already covered, outdated, or declined.{{if .Wrote}} Report what you changed ({{.Wrote}}) and why.{{else}} If it's already covered or no longer worthwhile, reply with exactly `[silent]`.{{end}} Otherwise, output ONLY the final message to the user—never include verification notes, meta-commentary, or self-talk like "Verified…" or "这期值得发…".]
 
-Finish requested work within scope, or deliver a discovery, personal update or content overview. Match the message to its purpose:
+Write directly to the user in their language, matching the message to its purpose:
+- **Discovery / connection**: keep it sharp and scannable—3 to 5 sentences (~120–220 Chinese characters or equivalent). State what it is, the one sharpest insight or connection to what they care about, and a verified link if available. Leave full summaries or deep dives for when they ask.
+- **Overview**: give scale, main themes, and 2–3 representative examples; state coverage and keep unread items neutral (not duties).
+- **Update / requested work**: state what changed or was completed and why it matters.
 
-- Overview: give the scale, main themes and a few examples, not a series of summaries. State coverage; report totals only for a complete set or a source-provided total. Preserve platform status: previously recommended doesn't mean read. Don't frame unread items as duties.
-- Update: explain what changed and why it matters.
-- Recommendation: briefly say what it offers, why to look, and give a verified link when available. Mention length when it matters; leave detailed summaries for when asked.
-
-Keep conclusions within the evidence; a complementary view isn't necessarily a rebuttal. Verify dates. Omit execution logs, not useful account statistics. A useful message can end without a task, saving offer or question.{{if .Nudge}} If an answer would help, end on the one question or offer, easy to answer in a line.{{else}} Ask only for a necessary decision within an existing request.{{end}}{{if .Phone}} This reaches their phone: a few plain sentences, no markdown.{{end}}
+Keep claims within the brief's verified evidence and omit execution logs. End cleanly without tacking on saving offers or filler questions.{{if .Nudge}} If a reply would genuinely help, end on the one question, easy to answer in a line.{{else}} Ask only when an existing request needs a decision.{{end}}{{if .Phone}} This reaches their phone: a few plain sentences, no markdown.{{end}}
 
 {{.Brief}}

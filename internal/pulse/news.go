@@ -45,7 +45,7 @@ var notesLead = lead{
 		if len(notes) > 0 {
 			f.because = count(len(notes), "note") + " changed"
 		}
-		f.lines = changedLines(changedSince(s.changed, s.digestSince()))
+		f.lines = s.p.changedLines(changedSince(s.changed, s.digestSince()))
 		return f
 	},
 }
@@ -103,6 +103,25 @@ var returnLead = lead{
 			return finding{pull: returnWeight, because: "the user is back after a while away"}
 		}
 		return finding{}
+	},
+}
+
+// fellowBotsLead pulls when another enabled bot produced a fresh unread message.
+var fellowBotsLead = lead{
+	name: "fellows",
+	look: func(s *scene) finding {
+		var f finding
+		var names []string
+		for _, fl := range s.fellows {
+			if fl.Unread && s.fresh(fl.At) {
+				f.pull += fade(fellowBotWeight, fl.At, s.now)
+				names = append(names, fl.Name)
+			}
+		}
+		if len(names) > 0 {
+			f.because = listed(names) + " had new unread output"
+		}
+		return f
 	},
 }
 

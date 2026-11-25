@@ -38,6 +38,7 @@ type Pulse struct {
 	wake     mate.WakeFunc
 	idle     func(mateID string) bool
 	pushable func(mateID string) []string
+	readNote func(path string) string
 
 	now  func() time.Time
 	roll func() float64
@@ -76,6 +77,8 @@ type Deps struct {
 	Idle func(mateID string) bool
 	// Pushable lists the bot's connected apps that can reach the user's phone; may be nil.
 	Pushable func(mateID string) []string
+	// ReadNote reads a vault note's content for digest previews; may be nil.
+	ReadNote func(path string) string
 	// ChangesFile keeps the vault's recent changes across restarts; empty keeps them in memory.
 	ChangesFile string
 }
@@ -88,7 +91,7 @@ func New(d Deps, cfg mate.ProactiveConfig, logger *slog.Logger) (*Pulse, error) 
 	}
 	p := &Pulse{
 		store: d.Store, desk: d.Desk, cfg: cfg, hours: hours, gap: gap, logger: logger,
-		round: d.Round, wake: d.Wake, idle: d.Idle, pushable: d.Pushable,
+		round: d.Round, wake: d.Wake, idle: d.Idle, pushable: d.Pushable, readNote: d.ReadNote,
 		now: time.Now, roll: rand.Float64, ctx: context.Background(), looked: map[string]looked{},
 	}
 	if err := p.changes.load(d.ChangesFile, p.now()); err != nil {
@@ -264,8 +267,36 @@ func (p *Pulse) weigh() (m *mate.Mate, why string, due []mate.AgendaItem) {
 	s := p.scene(m, settled, now)
 	sv := p.survey(s)
 	odds.Boost, odds.Signals = sv.boost, sv.why()
-	odds.Chance = chance(cfg.WakesPerDay-n, to.Sub(now), odds.Boost)
 	odds.Reach = s.reach.Where
+	sentToday, lastSent, err := p.store.PulseSentCount(m.ID, from)
+	if err != nil {
+		p.logger.Warn("pulse: count sent", "err", err)
+	}
+	if sentToday >= maxSpeaksPerDay {
+		odds.Skip = fmt.Sprintf("daily message cap reached (%d/%d)", sentToday, maxSpeaksPerDay)
+		return nil, "", nil
+	}
+	ignored := p.consecutiveIgnored(m.ID, now)
+	cool := speakCooldown
+	if sv.hot {
+		cool = speakHotCooldown
+	}
+	if ignored >= ignoredBackoffAfter {
+		cool *= ignoredBackoffFactor
+	}
+	if !lastSent.IsZero() && now.Sub(lastSent) < cool {
+		wait := (cool - now.Sub(lastSent)).Round(time.Minute)
+		if ignored >= ignoredBackoffAfter {
+			odds.Skip = fmt.Sprintf("message cooldown (%s left; backoff after %d unanswered)", wait, ignored)
+		} else {
+			odds.Skip = fmt.Sprintf("message cooldown (%s left)", wait)
+		}
+		return nil, "", nil
+	}
+	odds.Chance = chance(cfg.WakesPerDay-n, to.Sub(now), odds.Boost)
+	if odds.Boost == 0 {
+		odds.Chance *= idleRoundFactor
+	}
 	if f, ok := reachOdds[s.reach.Where]; ok {
 		odds.Chance *= f
 	}
@@ -357,7 +388,9 @@ func (p *Pulse) run(ctx context.Context, m *mate.Mate, why string, due []mate.Ag
 	default:
 		// Whatever a round wrote, the user hears about.
 		pr.Decision = mate.PulseSpeak
-		pr.Brief, pr.Nudged = nudged(reply, nudges)
+		brief, topic := extractTopic(reply)
+		pr.Brief, pr.Nudged = nudged(brief, nudges)
+		pr.Topic = topic
 	}
 	if err := p.store.EndPulse(pr); err != nil {
 		p.logger.Warn("pulse: end", "err", err)
@@ -429,6 +462,49 @@ func (p *Pulse) mainBot() (*mate.Mate, error) {
 // nudgedLine ends a brief that raises a nudge: `[nudged: writing]`.
 var nudgedLine = regexp.MustCompile(`(?m)^\s*\[nudged:\s*([^\]]*?)\s*\]\s*$`)
 
+// topicLine tags a brief's subject for 7-day dedup: `[topic: Podwise Odd Lots 9534367]`.
+var topicLine = regexp.MustCompile(`(?m)^\s*\[topic:\s*([^\]]*?)\s*\]\s*$`)
+
+func extractTopic(brief string) (string, string) {
+	var topic string
+	if m := topicLine.FindStringSubmatch(brief); m != nil {
+		topic = strings.TrimSpace(m[1])
+	}
+	return strings.TrimSpace(topicLine.ReplaceAllString(brief, "")), topic
+}
+
+// consecutiveIgnored counts trailing pulse messages with no quick follow-up.
+// Any user message newer than the latest pulse resets the streak.
+func (p *Pulse) consecutiveIgnored(mateID string, now time.Time) int {
+	sent, err := p.store.SentWakes(mateID, now.Add(-sentWithin), now)
+	if err != nil {
+		return 0
+	}
+	var pulses []mate.SentWake
+	for _, w := range sent {
+		if w.Event == string(mate.MateEventPulse) {
+			pulses = append(pulses, w)
+		}
+	}
+	if len(pulses) == 0 {
+		return 0
+	}
+	if lastUser, err := p.store.LastUserMessageAt(mateID); err == nil && lastUser.After(pulses[len(pulses)-1].At) {
+		return 0
+	}
+	n := 0
+	for i := len(pulses) - 1; i >= 0; i-- {
+		if pulses[i].ReplyPending {
+			continue
+		}
+		if pulses[i].Replied {
+			break
+		}
+		n++
+	}
+	return n
+}
+
 // nudged takes the nudged line off a brief and, when it names a live nudge,
 // returns it with the items the round saw for it.
 func nudged(brief string, live []liveNudge) (string, map[string][]string) {
@@ -443,17 +519,20 @@ func nudged(brief string, live []liveNudge) (string, map[string][]string) {
 
 // Status is the pacing state, for the dev page.
 type Status struct {
-	Bot         string    `json:"bot"`
-	Awake       bool      `json:"awake"`
-	DayFrom     time.Time `json:"dayFrom,omitzero"`
-	DayTo       time.Time `json:"dayTo,omitzero"`
-	Rounds      int       `json:"rounds"`
-	PerDay      int       `json:"perDay"`
-	LastRound   time.Time `json:"lastRound,omitzero"`
-	Running     bool      `json:"running"`
-	Odds        Odds      `json:"odds"`
-	ActiveHours string    `json:"activeHours"`
-	MinGap      string    `json:"minGap"`
+	Bot           string    `json:"bot"`
+	Awake         bool      `json:"awake"`
+	DayFrom       time.Time `json:"dayFrom,omitzero"`
+	DayTo         time.Time `json:"dayTo,omitzero"`
+	Rounds        int       `json:"rounds"`
+	PerDay        int       `json:"perDay"`
+	SentToday     int       `json:"sentToday"`
+	MaxSpeaks     int       `json:"maxSpeaks"`
+	IgnoredStreak int       `json:"ignoredStreak"`
+	LastRound     time.Time `json:"lastRound,omitzero"`
+	Running       bool      `json:"running"`
+	Odds          Odds      `json:"odds"`
+	ActiveHours   string    `json:"activeHours"`
+	MinGap        string    `json:"minGap"`
 	// Nudges is where each nudge stands now.
 	Nudges []NudgeState `json:"nudges,omitempty"`
 }
@@ -464,7 +543,7 @@ func (p *Pulse) Status() (Status, *mate.Mate) {
 	p.mu.Lock()
 	hours := p.hours
 	st := Status{Running: p.running, Odds: p.last, PerDay: p.cfg.WakesPerDay,
-		ActiveHours: p.cfg.ActiveHours, MinGap: p.gap.String()}
+		MaxSpeaks: maxSpeaksPerDay, ActiveHours: p.cfg.ActiveHours, MinGap: p.gap.String()}
 	p.mu.Unlock()
 	m, _ := p.mainBot()
 	if m == nil {
@@ -479,6 +558,8 @@ func (p *Pulse) Status() (Status, *mate.Mate) {
 		since = now.Add(-24 * time.Hour)
 	}
 	st.Rounds, st.LastRound, _ = p.store.PulseCount(m.ID, since)
+	st.SentToday, _, _ = p.store.PulseSentCount(m.ID, since)
+	st.IgnoredStreak = p.consecutiveIgnored(m.ID, now)
 	settled, _ := p.store.PulseSettled(m.ID)
 	st.Nudges = p.survey(p.scene(m, settled, now)).states
 	return st, m
