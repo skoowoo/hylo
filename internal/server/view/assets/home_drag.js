@@ -9,9 +9,14 @@ var __hyloDragSourcePath = null;
 var __hyloDragSourceCard = null;
 var __hyloDragOverTarget = null;
 
-function __hyloDragNoteEligible(card) {
+function __hyloNoteCanMove(card) {
   return !!(card && card.dataset.notePath &&
-    card.dataset.noteIsKnowledge !== 'true' && card.dataset.noteIsIndex !== 'true');
+    card.dataset.noteIsKnowledge !== 'true' && card.dataset.noteIsIndex !== 'true' &&
+    card.dataset.noteIsShort !== 'true' && card.dataset.noteIsMemory !== 'true');
+}
+
+function __hyloDragNoteEligible(card) {
+  return __hyloNoteCanMove(card);
 }
 
 // Reflects the current section onto every visible card's draggable property
@@ -30,6 +35,7 @@ function __hyloUpdateDraggableCards() {
   }
 }
 
+if (typeof document !== 'undefined') {
 document.addEventListener('dragstart', function (e) {
   var card = e.target.closest ? e.target.closest('.note-card') : null;
   if (!card) return;
@@ -107,6 +113,7 @@ document.addEventListener('drop', function (e) {
   // bounce on success or clears it on failure.
   void __hyloDragMoveNote(sourcePath, targetDir, card, target);
 });
+}
 
 // Plain "that didn't do anything" feedback — dropped outside any folder, or
 // back into the folder the note is already in. rejected=false, no color.
@@ -149,11 +156,25 @@ function __hyloFlyCardToTarget(card, targetEl) {
   setTimeout(remove, 400);
 }
 
-async function __hyloDragMoveNote(sourcePath, targetDir, card, targetEl) {
-  // The move's change can arrive before its response; the list must not reload
-  // under the fly-out animation.
+function __hyloFindFolderDropTarget(dir) {
+  var body = document.getElementById('home-side-folders-body');
+  if (!body) return null;
+  var targets = body.querySelectorAll('.home-drop-target');
+  for (var i = 0; i < targets.length; i++) {
+    if (targets[i].dataset.dropDir === dir) return targets[i];
+  }
+  return null;
+}
+
+async function __hyloMoveNote(sourcePath, targetDir, card, targetEl) {
+  var isFolderView = !!(window._homeData && window._homeData.curType() === 'folder');
+  if (isFolderView && !targetEl) targetEl = __hyloFindFolderDropTarget(targetDir);
+  if (card && !card.classList.contains('is-move-pending')) card.classList.add('is-move-pending');
+  // The move's change can arrive before its response; hold refetch so any
+  // fly-out animation finishes cleanly before the list reloads.
   var release = __hyloHoldRefetch();
   var moved = false;
+  var flying = false;
   try {
     if (window.__hyloContentPane) await window.__hyloContentPane.flushPendingSaveFor(sourcePath);
     var resp = await fetch('/api/vault/move', {
@@ -165,7 +186,12 @@ async function __hyloDragMoveNote(sourcePath, targetDir, card, targetEl) {
       throw new Error(resp.status === 409 ? 'A note already exists at that location.' : msg);
     }
     moved = true;
-    __hyloFlyCardToTarget(card, targetEl);
+    if (isFolderView) {
+      flying = !!(card && card.isConnected && targetEl && targetEl.isConnected);
+      __hyloFlyCardToTarget(card, targetEl);
+    } else if (card) {
+      card.classList.remove('is-move-pending');
+    }
     if (window.__hyloContentPane) window.__hyloContentPane.noteDeleted(sourcePath);
   } catch (e) {
     if (moved) { console.error(e); return; }
@@ -173,7 +199,312 @@ async function __hyloDragMoveNote(sourcePath, targetDir, card, targetEl) {
     if (card) { card.classList.remove('is-move-pending'); __hyloShakeCard(card, true); }
     if (window.showError) window.showError((e && e.message) || 'Network error.', 'Cannot move');
   } finally {
-    if (moved) setTimeout(release, 420);
+    if (moved && flying) setTimeout(release, 420);
     else release();
   }
+}
+
+function __hyloDragMoveNote(sourcePath, targetDir, card, targetEl) {
+  return __hyloMoveNote(sourcePath, targetDir, card, targetEl);
+}
+
+// ── In-place "Move to…" subview inside card_menu.js ────────────────────────
+var __hyloReservedFolderRoots = { _knowledge: true, _shorts: true, _memory: true };
+
+function __hyloFolderDisplayLabel(dir) {
+  if (!dir || dir === '/') return '/';
+  return dir.charAt(0) === '/' ? dir.slice(1) : dir;
+}
+
+function __hyloPathDir(notePath) {
+  var slash = (notePath || '').lastIndexOf('/');
+  return slash <= 0 ? '/' : notePath.slice(0, slash);
+}
+
+function __hyloNormalizeFolderInput(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return { empty: true, valid: false, dir: '', label: '' };
+  s = s.replace(/\\/g, '/').replace(/\/+/g, '/');
+  var stripped = s.replace(/^\/+|\/+$/g, '');
+  if (!stripped) return { empty: false, valid: true, dir: '/', label: '/' };
+  var segs = stripped.split('/');
+  for (var i = 0; i < segs.length; i++) {
+    var seg = segs[i];
+    if (!seg || seg === '.' || seg === '..' || seg.charAt(0) === '.') {
+      return { empty: false, valid: false, reason: 'Invalid folder name' };
+    }
+    if (/[\x00-\x1f:*?"<>|]/.test(seg)) {
+      return { empty: false, valid: false, reason: 'Invalid characters in folder name' };
+    }
+  }
+  if (__hyloReservedFolderRoots[segs[0].toLowerCase()]) {
+    return { empty: false, valid: false, reason: 'Reserved folder name' };
+  }
+  var clean = segs.join('/');
+  return { empty: false, valid: true, dir: '/' + clean, label: clean };
+}
+
+function __hyloCollectVaultFolders() {
+  var seen = Object.create(null);
+  var dirs = ['/'];
+  seen['/'] = true;
+  var body = document.getElementById('home-side-folders-body');
+  if (body) {
+    var nodes = body.querySelectorAll('.home-drop-target[data-drop-dir]');
+    for (var i = 0; i < nodes.length; i++) {
+      var d = nodes[i].dataset.dropDir;
+      if (d && !seen[d]) {
+        seen[d] = true;
+        dirs.push(d);
+      }
+    }
+  }
+  return dirs;
+}
+
+function __hyloBuildFolderChoices(dirs, currentDir, rawQuery) {
+  var trimmed = String(rawQuery || '').trim();
+  var q = trimmed.toLowerCase();
+  var qClean = q.replace(/^\/+|\/+$/g, '');
+  var tokens = qClean ? qClean.split(/\s+/).filter(Boolean) : [];
+  var items = [];
+  var exactMatch = false;
+  var parsed = __hyloNormalizeFolderInput(trimmed);
+
+  for (var i = 0; i < dirs.length; i++) {
+    var dir = dirs[i];
+    var label = __hyloFolderDisplayLabel(dir);
+    if (parsed.valid && dir.toLowerCase() === parsed.dir.toLowerCase()) exactMatch = true;
+    if (q) {
+      var matched = true;
+      if (tokens.length) {
+        var hay = label.toLowerCase();
+        for (var t = 0; t < tokens.length; t++) {
+          if (hay.indexOf(tokens[t]) < 0) { matched = false; break; }
+        }
+      } else if (q.indexOf('/') < 0) {
+        matched = false;
+      }
+      if (!matched) continue;
+    }
+    items.push({
+      dir: dir,
+      label: label,
+      meta: dir === '/' ? 'Root' : '',
+      current: dir === currentDir,
+      create: false,
+    });
+  }
+
+  var createItem = null;
+  var error = '';
+  if (!parsed.empty) {
+    if (!parsed.valid) {
+      error = parsed.reason;
+    } else if (!exactMatch && parsed.dir !== '/') {
+      createItem = {
+        dir: parsed.dir,
+        label: parsed.label,
+        current: false,
+        create: true,
+      };
+    }
+  }
+  return { items: items, createItem: createItem, error: error, query: qClean };
+}
+
+function __hyloOpenNoteMoveMenu(card) {
+  if (!card || !window.__hyloCardMenu || !window.__hyloCardMenu.showView) return;
+  var sourcePath = card.dataset.notePath;
+  if (!sourcePath) return;
+  var currentDir = __hyloPathDir(sourcePath);
+  var folders = __hyloCollectVaultFolders();
+
+  __hyloCardMenu.showView(function (menuEl, ctl) {
+    var backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'cselect-option card-menu-back';
+    backBtn.innerHTML = hyloIcon('chevron-left');
+    var backLabel = document.createElement('span');
+    backLabel.className = 'card-menu-label';
+    backLabel.textContent = 'Move to';
+    backBtn.appendChild(backLabel);
+    backBtn.addEventListener('click', function () { ctl.back(); });
+    menuEl.appendChild(backBtn);
+
+    var searchWrap = document.createElement('div');
+    searchWrap.className = 'card-menu-search';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'card-menu-input';
+    input.placeholder = 'Filter or create folder…';
+    input.autocomplete = 'off';
+    input.autocorrect = 'off';
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.setAttribute('aria-label', 'Filter or create folder');
+    searchWrap.appendChild(input);
+    menuEl.appendChild(searchWrap);
+
+    var div = document.createElement('div');
+    div.className = 'cselect-divider';
+    menuEl.appendChild(div);
+
+    var listEl = document.createElement('div');
+    listEl.className = 'card-menu-list';
+    listEl.setAttribute('role', 'listbox');
+    menuEl.appendChild(listEl);
+
+    var actionable = [];
+    var activeIdx = -1;
+    var lastPointerX = -1, lastPointerY = -1;
+
+    function setActive(idx, scroll) {
+      if (activeIdx >= 0 && actionable[activeIdx]) {
+        actionable[activeIdx].el.classList.remove('is-active');
+      }
+      activeIdx = idx;
+      if (activeIdx >= 0 && actionable[activeIdx]) {
+        var el = actionable[activeIdx].el;
+        el.classList.add('is-active');
+        if (scroll) el.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function commit(dir) {
+      if (!dir || dir === currentDir) return;
+      ctl.close();
+      void __hyloMoveNote(sourcePath, dir, card, null);
+    }
+
+    function appendHighlighted(parent, text, query) {
+      if (!query) { parent.textContent = text; return; }
+      var lower = text.toLowerCase();
+      var at = lower.indexOf(query);
+      if (at < 0) { parent.textContent = text; return; }
+      if (at > 0) parent.appendChild(document.createTextNode(text.slice(0, at)));
+      var m = document.createElement('span');
+      m.className = 'card-menu-match';
+      m.textContent = text.slice(at, at + query.length);
+      parent.appendChild(m);
+      if (at + query.length < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(at + query.length)));
+      }
+    }
+
+    function makeOption(entry, query) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.className = 'cselect-option' +
+        (entry.current ? ' is-current' : '') +
+        (entry.create ? ' card-menu-create' : '');
+      b.setAttribute('role', 'option');
+      if (entry.current) {
+        b.disabled = true;
+        b.setAttribute('aria-disabled', 'true');
+      }
+      b.innerHTML = hyloIcon(entry.create ? 'plus' : 'folder');
+      var lbl = document.createElement('span');
+      lbl.className = 'card-menu-label';
+      if (entry.create) {
+        var verb = document.createElement('span');
+        verb.className = 'card-menu-create-verb';
+        verb.textContent = 'Create ';
+        lbl.appendChild(verb);
+        lbl.appendChild(document.createTextNode('"' + entry.label + '"'));
+      } else {
+        appendHighlighted(lbl, entry.label, query);
+      }
+      b.appendChild(lbl);
+      if (entry.current) {
+        var chk = document.createElement('span');
+        chk.className = 'card-menu-trail';
+        chk.innerHTML = hyloIcon('check');
+        b.appendChild(chk);
+      } else if (entry.meta) {
+        var m = document.createElement('span');
+        m.className = 'card-menu-meta';
+        m.textContent = entry.meta;
+        b.appendChild(m);
+      }
+      if (!entry.current) {
+        var idx = actionable.length;
+        actionable.push({ dir: entry.dir, el: b });
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('mousemove', function (ev) {
+          if (ev.clientX === lastPointerX && ev.clientY === lastPointerY) return;
+          lastPointerX = ev.clientX;
+          lastPointerY = ev.clientY;
+          if (activeIdx !== idx) setActive(idx, false);
+        });
+        b.addEventListener('click', function () { commit(entry.dir); });
+      }
+      return b;
+    }
+
+    function render() {
+      var res = __hyloBuildFolderChoices(folders, currentDir, input.value);
+      listEl.textContent = '';
+      actionable = [];
+      activeIdx = -1;
+
+      for (var i = 0; i < res.items.length; i++) {
+        listEl.appendChild(makeOption(res.items[i], res.query));
+      }
+      if (res.createItem) {
+        if (res.items.length > 0) {
+          var sep = document.createElement('div');
+          sep.className = 'cselect-divider';
+          listEl.appendChild(sep);
+        }
+        listEl.appendChild(makeOption(res.createItem, ''));
+      } else if (res.error && res.items.length === 0) {
+        var errEl = document.createElement('div');
+        errEl.className = 'card-menu-empty';
+        errEl.textContent = res.error;
+        listEl.appendChild(errEl);
+      } else if (res.items.length === 0) {
+        var emptyEl = document.createElement('div');
+        emptyEl.className = 'card-menu-empty';
+        emptyEl.textContent = 'No matching folders';
+        listEl.appendChild(emptyEl);
+      }
+
+      if (actionable.length > 0) setActive(0, false);
+    }
+
+    input.addEventListener('input', function (ev) {
+      if (ev.isComposing) return;
+      render();
+    });
+    input.addEventListener('compositionend', render);
+    input.addEventListener('keydown', function (ev) {
+      if (ev.isComposing || ev.keyCode === 229) {
+        if (ev.key === 'Escape') ev.stopPropagation();
+        return;
+      }
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (actionable.length) setActive((activeIdx + 1) % actionable.length, true);
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (actionable.length) setActive((activeIdx - 1 + actionable.length) % actionable.length, true);
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (activeIdx >= 0 && actionable[activeIdx]) commit(actionable[activeIdx].dir);
+      }
+    });
+
+    render();
+    requestAnimationFrame(function () { input.focus({ preventScroll: true }); });
+  }, { cls: 'card-menu--picker', reserveHeight: 300 });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    normalizeFolderInput: __hyloNormalizeFolderInput,
+    buildFolderChoices: __hyloBuildFolderChoices,
+    pathDir: __hyloPathDir,
+  };
 }

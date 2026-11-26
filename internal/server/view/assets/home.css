@@ -789,7 +789,7 @@
     .tag-picker-search input:focus { outline: none; border-color: var(--accent); }
     .tag-picker-alltags { flex-shrink: 0; }
     .tag-picker-alltags svg { width: 13px; height: 13px; color: var(--muted); }
-    .tag-picker-options { flex: 1; min-height: 0; overflow-y: auto; }
+    .tag-picker-options { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     /* min-width:0 lets this flex item actually shrink below its text's
        intrinsic width instead of wrapping/pushing the count off — same
        truncation recipe as .cselect-btn-text above. */

@@ -13,7 +13,7 @@ function stateAt(doc, pos, extra = []) {
   });
 }
 
-test('activePreviewTarget resolves mindmap and share fences when caret is inside', () => {
+test('activePreviewTarget resolves mindmap fences when caret is inside and ignores share/embed', () => {
   const doc = 'Intro\n\n```mindmap\n# Root\n- a\n```\n\n```share\n# Card\n```\n\n```embed\nhttps://example.com\n```\n';
   const outside = stateAt(doc, 2);
   assert.equal(activePreviewTarget(outside, cardState), null);
@@ -27,20 +27,15 @@ test('activePreviewTarget resolves mindmap and share fences when caret is inside
   assert.equal(mmTarget.body, '# Root\n- a');
 
   const inShare = stateAt(doc, doc.indexOf('# Card'));
-  const shareTarget = activePreviewTarget(inShare, cardState);
-  assert.equal(shareTarget.kind, 'fence-card');
-  assert.equal(shareTarget.id, 'share#0');
-  assert.equal(shareTarget.lang, 'share');
-  assert.equal(shareTarget.label, 'Share');
-  assert.equal(shareTarget.body, '# Card');
+  assert.equal(activePreviewTarget(inShare, cardState), null);
 
   const inEmbed = stateAt(doc, doc.indexOf('https://example.com'));
   assert.equal(activePreviewTarget(inEmbed, cardState), null);
 });
 
 test('resolvePreviewFence tracks shifted offsets and blocks read-only or source states', () => {
-  const doc = 'Intro\n\n```share\n# Card\n```\n';
-  const s1 = stateAt(doc, doc.indexOf('# Card'));
+  const doc = 'Intro\n\n```mindmap\n# Root\n- a\n```\n';
+  const s1 = stateAt(doc, doc.indexOf('# Root'));
   const target = activePreviewTarget(s1, cardState);
   assert.ok(target);
 
@@ -49,7 +44,7 @@ test('resolvePreviewFence tracks shifted offsets and blocks read-only or source 
   const live = resolvePreviewFence(tr.state, cardState, target);
   assert.ok(live);
   assert.equal(live.from, target.from + 'Prepended paragraph\n\n'.length);
-  assert.equal(live.body, '# Card');
+  assert.equal(live.body, '# Root\n- a');
 
   // Read-only (reading view) refuses writeback.
   const ro = stateAt(doc, 0, [EditorState.readOnly.of(true)]);

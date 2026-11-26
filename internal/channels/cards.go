@@ -45,50 +45,8 @@ func cardText(lang, body string) (string, bool) {
 		return joinLines(title, itemsText(c.items), undo), true
 	case "mindmap":
 		return deskMindmap, true
-	case "share":
-		return shareText(body), true
 	}
 	return "", false
-}
-
-func shareText(body string) string {
-	lines := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
-	sep := -1
-	for i, l := range lines {
-		if strings.TrimSpace(l) == "---" {
-			sep = i
-			break
-		}
-	}
-	var kicker, embedURL, footer string
-	rest := body
-	if sep > 0 {
-		valid := true
-		hasField := false
-		for _, l := range lines[:sep] {
-			if strings.TrimSpace(l) == "" {
-				continue
-			}
-			m := reCardField.FindStringSubmatch(l)
-			if m == nil {
-				valid = false
-				break
-			}
-			hasField = true
-			switch m[1] {
-			case "kicker":
-				kicker = plainText(m[2])
-			case "embed", "url":
-				embedURL = strings.TrimSpace(m[2])
-			case "footer":
-				footer = plainText(m[2])
-			}
-		}
-		if valid && hasField {
-			rest = strings.Join(lines[sep+1:], "\n")
-		}
-	}
-	return joinLines(kicker, embedURL, strings.TrimSpace(plainText(rest)), footer)
 }
 
 type card struct {

@@ -27,7 +27,6 @@ export function cardEntry(info) {
 }
 
 registerFenceCard({ lang: 'mindmap', load: () => import('./mindmap.js'), minHeight: 360 });
-registerFenceCard({ lang: 'share', load: () => import('./share.js'), minHeight: 340, zoomable: false, autosize: true });
 registerFenceCard({ lang: 'choices', load: () => import('./choices.js'), minHeight: 36, inline: true, editor: false });
 registerFenceCard({ lang: 'proposal', load: () => import('./proposal.js'), minHeight: 120, inline: true, editor: false });
 registerFenceCard({ lang: 'receipt', load: () => import('./receipt.js'), minHeight: 48, inline: true, editor: false });

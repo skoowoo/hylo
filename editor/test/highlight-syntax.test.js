@@ -5,7 +5,7 @@ import { ensureSyntaxTree } from '@codemirror/language';
 import { wikiMarkdownLanguage } from '../src/cm-live/index.js';
 import { toggleHighlight, toggleBold, inlineFormatActiveAt } from '../src/cm-live/inline-format.js';
 import { readingMode } from '../src/cm-live/selection.js';
-import { tokenizeInline } from '../src/cm-live/fence-card/share-parse.js';
+import { tokenizeInline } from '../src/cm-live/doc-preview/share-parse.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);

@@ -2,10 +2,14 @@
 // (popover), so no card's overflow, isolation or neighbours can clip or cover
 // it; Esc closes it through the page's Esc stack.
 //   __hyloCardMenu.toggle(trigger, items, event, opts)
-//     items: {icon, label, meta, sel, run, danger} or 'divider'
+//     items: {icon, label, meta, trailingIcon, sel, run, danger, keepOpen} or 'divider'
 //     opts: {align: 'start'} hangs it from the trigger's left edge; {cls} styles it
+//   __hyloCardMenu.showView(renderFn, opts)
+//     replaces the open menu's content in place with a custom subview;
+//     renderFn(menuEl, {close, back, place}) builds the subview DOM.
 var __hyloCardMenu = (function () {
-  var menu = null, trigger = null, gone = null, align = 'end', cls = '';
+  var menu = null, trigger = null, gone = null, align = 'end', cls = '', viewCls = '';
+  var lastItems = null, lastFocusedIdx = -1, inView = false;
 
   function build() {
     menu = document.createElement('div');
@@ -28,7 +32,12 @@ var __hyloCardMenu = (function () {
   }
 
   function items(list) {
+    lastItems = list;
+    inView = false;
+    setViewCls('');
+    menu.setAttribute('role', 'menu');
     menu.textContent = '';
+    var optIdx = 0;
     list.forEach(function (it) {
       if (it === 'divider') {
         var hr = document.createElement('div');
@@ -36,10 +45,12 @@ var __hyloCardMenu = (function () {
         menu.appendChild(hr);
         return;
       }
+      var idx = optIdx++;
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'cselect-option' + (it.danger ? ' card-menu-danger' : '') + (it.sel ? ' sel' : '');
       b.setAttribute('role', 'menuitem');
+      if (it.keepOpen) b.dataset.keepOpen = 'true';
       if (it.icon) b.innerHTML = hyloIcon(it.icon);
       b.appendChild(document.createElement('span')).className = 'card-menu-label';
       b.lastChild.textContent = it.label;
@@ -47,20 +58,49 @@ var __hyloCardMenu = (function () {
         b.appendChild(document.createElement('span')).className = 'card-menu-meta';
         b.lastChild.textContent = it.meta;
       }
-      b.addEventListener('click', function () { close(); it.run(); });
+      if (it.trailingIcon) {
+        var tr = document.createElement('span');
+        tr.className = 'card-menu-trail';
+        tr.innerHTML = hyloIcon(it.trailingIcon);
+        b.appendChild(tr);
+      }
+      b.addEventListener('click', function () {
+        lastFocusedIdx = idx;
+        if (!it.keepOpen) close();
+        it.run();
+      });
       menu.appendChild(b);
     });
   }
 
+  function setViewCls(next) {
+    if (viewCls) menu.classList.remove(viewCls);
+    viewCls = next || '';
+    if (viewCls) menu.classList.add(viewCls);
+  }
+
   // Below the trigger, edges aligned; above it when the window has no room.
-  function place() {
+  // With opts.stable, pins bottom when placed above so dynamic height changes
+  // (e.g. filtering a list) never shift the edge touching the trigger.
+  function place(opts) {
+    if (!trigger) return;
     var r = trigger.getBoundingClientRect(), gap = 4, edge = 8;
     var w = menu.offsetWidth, h = menu.offsetHeight;
-    var top = r.bottom + gap + h <= innerHeight - edge ? r.bottom + gap : r.top - gap - h;
+    var checkH = (opts && opts.reserveHeight) ? Math.max(h, opts.reserveHeight) : h;
+    var fitsBelow = r.bottom + gap + checkH <= innerHeight - edge;
+    var fitsAbove = r.top - gap - checkH >= edge;
+    var above = !fitsBelow && (fitsAbove || r.top > innerHeight - r.bottom);
     var left = Math.min(Math.max(align === 'start' ? r.left : r.right - w, edge), innerWidth - edge - w);
     // Whole pixels: WebKit draws a box at a fractional offset a pixel off when it composites.
-    menu.style.top = Math.round(Math.max(top, edge)) + 'px';
     menu.style.left = Math.round(left) + 'px';
+    if (above && opts && opts.stable) {
+      menu.style.top = 'auto';
+      menu.style.bottom = Math.round(Math.max(innerHeight - r.top + gap, edge)) + 'px';
+    } else {
+      menu.style.bottom = 'auto';
+      var top = above ? r.top - gap - h : r.bottom + gap;
+      menu.style.top = Math.round(Math.max(top, edge)) + 'px';
+    }
   }
 
   function open(t, list, byKey, opts) {
@@ -71,6 +111,7 @@ var __hyloCardMenu = (function () {
     if (cls) menu.classList.remove(cls);
     cls = (opts && opts.cls) || '';
     if (cls) menu.classList.add(cls);
+    lastFocusedIdx = -1;
     items(list);
     menu.showPopover();
     place();
@@ -83,10 +124,38 @@ var __hyloCardMenu = (function () {
     (byKey && first ? first : menu).focus({ preventScroll: true });
   }
 
+  function back() {
+    if (!trigger || !lastItems) return;
+    items(lastItems);
+    place();
+    var opts = menu.querySelectorAll('.cselect-option');
+    var target = (lastFocusedIdx >= 0 && opts[lastFocusedIdx]) || opts[0] || menu;
+    target.focus({ preventScroll: true });
+  }
+
+  function showView(renderFn, opts) {
+    if (!trigger || !menu) return;
+    inView = true;
+    setViewCls(opts && opts.cls);
+    menu.setAttribute('role', 'dialog');
+    menu.textContent = '';
+    var placeOpts = { stable: true, reserveHeight: (opts && opts.reserveHeight) || 0 };
+    renderFn(menu, {
+      close: close,
+      back: back,
+      place: function () { place(placeOpts); },
+    });
+    place(placeOpts);
+  }
+
   function close() {
     if (!trigger) return;
     var t = trigger;
     trigger = null;
+    inView = false;
+    lastItems = null;
+    lastFocusedIdx = -1;
+    setViewCls('');
     gone.disconnect();
     t.setAttribute('aria-expanded', 'false');
     var card = t.closest('.list-card');
@@ -96,6 +165,12 @@ var __hyloCardMenu = (function () {
   }
 
   function onKey(e) {
+    if (inView) return;
+    if (e.key === 'ArrowRight' && document.activeElement && document.activeElement.dataset.keepOpen === 'true') {
+      e.preventDefault();
+      document.activeElement.click();
+      return;
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
     e.preventDefault();
     var opts = Array.prototype.slice.call(menu.querySelectorAll('.cselect-option'));
@@ -113,5 +188,7 @@ var __hyloCardMenu = (function () {
       if (trigger === t) { close(); return; }
       open(t, list, !!(e && e.detail === 0), opts);
     },
+    showView: showView,
+    close: close,
   };
 })();

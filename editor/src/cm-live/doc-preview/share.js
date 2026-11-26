@@ -1,38 +1,57 @@
-// Renderer for ```share fenced cards: single-image shareable cards with extensible themes,
-// fixed or auto aspect ratios, overflow detection, and inline URL embeds.
-import { injectStyle } from './fields.js';
-import { mount as mountEmbed } from './embed.js';
-import { iconButton } from './shell.js';
+// Document-level Share card renderer: turns a plain Markdown note into one or
+// more exportable visual cards with local-only theme/ratio preferences.
+import { injectStyle } from '../fence-card/fields.js';
+import { mount as mountEmbed } from '../fence-card/embed.js';
+import { iconButton } from '../fence-card/shell.js';
 import { lineIconNode } from '../../line-icons.js';
-import { parseShare, tokenizeInline, updateShareHeader, SHARE_RATIOS } from './share-parse.js';
+import { parseShareDocument, tokenizeInline, SHARE_RATIOS, normShareRatio } from './share-parse.js';
 import { ensureShareThemeStyles, getShareTheme, listShareThemes } from './share-themes.js';
 import { saveShareCardImages, canSaveShareImage } from './share-export.js';
+import { SHARE_BODY_SIZE, SHARE_QUOTE_LAYOUT } from './share-layout.js';
 import hyloLogo from '../../../../desktop-tauri/ui/logo.png';
 
-const STYLE_ID = 'hy-share-style';
+const STYLE_ID = 'hy-share-doc-style';
+const PREF_STORE_KEY = 'hylo.share.prefs.v1';
 
 const CSS = `
-.hy-card-slot>.hy-card-share{background:transparent;overflow:visible}
-.hy-card-slot>.hy-card-share>.hy-card-body{height:auto}
-.hy-share-stage{display:flex;justify-content:center;align-items:center;padding:8px 0;position:relative}
-.hy-share-stage[data-mode="preview"]{height:100%;padding:16px;box-sizing:border-box;overflow:auto;align-items:flex-start}
-.hy-share-stage[data-mode="full"]{height:100%;padding:28px;box-sizing:border-box;overflow:auto}
-.hy-share-wrap{position:relative;width:100%;max-width:260px}
-.hy-share-wrap[data-ratio="16:9"]{max-width:380px}
-.hy-share-wrap[data-multi="true"]{max-width:100%}
-.hy-share-stage[data-mode="full"] .hy-share-wrap{max-width:396px}
-.hy-share-stage[data-mode="full"] .hy-share-wrap[data-ratio="16:9"]{max-width:560px}
-.hy-share-stage[data-mode="full"] .hy-share-wrap[data-multi="true"]{max-width:100%}
-.hy-share-track{display:flex;justify-content:center}
-.hy-share-wrap[data-multi="true"] .hy-share-track{
+.hy-share-view{
+  height:100%;width:100%;min-height:0;min-width:0;
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+}
+.hy-share-controls{
+  display:inline-flex;align-items:center;gap:2px;
+}
+.hy-share-stage{
+  flex:1;min-height:0;min-width:0;
+  position:relative;
+  overflow:auto;
+  padding:10px 16px 18px;
+  box-sizing:border-box;
+  display:flex;
   justify-content:flex-start;
-  gap:12px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  overscroll-behavior-x:contain;
-  padding:2px 2px 10px;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
+  align-items:flex-start;
+}
+.hy-share-track{
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  gap:14px;
+}
+.hy-share-view[data-dock="bottom"] .hy-share-track{
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:flex-start;
+  margin:auto;
+  padding:2px 2px 6px;
+}
+.hy-share-view[data-dock="right"] .hy-share-track{
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  margin:0 auto;
+  gap:16px;
+  padding-bottom:12px;
 }
 .hy-share-slot{
   position:relative;
@@ -60,9 +79,8 @@ const CSS = `
   --share-font-body:var(--font-ui,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif);
   --share-font-heading:var(--share-font-body);
   --share-font-meta:var(--share-font-body);
-  --share-size:15px;
+  --share-size:${SHARE_BODY_SIZE}px;
   --share-leading:1.62;
-  /* Re-bind embedded component tokens so .hy-embed inherits the card's own theme. */
   --bg:var(--share-bg);
   --fg:var(--share-fg);
   --muted:var(--share-muted);
@@ -85,7 +103,6 @@ const CSS = `
 .hy-share-canvas[data-ratio="1:1"]{aspect-ratio:1/1}
 .hy-share-canvas[data-ratio="16:9"]{width:560px;aspect-ratio:16/9}
 .hy-share-canvas[data-ratio="auto"]{aspect-ratio:auto;min-height:140px}
-.hy-share-stage[data-mode="full"] .hy-share-slot{box-shadow:0 0 0 1px var(--line-edge,rgba(23,24,27,0.12)),var(--float-shadow-lg,0 14px 34px rgba(15,15,25,.16))}
 .hy-share-frame{
   width:100%;height:100%;box-sizing:border-box;
   padding:var(--share-frame-pad);
@@ -102,22 +119,15 @@ const CSS = `
   box-shadow:var(--share-shadow);
   overflow:hidden;
 }
-.hy-share-head{
-  flex:none;
-  margin-bottom:10px;
-  font-family:var(--share-font-meta);
-  font-size:11.5px;
-  font-weight:500;
-  line-height:1.35;
-  color:var(--share-muted);
-}
 .hy-share-body{
   flex:1;min-height:0;
   display:flex;flex-direction:column;
   gap:10px;
   color:var(--share-body);
   word-break:break-word;
+  overflow:hidden;
 }
+.hy-share-body>*{flex-shrink:0}
 .hy-share-canvas[data-layout="cover"] .hy-share-body{
   justify-content:center;
   gap:12px;
@@ -128,17 +138,24 @@ const CSS = `
 }
 .hy-share-canvas[data-layout="quote"] .hy-share-body{
   justify-content:center;
-  gap:14px;
+  gap:${SHARE_QUOTE_LAYOUT.gap}px;
 }
 .hy-share-canvas[data-layout="quote"] .hy-share-body::before{
   content:"“";
   display:block;
   font-family:Georgia,"Songti SC",serif;
-  font-size:48px;
-  line-height:0.8;
+  font-size:${SHARE_QUOTE_LAYOUT.markerSize}px;
+  line-height:${SHARE_QUOTE_LAYOUT.markerLeading};
   color:var(--share-accent);
   opacity:0.45;
-  margin-bottom:-4px;
+  margin-bottom:${SHARE_QUOTE_LAYOUT.markerMarginBottom}px;
+}
+.hy-share-canvas[data-layout="quote"] .hy-share-quote{
+  border-left:none;
+  padding:0;
+  color:var(--share-fg);
+  font-size:${SHARE_QUOTE_LAYOUT.fontSize}px;
+  line-height:${SHARE_QUOTE_LAYOUT.leading};
 }
 .hy-share-foot{
   flex:none;
@@ -160,7 +177,6 @@ const CSS = `
   opacity:.72;
   white-space:nowrap;
 }
-.hy-share-foot[hidden]{display:none}
 .hy-share-brand{
   display:inline-flex;
   align-items:center;
@@ -182,10 +198,18 @@ const CSS = `
   white-space:nowrap;
   opacity:.65;
 }
-/* Body typography */
 .hy-share-body p{margin:0}
 .hy-share-body strong{color:var(--share-fg);font-weight:600}
+.hy-share-body em{font-style:italic}
+.hy-share-body del{text-decoration:line-through;opacity:.68}
 .hy-share-body mark{background:var(--share-mark-bg);color:inherit;padding:0.05em 0;border-radius:var(--r-xs,4px)}
+.hy-share-body code{
+  font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);
+  font-size:0.86em;
+  background:var(--share-surface-soft);
+  padding:0.08em 0.35em;
+  border-radius:var(--r-xs,4px);
+}
 .hy-share-h1,.hy-share-h2,.hy-share-h3,.hy-share-h4{
   margin:0;
   font-family:var(--share-font-heading);
@@ -197,12 +221,38 @@ const CSS = `
 .hy-share-h2{font-size:16.5px;line-height:1.4}
 .hy-share-h3{font-size:15.5px;line-height:1.45}
 .hy-share-h4{font-size:14px;line-height:1.45;color:var(--share-muted)}
-.hy-share-body ul,.hy-share-body ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:4px}
+.hy-share-quote{
+  margin:0;
+  padding:2px 0 2px 12px;
+  border-left:2.5px solid var(--share-accent);
+  color:var(--share-muted);
+}
+.hy-share-code{
+  margin:0;
+  padding:10px 12px;
+  border-radius:var(--r-md,8px);
+  background:var(--share-surface-soft);
+  border:var(--share-border);
+  overflow:hidden;
+  font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);
+  font-size:12px;
+  line-height:1.5;
+  color:var(--share-fg);
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.hy-share-code code{background:transparent;padding:0;font-size:inherit}
+.hy-share-body ul,.hy-share-body ol{margin:0;display:flex;flex-direction:column;gap:4px;list-style-position:outside}
+.hy-share-body ul{list-style-type:disc;padding-left:1.35em}
+.hy-share-body ol{list-style-type:decimal;padding-left:1.5em}
+.hy-share-body ul.hy-share-tasks{list-style-type:none;padding-left:0}
 .hy-share-body li{margin:0}
+.hy-share-body li::marker{color:var(--share-muted)}
+.hy-share-task-box{display:inline-block;margin-right:6px;color:var(--share-muted)}
+.hy-share-task-done{opacity:.72;text-decoration:line-through}
 .hy-share-embed{width:100%;min-width:0}
 .hy-share-embed .hy-embed{border-radius:var(--r-md,10px)}
 .hy-share-embed a.hy-embed,.hy-share-embed a.hy-embed:hover{color:var(--share-fg);text-decoration:none}
-/* Editorial image layouts: hero bleed, gallery fill, inline figure, and bento collage grid */
 .hy-share-media{margin:0;display:flex;flex-direction:column;gap:6px;min-height:0}
 .hy-share-media-frame{width:100%;display:block;overflow:hidden}
 .hy-share-img{
@@ -218,7 +268,6 @@ const CSS = `
   font-size:11px;line-height:1.35;
   color:var(--share-muted);
 }
-/* 1. Top hero full-bleed banner */
 .hy-share-media--hero{
   margin:calc(-1 * var(--share-pad)) calc(-1 * var(--share-pad)) 2px;
 }
@@ -231,14 +280,11 @@ const CSS = `
   border-bottom:var(--bd-w,1px) solid var(--share-line);
 }
 .hy-share-media--hero .hy-share-caption{padding:0 var(--share-pad)}
-/* 2. Gallery / print card when image is the main visual focus */
-.hy-share-media--gallery{flex:1;min-height:180px}
+.hy-share-media--gallery{flex:1 1 auto;min-height:180px}
 .hy-share-media--gallery .hy-share-media-frame{flex:1;min-height:0;height:100%}
 .hy-share-media--gallery .hy-share-img{border-radius:var(--r-lg,10px)}
-/* 3. Inline editorial figure inside text-rich cards */
-.hy-share-media--inline .hy-share-media-frame{aspect-ratio:16/10;max-height:182px}
+.hy-share-media--inline .hy-share-media-frame{height:182px}
 .hy-share-media--inline .hy-share-img{border-radius:var(--r-lg,10px)}
-/* 4. Bento collage grid for 2–4 consecutive images */
 .hy-share-media--grid .hy-share-media-frame{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -252,7 +298,6 @@ const CSS = `
 .hy-share-media--gallery.hy-share-media--grid[data-count="3"] .hy-share-media-frame{grid-template-rows:1.25fr 1fr}
 .hy-share-media--gallery.hy-share-media--grid[data-count="4"] .hy-share-media-frame{grid-template-rows:1fr 1fr}
 .hy-share-empty{color:var(--share-muted);font-size:13px;font-style:italic}
-/* Preview-only overflow hint (hidden during image export) */
 .hy-share-overflow{
   position:absolute;left:0;right:0;bottom:0;
   padding:6px var(--space-sm,12px);
@@ -263,19 +308,6 @@ const CSS = `
   pointer-events:none;
 }
 .hy-share-overflow[hidden]{display:none}
-/* Unified toolbar anchored to the card's own top-right corner */
-.hy-card-share .hy-card-bar{
-  align-items:center;
-  gap:2px;
-  padding:3px;
-  border-radius:var(--r-md,8px);
-  background:var(--bg,#fff);
-  border:var(--bd-w,1px) solid var(--float-bd,rgba(23,24,27,.14));
-  box-shadow:var(--float-shadow,0 5px 14px rgba(15,15,25,.12));
-}
-.hy-card-share .hy-card-bar.is-open{opacity:1}
-.hy-card-share .hy-card-bar .hy-btn:not(:hover){background:transparent}
-.hy-share-sep{width:1px;height:14px;margin:0 2px;background:var(--line-hair,rgba(23,24,27,.12));flex:none}
 .hy-share-picker{position:relative;display:flex}
 .hy-share-chip{
   all:unset;box-sizing:border-box;cursor:pointer;
@@ -289,7 +321,7 @@ const CSS = `
 .hy-share-chip:hover,.hy-share-chip[aria-expanded="true"]{color:var(--fg,#17181b);background:var(--btn-bg-hov,rgba(23,24,27,.1))}
 .hy-share-chip:focus-visible{outline:2px solid rgba(var(--accent-rgb,94,106,210),.5);outline-offset:1px}
 .hy-share-menu{
-  position:absolute;top:29px;right:0;z-index:10;
+  position:absolute;top:29px;right:0;z-index:20;
   min-width:96px;padding:var(--space-xxs,4px);
   border-radius:var(--r-md,8px);
   background:var(--bg,#fff);
@@ -310,6 +342,25 @@ const CSS = `
 .hy-share-opt[aria-selected="true"]{font-weight:var(--fw-semibold,600);background:var(--btn-bg,rgba(23,24,27,.06))}
 `;
 
+function loadPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREF_STORE_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      return {
+        theme: getShareTheme(raw.theme).id,
+        ratio: normShareRatio(raw.ratio),
+      };
+    }
+  } catch (_) {}
+  return { theme: 'light', ratio: '3:4' };
+}
+
+function savePrefs(prefs) {
+  try {
+    localStorage.setItem(PREF_STORE_KEY, JSON.stringify({ theme: prefs.theme, ratio: prefs.ratio }));
+  } catch (_) {}
+}
+
 function createBrandFooter() {
   const wrap = document.createElement('span');
   wrap.className = 'hy-share-brand';
@@ -325,7 +376,7 @@ function createBrandFooter() {
   return wrap;
 }
 
-function resolveShareImageSrc(src, wiki) {
+function defaultResolveImageSrc(src, wiki) {
   const s = String(src || '').trim();
   if (!s) return '';
   if (wiki) return `/api/images/serve?name=${encodeURIComponent(s)}`;
@@ -338,29 +389,24 @@ function resolveShareImageSrc(src, wiki) {
   return `/api/images/at?dir=${encodeURIComponent('/' + parts.join('/'))}&name=${encodeURIComponent(name)}`;
 }
 
-// Decides which editorial image layout fits a slide automatically:
-// - gallery: slide is purely images, or images + a brief caption/title (<= 60 chars)
-// - hero: single image at the very top (no kicker) followed by text/embed
-// - grid: 2–4 consecutive images arranged as a bento collage
-// - inline: single figure inside text-rich content
-function pickMediaMode(slide, blockIndex, meta) {
+function pickMediaMode(slide, blockIndex, ratio) {
   const block = slide.blocks[blockIndex];
   const count = block.items.length;
   const others = slide.blocks.filter((_, i) => i !== blockIndex);
   const hasEmbed = others.some((b) => b.type === 'embed');
   const hasList = others.some((b) => b.type === 'list');
   const textLen = others.reduce((n, b) => n + (b.text ? b.text.length : 0), 0);
-  const isGallery = meta.ratio !== 'auto' && !hasEmbed && !hasList && others.length <= 1 && textLen <= 60;
+  const isGallery = ratio !== 'auto' && !hasEmbed && !hasList && others.length <= 1 && textLen <= 60;
   if (count > 1) return isGallery ? 'gallery-grid' : 'grid';
   if (isGallery) return 'gallery';
-  if (blockIndex === 0 && !meta.kicker && others.length > 0 && meta.layout !== 'cover') return 'hero';
+  if (blockIndex === 0 && others.length > 0 && slide.layout !== 'cover') return 'hero';
   return 'inline';
 }
 
-function buildMediaBlock(slide, blockIndex, meta, onLoad) {
+function buildMediaBlock(slide, blockIndex, ratio, resolveImg, onLoad) {
   const block = slide.blocks[blockIndex];
   const items = block.items.slice(0, 4);
-  const mode = pickMediaMode(slide, blockIndex, meta);
+  const mode = pickMediaMode(slide, blockIndex, ratio);
   const fig = document.createElement('figure');
   fig.className = 'hy-share-media';
   if (mode === 'hero') fig.classList.add('hy-share-media--hero');
@@ -375,14 +421,13 @@ function buildMediaBlock(slide, blockIndex, meta, onLoad) {
   for (const item of items) {
     const img = document.createElement('img');
     img.className = 'hy-share-img';
-    img.src = resolveShareImageSrc(item.src, item.wiki);
+    img.src = resolveImg(item.src, item.wiki);
     img.alt = item.alt || '';
     img.addEventListener('load', onLoad, { once: true });
     frame.appendChild(img);
   }
   fig.appendChild(frame);
 
-  // Single image caption when explicit alt text is provided (not bare filename).
   if (items.length === 1 && items[0].alt) {
     const cap = document.createElement('figcaption');
     cap.className = 'hy-share-caption';
@@ -404,6 +449,10 @@ function appendTokens(parent, tokens) {
   for (const tok of tokens) {
     if (tok.type === 'text') {
       parent.appendChild(document.createTextNode(tok.text));
+    } else if (tok.type === 'code') {
+      const code = document.createElement('code');
+      code.textContent = tok.text;
+      parent.appendChild(code);
     } else {
       const el = document.createElement(tok.type);
       appendTokens(el, tok.children || []);
@@ -412,7 +461,7 @@ function appendTokens(parent, tokens) {
   }
 }
 
-function buildControls({ bar, getMeta, onSelect, onDownload }) {
+function buildToolbar({ host, getPrefs, onSelect, onDownload }) {
   let openMenu = null;
   let savedTimer = 0;
 
@@ -421,7 +470,6 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
     openMenu.menu.hidden = true;
     openMenu.btn.setAttribute('aria-expanded', 'false');
     openMenu = null;
-    if (bar) bar.classList.remove('is-open');
   };
 
   const makePicker = (kind, getItems) => {
@@ -436,7 +484,7 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
     menu.hidden = true;
 
     const populate = () => {
-      const cur = getMeta()[kind];
+      const cur = getPrefs()[kind];
       menu.replaceChildren();
       for (const item of getItems()) {
         const opt = document.createElement('button');
@@ -464,7 +512,6 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
         menu.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
         openMenu = { btn, menu };
-        if (bar) bar.classList.add('is-open');
       }
     });
 
@@ -474,9 +521,10 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
 
   const themePicker = makePicker('theme', () => listShareThemes().map((t) => ({ value: t.id, label: t.label })));
   const ratioPicker = makePicker('ratio', () => SHARE_RATIOS.map((r) => ({ value: r, label: r })));
-  const sep = document.createElement('span');
-  sep.className = 'hy-share-sep';
-  const nodes = [themePicker.holder, ratioPicker.holder, sep];
+  const controls = document.createElement('div');
+  controls.className = 'hy-share-controls';
+  controls.append(themePicker.holder, ratioPicker.holder);
+
   if (onDownload && canSaveShareImage()) {
     const downloadBtn = iconButton('arrow-down', 'Save image', async (e) => {
       e.stopPropagation();
@@ -494,12 +542,13 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
         downloadBtn.disabled = false;
       }
     });
-    nodes.push(downloadBtn);
+    controls.append(downloadBtn);
   }
-  if (bar) bar.prepend(...nodes);
+
+  if (host) host.replaceChildren(controls);
 
   const onDocClick = (e) => {
-    if (openMenu && (!bar || !bar.contains(e.target))) closeMenu();
+    if (openMenu && (!host || !host.contains(e.target))) closeMenu();
   };
   const onDocKey = (e) => {
     if (openMenu && e.key === 'Escape') {
@@ -513,45 +562,50 @@ function buildControls({ bar, getMeta, onSelect, onDownload }) {
   document.addEventListener('keydown', onDocKey, true);
 
   return {
-    sync(meta) {
-      const t = getShareTheme(meta.theme);
-      themePicker.btn.textContent = t ? t.label : meta.theme;
-      ratioPicker.btn.textContent = meta.ratio;
+    sync(prefs) {
+      const t = getShareTheme(prefs.theme);
+      themePicker.btn.textContent = t ? t.label : prefs.theme;
+      ratioPicker.btn.textContent = prefs.ratio;
     },
     destroy() {
       clearTimeout(savedTimer);
       document.removeEventListener('click', onDocClick);
       document.removeEventListener('keydown', onDocKey, true);
-      nodes.forEach((n) => n.remove());
+      controls.remove();
     },
   };
 }
 
-export function mount(el, source, ctx = {}) {
+export function mount(el, markdown, ctx = {}) {
   injectStyle(STYLE_ID, CSS);
   ensureShareThemeStyles();
 
-  const mode = ctx.mode || 'card';
+  const view = document.createElement('div');
+  view.className = 'hy-share-view';
+  let dock = ctx.dock === 'right' ? 'right' : 'bottom';
+  view.dataset.dock = dock;
+
   const stage = document.createElement('div');
   stage.className = 'hy-share-stage';
-  stage.dataset.mode = mode;
-
-  const wrap = document.createElement('div');
-  wrap.className = 'hy-share-wrap';
   const track = document.createElement('div');
   track.className = 'hy-share-track';
-  wrap.appendChild(track);
-  if (ctx.bar && mode !== 'full') wrap.appendChild(ctx.bar);
-  stage.appendChild(wrap);
-  el.replaceChildren(stage);
+  stage.appendChild(track);
 
-  let currentSource = source;
-  let currentMeta = null;
-  let localOverride = {};
+  view.append(stage);
+  el.replaceChildren(view);
+
+  let currentMd = String(markdown || '');
+  let prefs = loadPrefs();
   let embeds = [];
   let slideRefs = [];
   let cleanups = [];
   let rafId = 0;
+
+  const resolveImg = (src, wiki) => {
+    if (wiki && ctx.resolveImageSrc) return ctx.resolveImageSrc(src);
+    if (!wiki && ctx.resolveMarkdownImageSrc) return ctx.resolveMarkdownImageSrc(src);
+    return defaultResolveImageSrc(src, wiki);
+  };
 
   const fixedLogicalHeight = (ratio, logicalW) => {
     if (ratio === '3:4') return Math.round((logicalW * 4) / 3);
@@ -561,22 +615,30 @@ export function mount(el, source, ctx = {}) {
   };
 
   const applyScale = () => {
-    const ratio = currentMeta ? currentMeta.ratio : '3:4';
+    const ratio = prefs.ratio;
     const isAuto = ratio === 'auto';
     const isLandscape = ratio === '16:9';
     const isMulti = slideRefs.length > 1;
     const logicalW = isLandscape ? 560 : 396;
-    const availW = stage.clientWidth || logicalW;
-    let targetW;
-    if (mode === 'full') {
-      targetW = Math.min(logicalW, Math.max(200, availW - 56));
-    } else if (isMulti) {
-      targetW = isLandscape ? Math.min(340, availW * 0.82) : Math.min(236, availW * 0.72);
-    } else {
-      targetW = isLandscape ? Math.min(380, availW) : Math.min(260, availW);
-    }
-    const scale = Math.min(1, targetW / logicalW);
+    const availW = Math.max(180, (stage.clientWidth || logicalW) - 32);
+    const availH = Math.max(160, (stage.clientHeight || 300) - 32);
     const fixedH = fixedLogicalHeight(ratio, logicalW);
+
+    let targetW;
+    if (dock === 'right') {
+      targetW = Math.min(logicalW, availW);
+    } else {
+      const widthCap = isMulti
+        ? (isLandscape ? Math.min(360, availW * 0.78) : Math.min(260, availW * 0.68))
+        : (isLandscape ? Math.min(440, availW) : Math.min(300, availW));
+      targetW = widthCap;
+      if (fixedH > 0) {
+        const heightFitW = Math.floor((availH / fixedH) * logicalW);
+        targetW = Math.min(targetW, Math.max(160, heightFitW));
+      }
+    }
+
+    const scale = Math.min(1, targetW / logicalW);
     const tf = scale < 1 ? `scale(${scale})` : '';
     const slotW = `${Math.round(logicalW * scale)}px`;
 
@@ -595,7 +657,7 @@ export function mount(el, source, ctx = {}) {
         s.slot.style.height = slotH;
         s.lastH = slotH;
       }
-      const hideOver = isAuto || !(s.surface.scrollHeight > s.surface.clientHeight + 2);
+      const hideOver = isAuto || !(s.body.scrollHeight > s.body.clientHeight + 2 || s.surface.scrollHeight > s.surface.clientHeight + 2);
       if (s.overflowBadge.hidden !== hideOver) s.overflowBadge.hidden = hideOver;
     }
   };
@@ -605,26 +667,22 @@ export function mount(el, source, ctx = {}) {
     applyScale();
   };
 
-  const scheduleOverflow = () => {
+  const scheduleLayout = () => {
     if (!rafId) rafId = requestAnimationFrame(syncLayout);
   };
 
-  const ro = new ResizeObserver(scheduleOverflow);
-  const mo = new MutationObserver(scheduleOverflow);
-  const stageRo = new ResizeObserver(scheduleOverflow);
+  const ro = new ResizeObserver(scheduleLayout);
+  const mo = new MutationObserver(scheduleLayout);
+  const stageRo = new ResizeObserver(scheduleLayout);
   stageRo.observe(stage);
 
-  const controls = buildControls({
-    bar: ctx.bar,
-    getMeta: () => currentMeta || { theme: 'light', ratio: '3:4' },
+  const controls = buildToolbar({
+    host: ctx.actionsEl || null,
+    getPrefs: () => prefs,
     onSelect: (key, value) => {
-      if (ctx.onChange) {
-        const next = updateShareHeader(currentSource, { [key]: value });
-        ctx.onChange(next);
-      } else {
-        localOverride[key] = value;
-        render(currentSource, false);
-      }
+      prefs = { ...prefs, [key]: value };
+      savePrefs(prefs);
+      render(currentMd);
     },
     onDownload: () => saveShareCardImages(slideRefs.map((s) => s.canvas)),
   });
@@ -639,53 +697,88 @@ export function mount(el, source, ctx = {}) {
     slideRefs = [];
   };
 
-  const buildSlide = (slide, index, total, meta, theme, partial) => {
+  const appendBlock = (body, slide, block, blockIndex) => {
+    if (block.type === 'embed') {
+      const box = document.createElement('div');
+      box.className = 'hy-share-embed';
+      body.appendChild(box);
+      embeds.push(mountEmbed(box, block.urls.join('\n'), {}));
+    } else if (block.type === 'media') {
+      body.appendChild(buildMediaBlock(slide, blockIndex, prefs.ratio, resolveImg, scheduleLayout));
+    } else if (block.type === 'heading') {
+      const h = document.createElement(`h${block.level}`);
+      h.className = `hy-share-h${block.level}`;
+      appendInline(h, block.text);
+      body.appendChild(h);
+    } else if (block.type === 'blockquote') {
+      const bq = document.createElement('blockquote');
+      bq.className = 'hy-share-quote';
+      appendInline(bq, block.text);
+      body.appendChild(bq);
+    } else if (block.type === 'code') {
+      const pre = document.createElement('pre');
+      pre.className = 'hy-share-code';
+      const code = document.createElement('code');
+      code.textContent = block.text;
+      pre.appendChild(code);
+      body.appendChild(pre);
+    } else if (block.type === 'paragraph') {
+      const p = document.createElement('p');
+      appendInline(p, block.text);
+      body.appendChild(p);
+    } else if (block.type === 'list') {
+      const list = document.createElement(block.ordered ? 'ol' : 'ul');
+      if (block.ordered && block.start > 1) list.start = block.start;
+      const hasTasks = !block.ordered && block.items.some((it) => it.checked !== null);
+      if (hasTasks) list.className = 'hy-share-tasks';
+      for (const item of block.items) {
+        const li = document.createElement('li');
+        if (item.checked !== null) {
+          const box = document.createElement('span');
+          box.className = 'hy-share-task-box';
+          box.textContent = item.checked ? '☑' : '☐';
+          li.appendChild(box);
+          const span = document.createElement('span');
+          if (item.checked) span.className = 'hy-share-task-done';
+          appendInline(span, item.text);
+          li.appendChild(span);
+        } else {
+          appendInline(li, item.text);
+        }
+        list.appendChild(li);
+      }
+      body.appendChild(list);
+    }
+  };
+
+  const buildSlide = (slide, index, total, theme) => {
     const canvas = document.createElement('div');
     canvas.className = 'hy-share-canvas';
     canvas.dataset.theme = theme.id;
-    canvas.dataset.ratio = meta.ratio;
-    canvas.dataset.layout = meta.layout;
+    canvas.dataset.ratio = prefs.ratio;
+    canvas.dataset.layout = slide.layout;
     canvas.dataset.scheme = theme.scheme;
 
     const frame = document.createElement('div');
     frame.className = 'hy-share-frame';
     const surface = document.createElement('div');
     surface.className = 'hy-share-surface';
-    const head = document.createElement('header');
-    head.className = 'hy-share-head';
     const body = document.createElement('main');
     body.className = 'hy-share-body';
     const foot = document.createElement('footer');
     foot.className = 'hy-share-foot';
     const overflowBadge = document.createElement('div');
     overflowBadge.className = 'hy-share-overflow';
-    overflowBadge.textContent = '内容超出画布，可用 --- 拆分为多张卡片';
+    overflowBadge.textContent = '内容超出画布，可用 --- 手动分页';
     overflowBadge.hidden = true;
 
-    if (meta.kicker) {
-      head.textContent = meta.kicker;
-      head.hidden = false;
-    } else {
-      head.hidden = true;
-    }
-
-    const hideFoot = meta.footer.toLowerCase() === 'none';
-    if (!hideFoot) {
-      if (meta.footer) {
-        const label = document.createElement('span');
-        label.textContent = meta.footer;
-        foot.appendChild(label);
-      } else {
-        foot.appendChild(createBrandFooter());
-      }
-    }
+    foot.appendChild(createBrandFooter());
     if (total > 1) {
       const page = document.createElement('span');
       page.className = 'hy-share-page';
       page.textContent = `${index + 1} / ${total}`;
       foot.appendChild(page);
     }
-    foot.hidden = foot.childNodes.length === 0;
 
     if (!slide.blocks.length) {
       const empty = document.createElement('div');
@@ -695,83 +788,60 @@ export function mount(el, source, ctx = {}) {
     }
 
     slide.blocks.forEach((block, blockIndex) => {
-      if (block.type === 'embed') {
-        const box = document.createElement('div');
-        box.className = 'hy-share-embed';
-        body.appendChild(box);
-        embeds.push(mountEmbed(box, block.urls.join('\n'), { partial }));
-      } else if (block.type === 'media') {
-        body.appendChild(buildMediaBlock(slide, blockIndex, meta, scheduleOverflow));
-      } else if (block.type === 'heading') {
-        const h = document.createElement(`h${block.level}`);
-        h.className = `hy-share-h${block.level}`;
-        appendInline(h, block.text);
-        body.appendChild(h);
-      } else if (block.type === 'paragraph') {
-        const p = document.createElement('p');
-        appendInline(p, block.text);
-        body.appendChild(p);
-      } else if (block.type === 'list') {
-        const list = document.createElement(block.ordered ? 'ol' : 'ul');
-        if (block.ordered && block.start > 1) list.start = block.start;
-        for (const item of block.items) {
-          const li = document.createElement('li');
-          appendInline(li, item);
-          list.appendChild(li);
-        }
-        body.appendChild(list);
-      }
+      appendBlock(body, slide, block, blockIndex);
     });
 
     const slot = document.createElement('div');
     slot.className = 'hy-share-slot';
-    surface.append(head, body, foot);
+    surface.append(body, foot);
     frame.appendChild(surface);
     canvas.append(frame, overflowBadge);
     slot.appendChild(canvas);
 
-    if (meta.ratio === 'auto') ro.observe(canvas);
+    if (prefs.ratio === 'auto') ro.observe(canvas);
     ro.observe(surface);
     mo.observe(body, { childList: true, subtree: true });
 
     if (typeof theme.decorate === 'function') {
-      const done = theme.decorate(canvas, meta);
+      const done = theme.decorate(canvas, prefs);
       if (typeof done === 'function') cleanups.push(done);
     }
 
-    slideRefs.push({ slot, canvas, surface, overflowBadge, lastTf: null, lastW: '', lastH: '' });
+    slideRefs.push({ slot, canvas, surface, body, overflowBadge, lastTf: null, lastW: '', lastH: '' });
     return slot;
   };
 
-  const render = (src, partial) => {
-    currentSource = src;
+  const render = (md) => {
+    currentMd = String(md || '');
     cleanupSlides();
 
-    const parsed = parseShare(src);
-    const meta = { ...parsed.meta, ...localOverride };
-    currentMeta = meta;
-    const theme = getShareTheme(meta.theme);
+    const parsed = parseShareDocument(currentMd, { ratio: prefs.ratio });
+    const theme = getShareTheme(prefs.theme);
     const total = parsed.slides.length;
 
-    wrap.dataset.ratio = meta.ratio;
-    wrap.dataset.multi = total > 1 ? 'true' : 'false';
+    view.dataset.ratio = prefs.ratio;
+    view.dataset.multi = total > 1 ? 'true' : 'false';
 
     track.replaceChildren();
     parsed.slides.forEach((slide, idx) => {
-      track.appendChild(buildSlide(slide, idx, total, meta, theme, partial));
+      track.appendChild(buildSlide(slide, idx, total, theme));
     });
 
-    controls.sync(meta);
+    controls.sync(prefs);
     applyScale();
-    scheduleOverflow();
+    scheduleLayout();
   };
 
-  render(source, !!ctx.partial);
+  render(currentMd);
 
   return {
-    update(next, opts) {
-      localOverride = {};
-      render(next, !!(opts && opts.partial));
+    update(nextMd) {
+      render(nextMd);
+    },
+    setDock(nextDock) {
+      dock = nextDock === 'right' ? 'right' : 'bottom';
+      view.dataset.dock = dock;
+      scheduleLayout();
     },
     destroy() {
       if (rafId) cancelAnimationFrame(rafId);

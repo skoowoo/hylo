@@ -498,6 +498,7 @@
             if (!update.docChanged) return;
             var md = update.state.doc.toString();
             s.currentMd = md;
+            if (window.__hyloPreview) window.__hyloPreview.onDocChange(md);
             var edited = update.transactions.some(function(tr) { return tr.docChanged && !tr.annotation(cm.docSynced); });
             if (edited) __hyloEditorHandleContentChange(md);
           }),
@@ -810,6 +811,7 @@
     // previous tab's state — see s._buildState's comment for why.
     if (window.__hyloPreview) window.__hyloPreview.resetNote();
     s.view.setState(s._buildState(s.currentMd, wantSource, wantReading, state.selection));
+    if (window.__hyloPreview) window.__hyloPreview.onDocChange(s.currentMd, true);
     // A fresh state is parsed only ~3000 chars deep; the background worker
     // finishes 100–500ms later, so the rest would paint as raw markdown first.
     __hyloCM.forceParsing(s.view, s.view.state.doc.length, 40);

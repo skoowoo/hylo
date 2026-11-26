@@ -162,7 +162,7 @@
     };
     window.__hyloAnyModalOpen = function() { return _stk.length > 0; };
     document.addEventListener('keydown', function(e) {
-      if (e.key !== 'Escape' || !_stk.length) return;
+      if (e.key !== 'Escape' || !_stk.length || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       e.stopPropagation();
       _stk[_stk.length - 1].close();

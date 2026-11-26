@@ -70,13 +70,24 @@
   }
 
   function __hyloNoteCardMenu(btn, e) {
-    var d = btn.closest('.note-card').dataset;
+    var card = btn.closest('.note-card');
+    var d = card.dataset;
     var path = d.notePath, title = d.noteTitle, pinned = d.notePinned === 'true';
-    __hyloCardMenu.toggle(btn, [
+    var items = [
       { icon: 'favorite', label: pinned ? 'Remove from favorites' : 'Add to favorites', run: function() { __hyloSetNotePinned(path, !pinned); } },
-      'divider',
-      { icon: 'trash', label: 'Delete', danger: true, run: function() { __hyloDeleteNote(path, title); } },
-    ], e);
+    ];
+    if (window.__hyloNoteCanMove && __hyloNoteCanMove(card)) {
+      items.push({
+        icon: 'folder',
+        label: 'Move to…',
+        trailingIcon: 'chevron-right',
+        keepOpen: true,
+        run: function() { __hyloOpenNoteMoveMenu(card); },
+      });
+    }
+    items.push('divider');
+    items.push({ icon: 'trash', label: 'Delete', danger: true, run: function() { __hyloDeleteNote(path, title); } });
+    __hyloCardMenu.toggle(btn, items, e);
   }
 
   // Strips a trailing .md/.markdown (case-insensitive) — mirrors the server's
@@ -93,6 +104,8 @@
   var PREVIEW_STORE_KEY = 'hylo.preview-panel';
   var PREVIEW_DEFAULT_BOTTOM = 280;
   var PREVIEW_MIN_BOTTOM = 160;
+  var PREVIEW_DEFAULT_RIGHT = 380;
+  var PREVIEW_MIN_RIGHT = 260;
 
   function __hyloSplitGap(main) {
     return parseFloat(getComputedStyle(main).getPropertyValue('--split-gap')) || 0;
@@ -121,11 +134,13 @@
       _renameSubmitting: false, // reentrancy guard — see submitRenameActiveNote's leading comment
       _renameCheckTimer: null, // debounce handle for checkRenameNameAvailable's /api/vault/check-name call
       splitRatio: 0.5, isPaneResizing: false, _prevSplitRatio: 0.5,
-      // Bottom preview panel state.
+      // Dockable preview panel state (bottom by default, manually switchable to right).
       previewOpen: false, previewPinned: false, previewHasContent: false,
+      previewMode: 'block', previewDock: 'bottom',
       previewTitle: 'Preview', previewSize: PREVIEW_DEFAULT_BOTTOM, isPreviewResizing: false,
-      _previewBottomH: PREVIEW_DEFAULT_BOTTOM,
+      _previewBottomH: PREVIEW_DEFAULT_BOTTOM, _previewRightW: PREVIEW_DEFAULT_RIGHT,
       _previewActiveTarget: null, _previewShownTarget: null, _previewInst: null, _previewRo: null,
+      _previewDocTimer: null,
       // What the shell lays out (home.html): the open state and ratio above,
       // committed a frame after the list has prepared for the move.
       layoutOpen: false, layoutRatio: 0.5,
@@ -646,12 +661,16 @@
           var saved = JSON.parse(localStorage.getItem(PREVIEW_STORE_KEY) || 'null');
           if (saved && typeof saved === 'object') {
             if (typeof saved.open === 'boolean') this.previewOpen = saved.open;
+            if (saved.dock === 'right' || saved.dock === 'bottom') this.previewDock = saved.dock;
+            if (saved.mode === 'block' || saved.mode === 'share') this.previewMode = saved.mode;
             if (typeof saved.bottomH === 'number' && saved.bottomH >= PREVIEW_MIN_BOTTOM) this._previewBottomH = Math.round(saved.bottomH);
+            if (typeof saved.rightW === 'number' && saved.rightW >= PREVIEW_MIN_RIGHT) this._previewRightW = Math.round(saved.rightW);
           }
         } catch(_) {}
 
         window.__hyloPreview = {
           onTarget: function(target) { self._onPreviewTarget(target); },
+          onDocChange: function(md, immediate) { self._onPreviewDocChange(md, immediate); },
           resetNote: function() { self._resetPreviewNote(); },
         };
 
@@ -667,16 +686,25 @@
         try {
           localStorage.setItem(PREVIEW_STORE_KEY, JSON.stringify({
             open: !!this.previewOpen,
+            dock: this.previewDock,
+            mode: this.previewMode,
             bottomH: this._previewBottomH,
+            rightW: this._previewRightW,
           }));
         } catch(_) {}
       },
 
       _syncPreviewLayout() {
         var ws = document.getElementById('content-pane-workspace');
-        var avail = ws ? ws.clientHeight : 0;
-        var max = avail ? Math.max(PREVIEW_MIN_BOTTOM, Math.floor(avail * 0.65)) : this._previewBottomH;
-        this.previewSize = Math.max(PREVIEW_MIN_BOTTOM, Math.min(max, this._previewBottomH));
+        if (this.previewDock === 'right') {
+          var availW = ws ? ws.clientWidth : 0;
+          var maxW = availW ? Math.max(PREVIEW_MIN_RIGHT, Math.floor(availW * 0.65)) : this._previewRightW;
+          this.previewSize = Math.max(PREVIEW_MIN_RIGHT, Math.min(maxW, this._previewRightW));
+        } else {
+          var availH = ws ? ws.clientHeight : 0;
+          var maxH = availH ? Math.max(PREVIEW_MIN_BOTTOM, Math.floor(availH * 0.65)) : this._previewBottomH;
+          this.previewSize = Math.max(PREVIEW_MIN_BOTTOM, Math.min(maxH, this._previewBottomH));
+        }
       },
 
       _destroyPreviewInst() {
@@ -684,18 +712,68 @@
           this._previewInst.destroy();
           this._previewInst = null;
         }
+        var actions = document.getElementById('content-pane-preview-view-actions');
+        if (actions) actions.replaceChildren();
+      },
+
+      _currentDocMarkdown() {
+        if (__hyloEditor.view) return __hyloEditor.view.state.doc.toString();
+        return __hyloEditor.currentMd || '';
+      },
+
+      _buildDocPreviewTarget(mode, md) {
+        return {
+          kind: 'document',
+          id: 'doc:' + mode,
+          mode: mode,
+          label: mode === 'share' ? 'Share' : mode,
+          markdown: typeof md === 'string' ? md : this._currentDocMarkdown(),
+        };
       },
 
       _mountPreviewTarget(target) {
         if (!this.previewOpen || !target || !__hyloCM || !__hyloCM.mountPreviewTarget) return;
         var stage = document.getElementById('content-pane-preview-stage');
         if (!stage) return;
-        if (this._previewInst && this._previewInst.id === target.id && this._previewInst.kind === target.kind && this._previewInst.info === target.info) {
+        var infoKey = target.kind === 'document' ? target.mode : target.info;
+        if (this._previewInst && this._previewInst.id === target.id && this._previewInst.kind === target.kind && this._previewInst.info === infoKey) {
           this._previewInst.update(target);
           return;
         }
         this._destroyPreviewInst();
-        this._previewInst = __hyloCM.mountPreviewTarget(stage, target, { view: __hyloEditor.view });
+        this._previewInst = __hyloCM.mountPreviewTarget(stage, target, {
+          view: __hyloEditor.view,
+          dock: this.previewDock,
+          actionsEl: document.getElementById('content-pane-preview-view-actions'),
+          resolveImageSrc: __hyloWikiImageSrc,
+          resolveMarkdownImageSrc: function(url) { return __hyloNoteImageSrc(url, __hyloEditor.currentPath); },
+        });
+      },
+
+      _syncPreviewView() {
+        var self = this;
+        if (this.previewMode === 'share') {
+          var docTarget = this._buildDocPreviewTarget('share');
+          this.previewTitle = 'Share';
+          this.previewHasContent = true;
+          if (this.previewOpen) {
+            this.$nextTick(function() { self._mountPreviewTarget(docTarget); });
+          }
+          return;
+        }
+        var target = (!this.previewPinned && this._previewActiveTarget) || this._previewShownTarget || this._previewActiveTarget;
+        if (target) {
+          this._previewShownTarget = target;
+          this.previewTitle = target.label || 'Preview';
+          this.previewHasContent = true;
+          if (this.previewOpen) {
+            this.$nextTick(function() { self._mountPreviewTarget(self._previewShownTarget); });
+          }
+        } else {
+          this._destroyPreviewInst();
+          this.previewTitle = 'Preview';
+          this.previewHasContent = false;
+        }
       },
 
       _onPreviewTarget(target) {
@@ -706,6 +784,7 @@
           if (!same) return;
         }
         this._previewShownTarget = target;
+        if (this.previewMode !== 'block') return;
         this.previewTitle = target.label || 'Preview';
         this.previewHasContent = true;
         if (this.previewOpen) {
@@ -714,13 +793,69 @@
         }
       },
 
+      _onPreviewDocChange(md, immediate) {
+        if (this.previewMode !== 'share' || !this.previewOpen) return;
+        clearTimeout(this._previewDocTimer);
+        this._previewDocTimer = null;
+        var self = this;
+        var run = function() {
+          if (self.previewMode !== 'share' || !self.previewOpen) return;
+          self.previewHasContent = true;
+          self._mountPreviewTarget(self._buildDocPreviewTarget('share', md));
+        };
+        if (immediate) this.$nextTick(run);
+        else this._previewDocTimer = setTimeout(run, 180);
+      },
+
       _resetPreviewNote() {
+        clearTimeout(this._previewDocTimer);
+        this._previewDocTimer = null;
         this._destroyPreviewInst();
         this._previewActiveTarget = null;
         this._previewShownTarget = null;
-        this.previewHasContent = false;
         this.previewPinned = false;
-        this.previewTitle = 'Preview';
+        if (this.previewMode === 'share' && this.activeTab >= 0) {
+          this.previewTitle = 'Share';
+          this.previewHasContent = true;
+        } else {
+          this.previewHasContent = false;
+          this.previewTitle = 'Preview';
+        }
+      },
+
+      setPreviewMode(mode) {
+        var next = mode === 'share' ? 'share' : 'block';
+        if (this.previewMode === next) return;
+        clearTimeout(this._previewDocTimer);
+        this._previewDocTimer = null;
+        this.previewMode = next;
+        this._persistPreview();
+        this._syncPreviewView();
+      },
+
+      openSharePreview() {
+        this.previewMode = 'share';
+        if (!this.previewOpen) {
+          this.previewOpen = true;
+          this._syncPreviewLayout();
+        }
+        this._persistPreview();
+        var self = this;
+        this.$nextTick(function() {
+          self._syncPreviewLayout();
+          self._syncPreviewView();
+        });
+      },
+
+      togglePreviewDock() {
+        this.previewDock = this.previewDock === 'right' ? 'bottom' : 'right';
+        this._syncPreviewLayout();
+        this._persistPreview();
+        var self = this;
+        this.$nextTick(function() {
+          self._syncPreviewLayout();
+          if (self._previewInst && self._previewInst.setDock) self._previewInst.setDock(self.previewDock);
+        });
       },
 
       openPreviewPanel() {
@@ -728,21 +863,17 @@
         this.previewOpen = true;
         this._syncPreviewLayout();
         this._persistPreview();
-        var target = (!this.previewPinned && this._previewActiveTarget) || this._previewShownTarget || this._previewActiveTarget;
-        if (target) {
-          this._previewShownTarget = target;
-          this.previewTitle = target.label || 'Preview';
-          this.previewHasContent = true;
-        }
         var self = this;
         this.$nextTick(function() {
           self._syncPreviewLayout();
-          if (self._previewShownTarget) self._mountPreviewTarget(self._previewShownTarget);
+          self._syncPreviewView();
         });
       },
 
       closePreviewPanel() {
         if (!this.previewOpen) return;
+        clearTimeout(this._previewDocTimer);
+        this._previewDocTimer = null;
         this.previewOpen = false;
         this._destroyPreviewInst();
         this._persistPreview();
@@ -754,7 +885,7 @@
       },
 
       togglePreviewPin() {
-        if (!this.previewHasContent) return;
+        if (this.previewMode !== 'block' || !this.previewHasContent) return;
         this.previewPinned = !this.previewPinned;
         if (!this.previewPinned && this._previewActiveTarget) {
           this._onPreviewTarget(this._previewActiveTarget);
@@ -764,8 +895,10 @@
       startPreviewResize(e) {
         e.preventDefault();
         var self = this;
+        var isRight = self.previewDock === 'right';
         if (e.detail === 2) {
-          this._previewBottomH = PREVIEW_DEFAULT_BOTTOM;
+          if (isRight) this._previewRightW = PREVIEW_DEFAULT_RIGHT;
+          else this._previewBottomH = PREVIEW_DEFAULT_BOTTOM;
           this._syncPreviewLayout();
           this._persistPreview();
           return;
@@ -773,16 +906,18 @@
         var ws = document.getElementById('content-pane-workspace');
         if (!ws) return;
         var rect = ws.getBoundingClientRect();
-        var max = Math.max(PREVIEW_MIN_BOTTOM, Math.floor(rect.height * 0.65));
+        var minSize = isRight ? PREVIEW_MIN_RIGHT : PREVIEW_MIN_BOTTOM;
+        var maxSize = Math.max(minSize, Math.floor((isRight ? rect.width : rect.height) * 0.65));
+        var cursor = isRight ? 'col-resize' : 'row-resize';
 
         self.isPreviewResizing = true;
         var prevCursor = document.body.style.cursor;
         var prevUserSelect = document.body.style.userSelect;
-        document.body.style.cursor = 'row-resize';
+        document.body.style.cursor = cursor;
         document.body.style.userSelect = 'none';
 
         var capture = document.createElement('div');
-        capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:row-resize;';
+        capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:' + cursor + ';';
         document.body.appendChild(capture);
 
         var latest = self.previewSize;
@@ -792,7 +927,8 @@
           ws.style.setProperty('--preview-size', latest + 'px');
         }
         function onMove(ev) {
-          latest = Math.round(Math.max(PREVIEW_MIN_BOTTOM, Math.min(max, rect.bottom - ev.clientY)));
+          var raw = isRight ? (rect.right - ev.clientX) : (rect.bottom - ev.clientY);
+          latest = Math.round(Math.max(minSize, Math.min(maxSize, raw)));
           if (rafId == null) rafId = requestAnimationFrame(applySize);
         }
         function onUp() {
@@ -803,7 +939,8 @@
           document.body.style.cursor = prevCursor;
           document.body.style.userSelect = prevUserSelect;
           self.isPreviewResizing = false;
-          self._previewBottomH = latest;
+          if (isRight) self._previewRightW = latest;
+          else self._previewBottomH = latest;
           self.previewSize = latest;
           self._persistPreview();
         }

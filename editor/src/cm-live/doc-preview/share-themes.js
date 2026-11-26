@@ -1,8 +1,5 @@
-// Extensible theme registry for ```share cards.
-// Built-in themes and future user/plugin themes go through the same registerShareTheme() API.
-// Themes override `--share-*` tokens (and optional structural rules) scoped to
-// `.hy-share-canvas[data-theme="<id>"]`, so embedded URL cards, code, and quotes adapt automatically.
-import { injectStyle } from './fields.js';
+// Extensible theme registry for document share cards.
+import { injectStyle } from '../fence-card/fields.js';
 
 const themes = new Map();
 const listeners = new Set();
@@ -41,7 +38,6 @@ export function ensureShareThemeStyles() {
   for (const entry of themes.values()) injectThemeStyle(entry);
 }
 
-// Matches Hylo's light palette (shared_tokens.go / shared_content_tokens.go).
 registerShareTheme({
   id: 'light',
   label: 'Light',
@@ -64,7 +60,6 @@ registerShareTheme({
 }`,
 });
 
-// Matches Hylo's dark palette (shared_tokens.go / shared_content_tokens.go).
 registerShareTheme({
   id: 'dark',
   label: 'Dark',
@@ -87,7 +82,6 @@ registerShareTheme({
 }`,
 });
 
-// Extension point for future custom themes (vault CSS / plugins).
 if (typeof globalThis !== 'undefined') {
   globalThis.__hyloShareThemes = {
     register: registerShareTheme,

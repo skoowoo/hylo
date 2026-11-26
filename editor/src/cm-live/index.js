@@ -12,6 +12,7 @@ import { livePreviewPlugin, skipHairlines } from './live-preview.js';
 import { tableCaret } from './table-caret.js';
 import { fenceCardField, cardState } from './fence-card/card-field.js';
 import { mountPreviewTarget as mountFencePreview } from './fence-card/preview-source.js';
+import { mountDocPreview } from './doc-preview/registry.js';
 import { frontmatterCardField } from './frontmatter-card.js';
 import { livePreviewTheme, codeHighlightStyle } from './theme.js';
 import { verticalMotion } from './vertical-motion.js';
@@ -41,6 +42,7 @@ export { syncDoc, docSynced } from './doc-sync.js';
 export { agentWritingExtension, planAgentInsert, planAgentRewrite, readAgentDoc, agentType } from './agent-typing.js';
 export { replaceFenceBody } from './fence-card/preview-source.js';
 export function mountPreviewTarget(container, target, opts = {}) {
+  if (target && target.kind === 'document') return mountDocPreview(container, target, opts);
   return mountFencePreview(container, target, { ...opts, cardState });
 }
 

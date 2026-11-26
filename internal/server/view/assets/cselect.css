@@ -100,3 +100,34 @@
 .card-menu .card-menu-danger:focus-visible,
 .card-menu .card-menu-danger:hover svg,
 .card-menu .card-menu-danger:focus-visible svg { color: var(--s-err); background: var(--s-err-bg); }
+.card-menu-trail { flex-shrink: 0; margin-left: auto; display: inline-flex; color: var(--muted-soft); }
+.card-menu-trail svg { width: 13px; height: 13px; }
+
+/* In-place filterable subview inside .card-menu (e.g. Move to folder). */
+.cselect-dropdown.card-menu.card-menu--picker {
+  display: flex; flex-direction: column;
+  width: 236px; max-height: min(300px, calc(100vh - 24px));
+  overflow: hidden;
+}
+.card-menu--picker > .cselect-divider { flex-shrink: 0; }
+.card-menu-back { flex-shrink: 0; color: var(--muted); }
+.card-menu-back:hover { color: var(--fg); }
+.card-menu-search { flex-shrink: 0; padding: 0.2rem 0.2rem 0.35rem; }
+.card-menu-input {
+  width: 100%; height: 28px; padding: 0 0.55rem;
+  border: var(--bd-w) solid var(--line-edge); border-radius: var(--r-sm);
+  background: var(--btn-bg); color: var(--fg);
+  font-family: inherit; font-size: var(--text-sm);
+}
+.card-menu-input:focus { outline: none; border-color: var(--accent); }
+.card-menu-input::placeholder { color: var(--muted-soft); }
+/* flex-basis:auto keeps intrinsic height inside an auto-height column flex popover in WebKit. */
+.card-menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.card-menu-list .cselect-option:hover { background: transparent; }
+.card-menu-list .cselect-option.is-active { background: var(--card-hov); }
+.card-menu-list .cselect-option.is-current { color: var(--muted); cursor: default; }
+.card-menu-list .cselect-option.is-current .card-menu-trail { color: var(--muted); }
+.card-menu-list .cselect-option.card-menu-create svg { color: var(--accent); }
+.card-menu-create-verb { color: var(--accent); font-weight: var(--fw-medium); }
+.card-menu-match { color: var(--fg); font-weight: var(--fw-semibold); }
+.card-menu-empty { padding: 0.55rem 0.65rem; font-size: var(--text-xs); color: var(--muted-soft); text-align: center; }
