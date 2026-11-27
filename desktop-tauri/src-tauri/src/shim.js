@@ -19,6 +19,9 @@
       writeImage: function (image) {
         return invoke("plugin:clipboard-manager|write_image", { image: image });
       },
+      writeHtml: function (html, altText) {
+        return invoke("plugin:clipboard-manager|write_html", { html: html, altText: altText || null });
+      },
     },
     saveToDownloads: function (filename, bytes) {
       return invoke("save_to_downloads", { filename: filename, bytes: bytes });

@@ -13,7 +13,7 @@ export function docPreviewEntry(id) {
   return modes.get(String(id || '').trim().toLowerCase()) || null;
 }
 
-registerDocPreview({ id: 'share', label: 'Share', load: () => import('./share.js') });
+registerDocPreview({ id: 'share', label: 'Share', load: () => import('./share/index.js') });
 
 export function mountDocPreview(container, target, opts = {}) {
   const entry = docPreviewEntry(target && target.mode);

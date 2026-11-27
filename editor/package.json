@@ -33,7 +33,12 @@
     "@lezer/common": "^1.5.2",
     "@lezer/highlight": "^1.2.1",
     "@lezer/markdown": "^1.6.3",
+    "@wenyan-md/core": "^3.0.12",
     "d3-zoom": "^3.0.0",
+    "dompurify": "3.5.0",
+    "highlight.js": "11.10.0",
+    "marked": "15.0.12",
+    "marked-highlight": "2.2.4",
     "markmap-common": "0.18.9",
     "markmap-view": "0.18.12"
   },

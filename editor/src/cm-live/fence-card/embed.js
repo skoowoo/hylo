@@ -101,7 +101,7 @@ function cached(url) {
 }
 
 // retry asks again for a URL whose last answer was a failure.
-function requestEmbed(url, retry = false) {
+export function requestEmbed(url, retry = false) {
   if (!retry) {
     const hit = cached(url);
     if (hit) return Promise.resolve(hit);

@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cardEntry } from '../src/cm-live/fence-card/registry.js';
-import { parseShareDocument, stripFrontmatter, tokenizeInline, estimateLines, splitSentences } from '../src/cm-live/doc-preview/share-parse.js';
-import { getShareTheme, listShareThemes, registerShareTheme } from '../src/cm-live/doc-preview/share-themes.js';
+import { parseShareDocument, stripFrontmatter, tokenizeInline, estimateLines, splitSentences } from '../src/cm-live/doc-preview/share/formats/cards/parse.js';
+import { getShareTheme, listShareThemes, registerShareTheme } from '../src/cm-live/doc-preview/share/formats/cards/themes.js';
+import { getShareFormat, listShareFormats, registerShareFormat } from '../src/cm-live/doc-preview/share/registry.js';
+import { preprocessWechatMarkdown } from '../src/cm-live/doc-preview/share/formats/wechat/preprocess.js';
+import { buildWechatThemeCss } from '../src/cm-live/doc-preview/share/formats/wechat/theme.js';
 
 test('share is no longer registered as a fence card', () => {
   assert.equal(cardEntry('share'), undefined);
@@ -210,4 +213,60 @@ test('share theme registry supports built-in and custom themes', () => {
   assert.ok(listShareThemes().some((t) => t.id === 'dark'));
   registerShareTheme({ id: 'custom-test', label: 'Custom', scheme: 'light' });
   assert.equal(getShareTheme('custom-test').label, 'Custom');
+});
+
+test('share format registry registers cards and wechat and supports custom formats', () => {
+  const ids = listShareFormats().map((f) => f.id);
+  assert.ok(ids.includes('cards'));
+  assert.ok(ids.includes('wechat'));
+  assert.equal(getShareFormat('unknown').id, 'cards');
+  registerShareFormat({ id: 'slides-test', label: 'Slides', load: async () => ({}) });
+  assert.equal(getShareFormat('slides-test').label, 'Slides');
+});
+
+test('preprocessWechatMarkdown strips frontmatter, resolves images/wikilinks, keeps code intact, and handles custom fences', () => {
+  const md = [
+    '---',
+    'title: Demo',
+    '---',
+    '',
+    '# Title',
+    '',
+    'See [[Design Doc|the spec]] and [[Plain Note]] with ==focus== and `==literal==`.',
+    '',
+    '![[cover.png|Cover]]',
+    '![Local](img/shot.png)',
+    '',
+    '```embed',
+    'https://example.com/article',
+    '```',
+    '',
+    '```mindmap',
+    '# Root',
+    '```',
+    '',
+    '```js',
+    'const x = "[[keep]]";',
+    '```',
+  ].join('\n');
+
+  const out = preprocessWechatMarkdown(md, {
+    resolveImageSrc: (name) => `/wiki/${name}`,
+    resolveMarkdownImageSrc: (url) => `/md/${url}`,
+  });
+
+  assert.ok(!out.includes('title: Demo'));
+  assert.ok(out.includes('See the spec and Plain Note with <mark>focus</mark> and `==literal==`.'));
+  assert.ok(out.includes('![Cover](/wiki/cover.png)'));
+  assert.ok(out.includes('![Local](/md/img/shot.png)'));
+  assert.ok(out.includes('<section data-hylo-embed="https://example.com/article"></section>'));
+  assert.ok(!out.includes('# Root'));
+  assert.ok(out.includes('```js\nconst x = "[[keep]]";\n```'));
+});
+
+test('buildWechatThemeCss injects dynamic accent hex for links and footnotes', () => {
+  const css = buildWechatThemeCss('#e05a2b');
+  assert.ok(css.includes('color: #e05a2b;'));
+  assert.ok(!css.includes('var(--'));
+  assert.ok(!css.includes('oklch('));
 });

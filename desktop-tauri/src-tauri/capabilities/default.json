@@ -9,6 +9,7 @@
     "dialog:default",
     "notification:default",
     "clipboard-manager:allow-write-image",
+    "clipboard-manager:allow-write-html",
     "allow-check-server",
     "allow-stop-hylo-server",
     "allow-get-server-process-status",

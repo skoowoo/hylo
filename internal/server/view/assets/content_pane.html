@@ -99,9 +99,9 @@
                       :class="{ active: previewOpen && previewMode === 'share' }"
                       @mousedown.prevent
                       @click.stop="moreOpen = false; openSharePreview()"
-                      title="Preview note as share cards">
+                      title="Share note">
                 {{icon "share"}}
-                <span>Share cards</span>
+                <span>Share</span>
               </button>
               <button type="button" class="content-pane-more-item content-pane-copy-btn"
                       @click.stop="__hyloEditorCopyMarkdown().then(ok => { if (!ok) { moreOpen = false; return; } copied = true; setTimeout(() => { copied = false; moreOpen = false; }, 900); })"
