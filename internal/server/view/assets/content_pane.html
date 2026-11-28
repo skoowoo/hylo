@@ -17,7 +17,7 @@
           {{icon "minimize" `x-show="isEditorMaximized()"`}}
         </button>
         <!-- Open tabs live in the sidebar (home.html); the header names the active note. -->
-        <div class="content-pane-title" x-show="activeTab >= 0" :title="tabs[activeTab] && tabs[activeTab].path || 'Untitled'">
+        <div class="content-pane-title" :title="tabs[activeTab] ? (tabs[activeTab].path || 'Untitled') : ''">
           <span class="note-draft-icon" x-show="tabs[activeTab] && !tabs[activeTab].path" aria-hidden="true">{{icon "draft"}}</span>
           <span class="content-pane-title-dir" x-show="!renaming && activeTabDir()" x-text="activeTabDir()"></span>
           <span class="content-pane-title-sep" x-show="!renaming && activeTabDir()" aria-hidden="true">/</span>
@@ -69,7 +69,7 @@
                  x-transition:leave="content-pane-more-leave"
                  x-transition:leave-start="content-pane-more-leave-start"
                  x-transition:leave-end="content-pane-more-leave-end">
-              <div x-show="view === 'menu'">
+              <div class="content-pane-more-list" x-show="view === 'menu'">
               <button type="button" class="content-pane-more-item content-pane-find-btn"
                       @click.stop="moreOpen = false; __hyloEditorOpenFind()"
                       :title="'Find (' + (isMac ? '⌘F' : 'Ctrl+F') + ')'">
@@ -86,22 +86,14 @@
                 {{icon "eye" "dstb-goto-wysiwyg"}}
                 <span class="dstb-goto-wysiwyg">Live preview</span>
               </button>
-              <button type="button" class="content-pane-more-item content-pane-preview-toggle-btn"
+              <button type="button" class="content-pane-more-item content-pane-share-preview-btn"
                       :class="{ active: previewOpen }"
                       @mousedown.prevent
                       @click.stop="moreOpen = false; togglePreviewPanel()"
-                      :title="'Preview panel (' + (isMac ? '⌘P' : 'Ctrl+P') + ')'">
-                {{icon "eye"}}
-                <span>Preview panel</span>
-                <span class="content-pane-more-item-kbd" x-text="isMac ? '⌘P' : 'Ctrl+P'"></span>
-              </button>
-              <button type="button" class="content-pane-more-item content-pane-share-preview-btn"
-                      :class="{ active: previewOpen && previewMode === 'share' }"
-                      @mousedown.prevent
-                      @click.stop="moreOpen = false; openSharePreview()"
-                      title="Share note">
+                      :title="'Preview & Share (' + (isMac ? '⌘P' : 'Ctrl+P') + ')'">
                 {{icon "share"}}
-                <span>Share</span>
+                <span>Preview &amp; Share</span>
+                <span class="content-pane-more-item-kbd" x-text="isMac ? '⌘P' : 'Ctrl+P'"></span>
               </button>
               <button type="button" class="content-pane-more-item content-pane-copy-btn"
                       @click.stop="__hyloEditorCopyMarkdown().then(ok => { if (!ok) { moreOpen = false; return; } copied = true; setTimeout(() => { copied = false; moreOpen = false; }, 900); })"
@@ -218,10 +210,22 @@
         </button>
       </div>
 
+      <div class="empty-state empty-state--page" x-show="activeTab < 0" x-cloak>
+        <div class="empty-state-icon">{{sideIcon "note"}}</div>
+        <div class="empty-state-title">No note open</div>
+        <div class="empty-state-desc">Pick a note from the list, or start a new one.</div>
+        <div class="empty-state-actions">
+          <button type="button" class="btn-solid" @click="openNewInContentPane(); $el.blur()">
+            {{icon "plus"}}New note<span class="content-pane-empty-kbd" x-text="isMac ? '⌘N' : 'Ctrl+N'"></span>
+          </button>
+        </div>
+      </div>
+
       <!-- ③ Workspace: CodeMirror 6 view + optional preview panel
            (bottom by default, manually switchable to right) with draggable divider. -->
       <div class="content-pane-workspace"
            id="content-pane-workspace"
+           x-show="activeTab >= 0"
            :class="{ 'preview-open': previewOpen, 'preview-dock-right': previewDock === 'right', 'is-preview-resizing': isPreviewResizing }"
            :style="previewOpen ? ('--preview-size:' + previewSize + 'px') : ''">
         <div id="content-pane-edit-area" tabindex="-1"></div>
@@ -231,35 +235,13 @@
              title="Drag to resize · Double-click to reset"></div>
         <aside class="content-pane-preview"
                x-show="previewOpen" x-cloak
-               aria-label="Preview panel">
+               aria-label="Preview & Share">
           <div class="content-pane-preview-head" @mousedown.prevent>
             <div class="content-pane-preview-meta">
-              <div class="content-pane-preview-modes" role="tablist" aria-label="Preview mode">
-                <button type="button" class="content-pane-preview-mode-btn"
-                        role="tab" :aria-selected="previewMode === 'block'"
-                        :class="{ active: previewMode === 'block' }"
-                        @click.stop="setPreviewMode('block')">Block</button>
-                <button type="button" class="content-pane-preview-mode-btn"
-                        role="tab" :aria-selected="previewMode === 'share'"
-                        :class="{ active: previewMode === 'share' }"
-                        @click.stop="setPreviewMode('share')">Share</button>
-              </div>
-              <span class="content-pane-preview-title"
-                    x-show="previewMode === 'block' && previewHasContent"
-                    x-text="previewTitle"></span>
-              <span class="content-pane-preview-pin-tag"
-                    x-show="previewMode === 'block' && previewPinned" x-cloak>Pinned</span>
+              <span class="content-pane-preview-title">Preview &amp; Share</span>
             </div>
             <div class="content-pane-preview-actions">
-              <div id="content-pane-preview-view-actions" class="content-pane-preview-view-actions" x-show="previewMode !== 'block'"></div>
-              <button type="button" class="icon-btn-ghost content-pane-preview-ctrl"
-                      x-show="previewMode === 'block'"
-                      :class="{ active: previewPinned }"
-                      :disabled="!previewHasContent"
-                      @click.stop="togglePreviewPin()"
-                      :title="previewPinned ? 'Unpin preview (resume following cursor)' : 'Pin preview (keep current content)'">
-                {{icon "pause"}}
-              </button>
+              <div id="content-pane-preview-view-actions" class="content-pane-preview-view-actions"></div>
               <span class="content-pane-preview-sep" aria-hidden="true"></span>
               <button type="button" class="icon-btn-ghost content-pane-preview-ctrl"
                       @click.stop="togglePreviewDock()"
@@ -275,10 +257,7 @@
             </div>
           </div>
           <div class="content-pane-preview-body">
-            <div id="content-pane-preview-stage" class="content-pane-preview-stage" x-show="previewHasContent"></div>
-            <div class="content-pane-preview-empty" x-show="!previewHasContent">
-              <span>Move the cursor into a previewable block (such as mindmap) to preview it here.</span>
-            </div>
+            <div id="content-pane-preview-stage" class="content-pane-preview-stage"></div>
           </div>
         </aside>
       </div>

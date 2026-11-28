@@ -12,7 +12,7 @@
         { id: 'close-tab',      label: 'Close Editor Tab',       desc: 'Close the active tab in the editor',        key: 'Mod+W', editable: true },
         { id: 'expand-editor',  label: 'Expand / Shrink Editor', desc: 'Toggle editor between 80% and 100% width',  key: 'Mod+\\', editable: true },
         { id: 'reading-mode',   label: 'Reading Mode',           desc: 'Toggle read-only view for saved notes',     key: 'Mod+L', editable: true },
-        { id: 'preview-panel',  label: 'Preview Panel',          desc: 'Toggle the bottom preview panel',           key: 'Mod+P', editable: true },
+        { id: 'preview-panel',  label: 'Preview & Share',        desc: 'Toggle the preview & share panel',          key: 'Mod+P', editable: true },
         { id: 'refresh',        label: 'Refresh',                desc: 'Reload the current page',                   key: 'Mod+R' },
         { id: 'open-settings',  label: 'Settings',               desc: 'Open the settings dialog',                  key: 'Mod+,' },
         { id: 'chat-send',      label: 'Chat: Send',             desc: 'Send the message in the agent chat input',  key: 'Enter',       editable: true, chat: true },

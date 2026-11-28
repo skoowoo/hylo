@@ -39,7 +39,7 @@ func (vh *ViewHandler) IconSpecimen(w http.ResponseWriter, r *http.Request) {
 	children := []specimenRow{{"note", "Weekly review"}, {"draft", "Untitled"}, {"folder", "projects"}}
 	// Icons that stand in a nav list share one optical size; the rest sit
 	// alone in toolbars and menus, where line-only shapes read fine smaller.
-	nav := map[string]bool{"search": true, "new-note": true, "reading-pane": true, "settings": true}
+	nav := map[string]bool{"search": true, "new-note": true, "reading-pane": true, "reading-pane-close": true, "settings": true}
 	for _, g := range navRows {
 		for _, r := range g {
 			nav[r.Icon] = true

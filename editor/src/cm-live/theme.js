@@ -170,13 +170,17 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-linkref': { color: 'var(--muted, #696b75)' },
   // Clicked like a link (link-click.js); the '#' stays, as in Obsidian.
   '.cm-lp-tag': {
-    color: 'var(--accent-text, #5e6ad2)',
-    background: 'var(--tint-soft, rgba(94,106,210,0.06))',
+    color: 'var(--fg-2, #4b4d55)',
+    background: 'var(--btn-bg, rgba(0,0,0,0.05))',
     borderRadius: 'var(--r-full, 999px)',
     padding: '0.1em 0.45em',
     cursor: 'pointer',
+    transition: 'color 0.12s ease, background-color 0.12s ease',
   },
-  '.cm-lp-tag:not(.cm-lp-tag-editing):hover': { color: 'var(--accent-hov, #4c56c8)' },
+  '.cm-lp-tag:not(.cm-lp-tag-editing):hover': {
+    color: 'var(--fg, #17181b)',
+    background: 'var(--btn-bg-hov, rgba(0,0,0,0.08))',
+  },
   '.cm-lp-tag-editing': { cursor: 'text' },
 
   // ── Source shown as-is: HTML, comments, indented code.
@@ -321,7 +325,7 @@ export const livePreviewTheme = EditorView.theme({
     transition: 'color 0.15s ease, background-color 0.15s ease',
   },
   '.cm-lp-code-copy:hover': { background: 'var(--icon-hov, rgba(0,0,0,0.06))', color: 'var(--fg, #17181b)' },
-  '.cm-lp-code-copy.is-done': { color: 'var(--accent-text, #5e6ad2)' },
+  '.cm-lp-code-copy.is-done': { color: 'var(--fg, #17181b)' },
   '.cm-lp-code-copy .line-icon': { width: '13px', height: '13px', display: 'block' },
 
   // ── Wikilink ────────────────────────────────────────────────────────────

@@ -127,7 +127,7 @@
 .card-menu-list .cselect-option.is-active { background: var(--card-hov); }
 .card-menu-list .cselect-option.is-current { color: var(--muted); cursor: default; }
 .card-menu-list .cselect-option.is-current .card-menu-trail { color: var(--muted); }
-.card-menu-list .cselect-option.card-menu-create svg { color: var(--accent); }
-.card-menu-create-verb { color: var(--accent); font-weight: var(--fw-medium); }
+.card-menu-list .cselect-option.card-menu-create svg { color: var(--fg); }
+.card-menu-create-verb { color: var(--fg); font-weight: var(--fw-medium); }
 .card-menu-match { color: var(--fg); font-weight: var(--fw-semibold); }
 .card-menu-empty { padding: 0.55rem 0.65rem; font-size: var(--text-xs); color: var(--muted-soft); text-align: center; }

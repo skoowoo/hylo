@@ -259,7 +259,7 @@
     }
     .home-side-tab:hover .home-side-tab-close,
     .home-side-tab.is-active .home-side-tab-close { opacity: 1; pointer-events: auto; }
-    .home-side-tab .home-side-tab-close:hover { color: inherit; background: var(--tint-strong); }
+    .home-side-tab .home-side-tab-close:hover { color: inherit; background: var(--icon-hov); }
     .home-side-tab-close svg { width: 10px; height: 10px; }
     .home-side-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--bd-w) var(--accent); }
     .home-side-open [inert] .home-side-tab:not(.is-active) { color: color-mix(in srgb, var(--nav-fg) 45%, transparent); }
@@ -312,7 +312,6 @@
       right: 12px;
       z-index: 2;
     }
-    .home-pane-toggle.is-active { color: var(--fg); }
     .home-pane-toggle::before {
       content: "";
       position: absolute;
@@ -744,7 +743,7 @@
       font-family: inherit; line-height: 1; white-space: nowrap;
       transition: color var(--motion-fast) ease;
     }
-    .tag-cloud-word:hover { color: var(--accent-text); }
+    .tag-cloud-word:hover { color: var(--fg); }
     .tag-cloud-word:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
 
     /* Filtered-state head: current tag + count on the left, the picker

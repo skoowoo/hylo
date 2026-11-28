@@ -1,4 +1,4 @@
-import{d as x}from"./chunk-UFNWSYAZ.js";import{e as h,g as y,h as n}from"./chunk-62T4I72J.js";import"./chunk-FSRPMVAS.js";var v=`
+import{d as x}from"./chunk-FV7ZNGD7.js";import{e as h,g as y,h as n}from"./chunk-RMVN45XM.js";import"./chunk-FSRPMVAS.js";var v=`
 .hy-proposal{display:flex;flex-direction:column;gap:var(--space-xs,8px);padding:var(--space-sm,12px) 14px;border-radius:var(--r-lg,12px);background:var(--surface-soft,#f2f2f4);font:var(--text-sm,.8125rem)/1.5 var(--font-ui,system-ui,sans-serif);color:var(--fg,#17181b)}
 .hy-proposal-title{font-weight:var(--fw-semibold,600)}
 .hy-proposal-summary{color:var(--prose-body,#3e3f46)}

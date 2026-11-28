@@ -98,9 +98,9 @@
     return (name || '').replace(/\.(md|markdown)$/i, '');
   }
 
-  // A list narrower than this share of the split is too small to use, so the
-  // split snaps to maximized (ratio 0) instead.
-  var SPLIT_SNAP = 0.05;
+  // Minimum usable pane widths; dragging the list past half its floor snaps to maximized (ratio 0).
+  var SPLIT_MIN_LIST_PX = 260;
+  var SPLIT_MIN_EDITOR_PX = 320;
   var PREVIEW_STORE_KEY = 'hylo.preview-panel';
   var PREVIEW_DEFAULT_BOTTOM = 280;
   var PREVIEW_MIN_BOTTOM = 160;
@@ -109,6 +109,15 @@
 
   function __hyloSplitGap(main) {
     return parseFloat(getComputedStyle(main).getPropertyValue('--split-gap')) || 0;
+  }
+
+  function __hyloClampSplitRatio(ratio, avail, allowSnap) {
+    if (!allowSnap && ratio === 0) return 0;
+    if (!(avail > 0)) return ratio <= 0 ? 0 : Math.min(0.8, Math.max(0.2, ratio));
+    var minR = Math.min(0.5, SPLIT_MIN_LIST_PX / avail);
+    var maxR = Math.max(0.5, 1 - SPLIT_MIN_EDITOR_PX / avail);
+    if (allowSnap && ratio < minR / 2) return 0;
+    return Math.min(maxR, Math.max(minR, ratio));
   }
 
   // The list's width at a ratio, as home.css lays it out: the pane takes
@@ -134,13 +143,11 @@
       _renameSubmitting: false, // reentrancy guard — see submitRenameActiveNote's leading comment
       _renameCheckTimer: null, // debounce handle for checkRenameNameAvailable's /api/vault/check-name call
       splitRatio: 0.5, isPaneResizing: false, _prevSplitRatio: 0.5,
-      // Dockable preview panel state (bottom by default, manually switchable to right).
-      previewOpen: false, previewPinned: false, previewHasContent: false,
-      previewMode: 'block', previewDock: 'bottom',
-      previewTitle: 'Preview', previewSize: PREVIEW_DEFAULT_BOTTOM, isPreviewResizing: false,
+      // Dockable Preview & Share panel state (bottom by default, switchable to right).
+      previewOpen: false, previewDock: 'bottom',
+      previewSize: PREVIEW_DEFAULT_BOTTOM, isPreviewResizing: false,
       _previewBottomH: PREVIEW_DEFAULT_BOTTOM, _previewRightW: PREVIEW_DEFAULT_RIGHT,
-      _previewActiveTarget: null, _previewShownTarget: null, _previewInst: null, _previewRo: null,
-      _previewDocTimer: null,
+      _previewInst: null, _previewRo: null, _previewDocTimer: null,
       // What the shell lays out (home.html): the open state and ratio above,
       // committed a frame after the list has prepared for the move.
       layoutOpen: false, layoutRatio: 0.5,
@@ -215,7 +222,7 @@
         }
         function onMove(ev) {
           var ratio = (ev.clientX - mainRect.left + gap / 2) / avail;
-          latestRatio = ratio < SPLIT_SNAP ? 0 : Math.min(0.9, ratio);
+          latestRatio = __hyloClampSplitRatio(ratio, avail, true);
           if (rafId == null) rafId = requestAnimationFrame(applyRatio);
         }
         function onUp() {
@@ -306,7 +313,11 @@
         this._sideLive = true;
         try {
           var savedRatio = parseFloat(localStorage.getItem('hylo.splitRatio'));
-          if (!isNaN(savedRatio) && savedRatio >= 0 && savedRatio <= 0.9) this.splitRatio = savedRatio < SPLIT_SNAP ? 0 : savedRatio;
+          if (!isNaN(savedRatio) && savedRatio >= 0 && savedRatio <= 1) {
+            var mainEl = document.querySelector('.home-main');
+            var avail = mainEl ? mainEl.clientWidth + __hyloSplitGap(mainEl) : 0;
+            this.splitRatio = __hyloClampSplitRatio(savedRatio, avail, false);
+          }
         } catch(_) {}
         this.layoutRatio = this.splitRatio;
         this._initPreviewPanel();
@@ -662,14 +673,12 @@
           if (saved && typeof saved === 'object') {
             if (typeof saved.open === 'boolean') this.previewOpen = saved.open;
             if (saved.dock === 'right' || saved.dock === 'bottom') this.previewDock = saved.dock;
-            if (saved.mode === 'block' || saved.mode === 'share') this.previewMode = saved.mode;
             if (typeof saved.bottomH === 'number' && saved.bottomH >= PREVIEW_MIN_BOTTOM) this._previewBottomH = Math.round(saved.bottomH);
             if (typeof saved.rightW === 'number' && saved.rightW >= PREVIEW_MIN_RIGHT) this._previewRightW = Math.round(saved.rightW);
           }
         } catch(_) {}
 
         window.__hyloPreview = {
-          onTarget: function(target) { self._onPreviewTarget(target); },
           onDocChange: function(md, immediate) { self._onPreviewDocChange(md, immediate); },
           resetNote: function() { self._resetPreviewNote(); },
         };
@@ -687,7 +696,6 @@
           localStorage.setItem(PREVIEW_STORE_KEY, JSON.stringify({
             open: !!this.previewOpen,
             dock: this.previewDock,
-            mode: this.previewMode,
             bottomH: this._previewBottomH,
             rightW: this._previewRightW,
           }));
@@ -721,12 +729,12 @@
         return __hyloEditor.currentMd || '';
       },
 
-      _buildDocPreviewTarget(mode, md) {
+      _buildSharePreviewTarget(md) {
         return {
           kind: 'document',
-          id: 'doc:' + mode,
-          mode: mode,
-          label: mode === 'share' ? 'Share' : mode,
+          id: 'doc:share',
+          mode: 'share',
+          label: 'Share',
           markdown: typeof md === 'string' ? md : this._currentDocMarkdown(),
         };
       },
@@ -735,8 +743,7 @@
         if (!this.previewOpen || !target || !__hyloCM || !__hyloCM.mountPreviewTarget) return;
         var stage = document.getElementById('content-pane-preview-stage');
         if (!stage) return;
-        var infoKey = target.kind === 'document' ? target.mode : target.info;
-        if (this._previewInst && this._previewInst.id === target.id && this._previewInst.kind === target.kind && this._previewInst.info === infoKey) {
+        if (this._previewInst && this._previewInst.id === target.id && this._previewInst.kind === target.kind && this._previewInst.info === target.mode) {
           this._previewInst.update(target);
           return;
         }
@@ -751,57 +758,20 @@
       },
 
       _syncPreviewView() {
+        if (!this.previewOpen) return;
         var self = this;
-        if (this.previewMode === 'share') {
-          var docTarget = this._buildDocPreviewTarget('share');
-          this.previewTitle = 'Share';
-          this.previewHasContent = true;
-          if (this.previewOpen) {
-            this.$nextTick(function() { self._mountPreviewTarget(docTarget); });
-          }
-          return;
-        }
-        var target = (!this.previewPinned && this._previewActiveTarget) || this._previewShownTarget || this._previewActiveTarget;
-        if (target) {
-          this._previewShownTarget = target;
-          this.previewTitle = target.label || 'Preview';
-          this.previewHasContent = true;
-          if (this.previewOpen) {
-            this.$nextTick(function() { self._mountPreviewTarget(self._previewShownTarget); });
-          }
-        } else {
-          this._destroyPreviewInst();
-          this.previewTitle = 'Preview';
-          this.previewHasContent = false;
-        }
-      },
-
-      _onPreviewTarget(target) {
-        this._previewActiveTarget = target || null;
-        if (!target) return;
-        if (this.previewPinned && this._previewShownTarget) {
-          var same = this._previewShownTarget.id === target.id && this._previewShownTarget.info === target.info;
-          if (!same) return;
-        }
-        this._previewShownTarget = target;
-        if (this.previewMode !== 'block') return;
-        this.previewTitle = target.label || 'Preview';
-        this.previewHasContent = true;
-        if (this.previewOpen) {
-          var self = this;
-          this.$nextTick(function() { self._mountPreviewTarget(self._previewShownTarget); });
-        }
+        var docTarget = this._buildSharePreviewTarget();
+        this.$nextTick(function() { self._mountPreviewTarget(docTarget); });
       },
 
       _onPreviewDocChange(md, immediate) {
-        if (this.previewMode !== 'share' || !this.previewOpen) return;
+        if (!this.previewOpen) return;
         clearTimeout(this._previewDocTimer);
         this._previewDocTimer = null;
         var self = this;
         var run = function() {
-          if (self.previewMode !== 'share' || !self.previewOpen) return;
-          self.previewHasContent = true;
-          self._mountPreviewTarget(self._buildDocPreviewTarget('share', md));
+          if (!self.previewOpen) return;
+          self._mountPreviewTarget(self._buildSharePreviewTarget(md));
         };
         if (immediate) this.$nextTick(run);
         else this._previewDocTimer = setTimeout(run, 180);
@@ -811,40 +781,6 @@
         clearTimeout(this._previewDocTimer);
         this._previewDocTimer = null;
         this._destroyPreviewInst();
-        this._previewActiveTarget = null;
-        this._previewShownTarget = null;
-        this.previewPinned = false;
-        if (this.previewMode === 'share' && this.activeTab >= 0) {
-          this.previewTitle = 'Share';
-          this.previewHasContent = true;
-        } else {
-          this.previewHasContent = false;
-          this.previewTitle = 'Preview';
-        }
-      },
-
-      setPreviewMode(mode) {
-        var next = mode === 'share' ? 'share' : 'block';
-        if (this.previewMode === next) return;
-        clearTimeout(this._previewDocTimer);
-        this._previewDocTimer = null;
-        this.previewMode = next;
-        this._persistPreview();
-        this._syncPreviewView();
-      },
-
-      openSharePreview() {
-        this.previewMode = 'share';
-        if (!this.previewOpen) {
-          this.previewOpen = true;
-          this._syncPreviewLayout();
-        }
-        this._persistPreview();
-        var self = this;
-        this.$nextTick(function() {
-          self._syncPreviewLayout();
-          self._syncPreviewView();
-        });
       },
 
       togglePreviewDock() {
@@ -882,14 +818,6 @@
       togglePreviewPanel() {
         if (this.previewOpen) this.closePreviewPanel();
         else this.openPreviewPanel();
-      },
-
-      togglePreviewPin() {
-        if (this.previewMode !== 'block' || !this.previewHasContent) return;
-        this.previewPinned = !this.previewPinned;
-        if (!this.previewPinned && this._previewActiveTarget) {
-          this._onPreviewTarget(this._previewActiveTarget);
-        }
       },
 
       startPreviewResize(e) {
@@ -1416,7 +1344,7 @@
 
   window.__hyloHotkeys.register('preview-panel', 'p', function() {
     var pane = window.__hyloContentPane;
-    if (!pane || !pane.contentPaneOpen || pane.agentWriting) return;
+    if (!pane || !pane.contentPaneOpen || pane.activeTab < 0 || pane.agentWriting) return;
     pane.togglePreviewPanel();
   });
 

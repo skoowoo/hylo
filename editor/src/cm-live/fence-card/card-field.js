@@ -1,6 +1,5 @@
 // Block widgets for registered fence cards. A StateField because CM6 refuses block decorations
-// from a ViewPlugin (see live-preview.js). While a selection's head is inside, the source stays
-// plain and preview-source.js emits the active block to the host's docked preview panel.
+// from a ViewPlugin (see live-preview.js). While a selection's head is inside, the source stays plain.
 import { StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
@@ -8,8 +7,17 @@ import { headInBlock, revealToggled, selectionMatters } from '../selection.js';
 import { cardEntry, cardFence } from './registry.js';
 import { LEAF_BLOCKS } from '../tree-utils.js';
 import { mountCard, returnEditorFocus } from './host.js';
-import { cardPreviewSource, replaceFenceBody } from './preview-source.js';
 import { heldBlocks, blockHold, blockSpacer } from '../block-hold.js';
+
+export function replaceFenceBody(view, from, to, nextBody) {
+  const doc = view.state.doc;
+  const open = doc.lineAt(Math.min(from, doc.length));
+  const close = doc.lineAt(Math.min(to, doc.length));
+  if (close.number <= open.number) return;
+  const prefix = (/^[ \t>]*/.exec(open.text) || [''])[0];
+  const bodyLines = String(nextBody || '').split('\n').map((l) => (prefix ? prefix + l : l)).join('\n');
+  view.dispatch({ changes: { from: open.to, to: close.from, insert: '\n' + bodyLines + '\n' } });
+}
 
 // A card scrolled out of the viewport loses its widget; kept rendered here, it
 // comes back as it was instead of remounting blank and redrawing.
@@ -189,6 +197,6 @@ const heldCards = heldBlocks.of((state) => state.field(cardState).found.map((f) 
   estimate: cardEntry(f.info).minHeight + 20,
 })));
 
-export function fenceCardField(options = {}) {
-  return [cardState, heldCards, blockHold, cardPreviewSource(cardState, options.onPreviewTarget)];
+export function fenceCardField() {
+  return [cardState, heldCards, blockHold];
 }

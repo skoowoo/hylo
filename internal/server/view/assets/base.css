@@ -215,7 +215,7 @@
     .badge--ok     { color: var(--s-ok);   background: var(--s-ok-bg); }
     .badge--err    { color: var(--s-err);  background: var(--s-err-bg); }
     .badge--warn   { color: var(--s-warn); background: var(--s-warn-bg); }
-    .badge--accent { color: var(--accent-text); background: rgba(var(--accent-rgb), 0.12); }
+    .badge--accent { color: var(--bg); background: var(--fg); }
 
     /* ── Shared bordered card/row box — the box itself (border-strong +
        r-lg + bg + padding) is identical everywhere it appears (note

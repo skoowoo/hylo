@@ -406,7 +406,7 @@
     }
 
     .seg-trace.is-live .seg-trace-rail::before {
-      background: linear-gradient(to bottom, var(--line-hair) 60%, var(--accent-text));
+      background: linear-gradient(to bottom, var(--line-hair) 60%, var(--muted));
     }
 
     /* Each text the bot wrote is its own block, a paragraph apart. */
@@ -561,7 +561,7 @@
 
     .seg-tool.is-run .seg-tool-verb,
     .seg-thinking-toggle.is-streaming .seg-thinking-label {
-      background: linear-gradient(90deg, var(--muted) 30%, var(--accent-text) 50%, var(--muted) 70%) 0 0 / 250% 100%;
+      background: linear-gradient(90deg, var(--muted) 30%, var(--fg) 50%, var(--muted) 70%) 0 0 / 250% 100%;
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -613,8 +613,8 @@
     }
 
     .seg-note-chip.is-write {
-      color: var(--accent-text);
-      background: rgba(var(--accent-rgb), 0.12);
+      color: var(--fg);
+      background: var(--btn-bg-on);
     }
 
     .seg-note-chip.is-fresh {
@@ -711,21 +711,11 @@
       background: var(--btn-bg-hov);
     }
 
-    .seg-note-access-card.is-write {
-      background: rgba(var(--accent-rgb), 0.1);
-      color: var(--accent-text);
-    }
-
-    .seg-note-access-card.is-write:hover {
-      background: rgba(var(--accent-rgb), 0.16);
-    }
-
     .seg-note-access-icon {
       display: inline-flex;
       flex-shrink: 0;
       color: var(--muted);
     }
-    .seg-note-access-card.is-write .seg-note-access-icon { color: var(--accent-text); }
     .seg-note-access-icon svg { width: 12px; height: 12px; }
 
     .seg-note-access-title {
@@ -926,7 +916,7 @@
     }
 
     .msg-copy-btn.copied {
-      color: var(--accent-text);
+      color: var(--fg);
     }
 
     .msg-copy-btn svg {

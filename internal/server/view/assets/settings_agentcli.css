@@ -26,13 +26,13 @@
     }
     .agent-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .agent-row-text > .settings-desc { margin-top: 0; }
-    .agent-ver-update { color: var(--accent-text); background: var(--accent-soft); }
+    .agent-ver-update { color: var(--fg); background: var(--btn-bg-on); }
     .settings-desc.agent-meta {
       display: flex; gap: var(--space-sm); min-width: 0;
       font-family: var(--font-mono); font-size: var(--text-2xs); white-space: nowrap;
     }
     .agent-meta-path { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .agent-hint { color: var(--accent-text); }
+    .agent-hint { color: var(--fg-2); }
     .agent-ctrl-group { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
     /* Inline install/update progress & log panel */

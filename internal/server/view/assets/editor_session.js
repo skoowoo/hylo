@@ -444,7 +444,6 @@
         // Mutating the set alone doesn't repaint; that function also dispatches
         // wikiLinksRevalidated.
         isWikiLinkBroken: function(target) { return s.brokenWikiLinkNames.has(__hyloWikiLinkTargetName(target)); },
-        onPreviewTarget: function(target) { if (window.__hyloPreview) window.__hyloPreview.onTarget(target); },
       };
       s.decoCompartment = new cm.Compartment();
       s.readCompartment = new cm.Compartment();

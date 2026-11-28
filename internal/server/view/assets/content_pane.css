@@ -94,10 +94,10 @@
       0%, 100% { opacity: 0.35; transform: scale(0.85); }
       50%       { opacity: 1;    transform: scale(1); }
     }
-    .ssi-saved { color: var(--accent-text); }
+    .ssi-saved { color: var(--muted); }
     .ssi-saved > * { animation: ssi-fadein 0.25s ease; }
     @keyframes ssi-fadein { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
-    .content-pane-reading-btn.active { color: var(--accent-text); background: var(--tint-md); }
+    .content-pane-reading-btn.active { color: var(--fg); background: var(--btn-bg-on); }
 
     /* ── More menu ──────────────────────────────────────────────── */
     .content-pane-more-wrap { position: relative; flex-shrink: 0; }
@@ -115,6 +115,7 @@
     .content-pane-more-enter-start { opacity: 0; transform: translateY(-8px) scale(0.97); }
     .content-pane-more-leave-end { opacity: 0; transform: translateY(-4px) scale(0.98); }
     .content-pane-more-enter-end, .content-pane-more-leave-start { opacity: 1; transform: none; }
+    .content-pane-more-list { display: flex; flex-direction: column; gap: 2px; }
     .content-pane-more-item {
       display: flex; align-items: center; gap: 0.45rem;
       width: 100%; padding: 0.4rem 0.55rem;
@@ -155,37 +156,18 @@
        with the actions above it for attention. */
     .content-pane-more-item-close,
     .content-pane-more-item-close:hover { color: var(--muted-soft); }
-    /* Pin/compile live in the more menu as regular .content-pane-more-item rows —
-       active/is-compiling/success below are their only bespoke states, all
-       using the brand accent since they read as "engaged" toggles, not
-       app-wide row selection (base.css's shared .icon-btn.active/.seg-btn
-       .active default to a neutral surface-2 fill instead). */
     .content-pane-more-item.frag-pin-btn.active,
-    .content-pane-more-item.frag-pin-btn.active:hover { color: var(--accent-text); background: var(--tint-soft); }
+    .content-pane-source-toggle-btn.active,
+    .content-pane-share-preview-btn.active { color: var(--fg); }
     .frag-pin-btn.active svg { fill: currentColor; }
-    /* Source/preview toggle folded into the more menu as a single row (was
-       a two-button .seg in the toolbar) — icon+label swap to describe the
-       action the click will take, "engaged" accent treatment matches
-       pin/compile above rather than the toolbar seg's neutral row-selection
-       styling, since there's only one row here, not two to pick between. */
     .content-pane-source-toggle-btn .dstb-goto-wysiwyg { display: none; }
     .content-pane-source-toggle-btn.active .dstb-goto-source { display: none; }
     .content-pane-source-toggle-btn.active .dstb-goto-wysiwyg { display: inline; }
-    .content-pane-source-toggle-btn.active,
-    .content-pane-source-toggle-btn.active:hover,
-    .content-pane-preview-toggle-btn.active,
-    .content-pane-preview-toggle-btn.active:hover,
-    .content-pane-share-preview-btn.active,
-    .content-pane-share-preview-btn.active:hover { color: var(--accent-text); background: var(--tint-soft); }
     .content-pane-compile-btn:disabled { cursor: progress; }
     .content-pane-compile-btn.success { color: var(--s-ok); background: var(--s-ok-bg); }
     @keyframes content-pane-compile-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-    .content-pane-compile-btn.is-compiling { color: var(--accent-text); animation: content-pane-compile-pulse 1.2s ease-in-out infinite; }
-    /* .content-pane-more-btn uses the shared .icon-btn-ghost component (base.css,
-       borderless) for its base shape, hover, and press states — active
-       (menu open) is overridden here with the same brand-accent treatment
-       as above. */
-    .content-pane-more-btn.active { color: var(--accent-text); background: var(--tint-md); }
+    .content-pane-compile-btn.is-compiling { color: var(--fg); animation: content-pane-compile-pulse 1.2s ease-in-out infinite; }
+    .content-pane-more-btn.active { color: var(--fg); background: var(--icon-hov); }
 
     /* Info view swaps in for the menu rows inside the same panel (no second
        popover), so its width only applies while it's the visible child. */
@@ -207,6 +189,12 @@
     .content-pane-info-more { padding: 0.3rem 0.55rem; font-size: var(--text-xs); color: var(--muted-soft); }
 
     /* ── Workspace (Editor + Dockable Preview) ───────────────────── */
+    .content-pane-empty-kbd {
+      margin-left: 2px;
+      font-size: var(--text-xs); font-weight: var(--fw-regular);
+      color: color-mix(in srgb, currentColor 72%, transparent);
+    }
+
     .content-pane-workspace {
       flex: 1; min-height: 0; min-width: 0;
       display: flex; flex-direction: column;
@@ -285,31 +273,9 @@
     .content-pane-preview-meta {
       min-width: 0; display: flex; align-items: center; gap: var(--space-xs);
     }
-    .content-pane-preview-modes {
-      display: inline-flex; align-items: center; gap: 2px;
-    }
-    .content-pane-preview-mode-btn {
-      border: none; background: transparent; cursor: pointer;
-      height: 24px; padding: 0 8px;
-      border-radius: var(--r-sm);
-      font-size: var(--text-xs); font-weight: var(--fw-medium);
-      color: var(--muted-soft);
-      transition: background-color var(--motion-fast), color var(--motion-fast);
-    }
-    .content-pane-preview-mode-btn:hover { color: var(--fg); background: var(--btn-bg); }
-    .content-pane-preview-mode-btn.active {
-      color: var(--fg);
-      background: var(--btn-bg);
-    }
     .content-pane-preview-title {
       font-size: var(--text-xs); font-weight: var(--fw-medium);
-      color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .content-pane-preview-pin-tag {
-      font-size: var(--text-3xs); font-weight: var(--fw-medium);
-      color: var(--accent-text); background: var(--tint-soft);
-      padding: 1px 6px; border-radius: var(--r-xs);
-      white-space: nowrap;
+      color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .content-pane-preview-actions {
       flex-shrink: 0; display: flex; align-items: center; gap: 2px;
@@ -326,8 +292,6 @@
       width: 24px; height: 24px;
     }
     .content-pane-preview-ctrl svg { width: 13px; height: 13px; }
-    .content-pane-preview-ctrl.active { color: var(--accent-text); background: var(--tint-md); }
-    .content-pane-preview-ctrl:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 
     .content-pane-preview-body {
       flex: 1; min-height: 0; min-width: 0;
@@ -337,19 +301,6 @@
     .content-pane-preview-stage {
       flex: 1; min-height: 0; min-width: 0;
       position: relative; overflow: hidden;
-    }
-    .content-pane-preview-stage .hy-card-slot { height: 100%; min-height: 0 !important; }
-    .content-pane-preview-stage .hy-card {
-      height: 100%; margin: 0;
-      border-radius: 0;
-      background: transparent;
-    }
-    .content-pane-preview-stage .hy-card-body { height: 100% !important; }
-    .content-pane-preview-empty {
-      flex: 1; display: flex; align-items: center; justify-content: center;
-      padding: var(--space-md); text-align: center;
-      font-size: var(--text-xs); color: var(--muted-soft);
-      user-select: none;
     }
     /* The tool bar has no divider, so text scrolled under it fades out. A
        mask, not a --bg veil: cards, code and selection fade like the text

@@ -336,7 +336,7 @@ fn install_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
             &item("toggle-editor", "Toggle Editor", None)?,
             &item("expand-editor", "Expand Editor", None)?,
             &item("reading-mode", "Reading Mode", None)?,
-            &item("preview-panel", "Preview Panel", None)?,
+            &item("preview-panel", "Preview & Share", None)?,
             &sep()?,
             &item("refresh", "Refresh", Some("Cmd+R"))?,
         ],

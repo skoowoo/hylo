@@ -13,7 +13,7 @@
       transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
     }
     .bot-setup-agent:hover:not(.is-selected):not(:disabled) { background: var(--btn-bg-hov); }
-    .bot-setup-agent.is-selected { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--tint-soft); }
+    .bot-setup-agent.is-selected { box-shadow: inset 0 0 0 1.5px var(--fg); background: var(--btn-bg-on); }
     .bot-setup-agent:disabled { cursor: default; }
     .bot-setup-agent-name { font-size: var(--text-2xs); color: var(--muted); white-space: nowrap; }
     .bot-setup-agent.is-selected .bot-setup-agent-name { color: var(--fg); }
@@ -84,10 +84,8 @@
     /* Box/font come from the shared .field-input (base.css). Always as
        tall as its text (agentBotAutoGrow), so there's nothing to drag. */
     textarea.agent-bot-form-textarea { overflow: hidden; resize: none; line-height: 1.55; }
-    /* A chosen option reads by its accent ring, not a fill that barely
-       differs from the track. */
     .agent-bot-form .btn-outline.active:not(:disabled) {
-      box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--tint-soft); color: var(--fg);
+      box-shadow: inset 0 0 0 1.5px var(--fg); background: var(--btn-bg-on); color: var(--fg);
     }
     .agent-bot-time { width: 8.5rem; }
     .agent-bot-schedule-at { display: flex; align-items: center; gap: 0.6rem; font-size: var(--text-sm); color: var(--muted); }

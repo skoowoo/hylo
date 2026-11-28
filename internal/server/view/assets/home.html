@@ -5,13 +5,14 @@
        :style="'--split-ratio:' + layoutRatio + ';--split-ratio-inv:' + (1 - layoutRatio)">
     <aside class="home-side" id="home-side">
       <div class="home-side-top">
-        <button type="button" class="icon-btn-ghost" title="New note (Ctrl+N)"
-                onclick="window.__hyloContentPane && void window.__hyloContentPane.openNewInContentPane()">
+        <button type="button" class="icon-btn-ghost"
+                :title="'New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')'"
+                @click="openNewInContentPane(); $el.blur()">
           {{icon "new-note"}}
         </button>
         <button type="button" class="icon-btn-ghost"
-                :title="/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Search (⌘K)' : 'Search (Ctrl+K)'"
-                @click="window.dispatchEvent(new CustomEvent('open-search'))">
+                :title="'Search (' + (isMac ? '⌘K' : 'Ctrl+K') + ')'"
+                @click="window.dispatchEvent(new CustomEvent('open-search')); $el.blur()">
           {{icon "search"}}
         </button>
       </div>
@@ -227,10 +228,12 @@
         <main class="home-list-slot" id="home-list-pane" hx-sync="this:replace">
           {{.SectionHTML}}
         </main>
-        <button type="button" class="icon-btn-ghost home-pane-toggle" :class="{'is-active': contentPaneOpen}"
-                :title="/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? 'Reading pane (⌘O)' : 'Reading pane (Ctrl+O)'"
-                @click="contentPaneOpen ? closeContentPane() : showContentPane()">
-          {{icon "reading-pane"}}
+        <button type="button" class="icon-btn-ghost home-pane-toggle"
+                :title="(contentPaneOpen ? 'Close editor' : 'Open editor') + ' (' + (isMac ? '⌘O' : 'Ctrl+O') + ')'"
+                :aria-label="contentPaneOpen ? 'Close editor' : 'Open editor'"
+                @click="contentPaneOpen ? closeContentPane() : showContentPane(); $el.blur()">
+          {{icon "reading-pane" `x-show="!contentPaneOpen"`}}
+          {{icon "reading-pane-close" `x-show="contentPaneOpen" x-cloak`}}
         </button>
       </div>
 

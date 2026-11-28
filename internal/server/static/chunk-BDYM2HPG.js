@@ -1,4 +1,4 @@
-import{d as _,g as T}from"./chunk-62T4I72J.js";var D=`
+import{d as _,g as T}from"./chunk-RMVN45XM.js";var D=`
 .hy-embed{display:block;box-sizing:border-box;margin:0;border-radius:var(--r-lg,12px);background:var(--surface-soft,#f2f2f4);color:var(--fg,#17181b);font:var(--text-sm,.8125rem)/1.4 var(--font-ui,system-ui,sans-serif);overflow:hidden;text-decoration:none}
 .hy-card-embed{container-type:inline-size}
 .hy-embed-row{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-xs,8px);width:100%;min-width:0}

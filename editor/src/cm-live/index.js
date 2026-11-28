@@ -10,8 +10,7 @@ import { frontmatterSyntax } from './frontmatter-syntax.js';
 import { highlightSyntax } from './highlight-syntax.js';
 import { livePreviewPlugin, skipHairlines } from './live-preview.js';
 import { tableCaret } from './table-caret.js';
-import { fenceCardField, cardState } from './fence-card/card-field.js';
-import { mountPreviewTarget as mountFencePreview } from './fence-card/preview-source.js';
+import { fenceCardField } from './fence-card/card-field.js';
 import { mountDocPreview } from './doc-preview/registry.js';
 import { frontmatterCardField } from './frontmatter-card.js';
 import { livePreviewTheme, codeHighlightStyle } from './theme.js';
@@ -40,10 +39,10 @@ export { preloadCodeLanguages } from './code-languages.js';
 export { stableTextMetrics } from './text-metrics.js';
 export { syncDoc, docSynced } from './doc-sync.js';
 export { agentWritingExtension, planAgentInsert, planAgentRewrite, readAgentDoc, agentType } from './agent-typing.js';
-export { replaceFenceBody } from './fence-card/preview-source.js';
+export { replaceFenceBody } from './fence-card/card-field.js';
 export function mountPreviewTarget(container, target, opts = {}) {
   if (target && target.kind === 'document') return mountDocPreview(container, target, opts);
-  return mountFencePreview(container, target, { ...opts, cardState });
+  return null;
 }
 
 // Shared by live-preview mode and (Phase 4) plain source mode, so toggling
@@ -86,7 +85,7 @@ export function liveDecorations(options) {
     skipHairlines,
     widgetReveal,
     verticalMotion,
-    fenceCardField(options),
+    fenceCardField(),
     frontmatterCardField(options),
     imageField(options),
     livePreviewTheme,

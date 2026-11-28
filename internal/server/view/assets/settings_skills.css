@@ -6,7 +6,7 @@
       border-radius: var(--r-md); background: var(--btn-bg); color: var(--muted);
     }
     .skill-icon svg { width: 13px; height: 13px; }
-    .skill-row.is-added .skill-icon { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-text); }
+    .skill-row.is-added .skill-icon { background: var(--surface-2); color: var(--fg); }
     .skill-row:not(.is-added) .settings-label { color: var(--muted); }
     .skill-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .skill-desc.is-empty { opacity: 0.6; font-style: italic; }
@@ -21,4 +21,4 @@
       text-decoration: none; color: var(--muted-soft);
       transition: color var(--motion-fast);
     }
-    a.skill-source:hover { color: var(--accent-text); }
+    a.skill-source:hover { color: var(--fg); }

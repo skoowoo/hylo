@@ -1,4 +1,4 @@
-import{d as l,e as s,g as u,h as d}from"./chunk-62T4I72J.js";import"./chunk-FSRPMVAS.js";var y=`
+import{d as l,e as s,g as u,h as d}from"./chunk-RMVN45XM.js";import"./chunk-FSRPMVAS.js";var y=`
 .hy-receipt{display:grid;grid-template-columns:auto 1fr auto;column-gap:var(--space-xs,8px);align-items:start;padding:10px 14px;border-radius:var(--r-lg,12px);background:var(--surface-soft,#f2f2f4);font:var(--text-sm,.8125rem)/1.5 var(--font-ui,system-ui,sans-serif);color:var(--fg,#17181b);transition:opacity var(--motion-fast,100ms)}
 .hy-receipt-icon{display:flex;height:1.5em;align-items:center;color:var(--s-ok,#16a34a)}
 .hy-receipt-icon .line-icon{width:14px;height:14px}

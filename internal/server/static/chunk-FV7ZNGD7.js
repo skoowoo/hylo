@@ -1,4 +1,4 @@
-import{d as y,g as w}from"./chunk-62T4I72J.js";var C="hy-choices-style",E=`
+import{d as y,g as w}from"./chunk-RMVN45XM.js";var C="hy-choices-style",E=`
 .hy-choices{display:flex;gap:var(--space-xs,8px);padding:2px 0}
 .hy-choices-row{align-items:center}
 .hy-choices.hy-choices-row>*{flex:none;white-space:nowrap}
