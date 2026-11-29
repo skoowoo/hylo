@@ -264,9 +264,14 @@ test('preprocessWechatMarkdown strips frontmatter, resolves images/wikilinks, ke
   assert.ok(out.includes('```js\nconst x = "[[keep]]";\n```'));
 });
 
-test('buildWechatThemeCss injects dynamic accent hex for links and footnotes', () => {
+test('buildWechatThemeCss injects dynamic accent hex and uses 17px body with headings capped at 20px', () => {
   const css = buildWechatThemeCss('#e05a2b');
   assert.ok(css.includes('color: #e05a2b;'));
   assert.ok(!css.includes('var(--'));
   assert.ok(!css.includes('oklch('));
+  assert.match(css, /#wenyan p \{[^}]*font-size: 17px;/);
+  assert.match(css, /#wenyan li \{[^}]*font-size: 17px;/);
+  assert.match(css, /#wenyan h1 \{[^}]*font-size: 20px;/);
+  assert.match(css, /#wenyan h2 \{[^}]*font-size: 19px;/);
+  assert.match(css, /#wenyan h3 \{[^}]*font-size: 18px;/);
 });

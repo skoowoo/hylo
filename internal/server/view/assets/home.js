@@ -133,7 +133,7 @@ document.addEventListener('pointerover', function(e) {
 // drilldown shares the single 'tags' bucket — rather than one per selection).
 // Knowledge's value can also be 'graph' — see setListView()/listViewKey().
 function loadListViewModes() {
-  var defaults = { knowledge: 'list', memory: 'list', pinned: 'list', activity: 'list', folder: 'list', tags: 'list', shorts: 'list' };
+  var defaults = { overview: 'list', knowledge: 'list', memory: 'list', pinned: 'list', activity: 'list', folder: 'list', tags: 'list', shorts: 'list' };
   try {
     return Object.assign(defaults, JSON.parse(localStorage.getItem('hylo-list-view') || '{}'));
   } catch (_) {

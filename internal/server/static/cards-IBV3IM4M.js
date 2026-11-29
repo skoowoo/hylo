@@ -141,7 +141,6 @@ import{a as ye,b as xe}from"./chunk-E4VVEV3T.js";import{a as Pe}from"./chunk-7U5
   flex:1;min-height:0;
   display:flex;flex-direction:column;
   box-sizing:border-box;
-  padding:var(--share-pad) var(--share-pad) 14px;
   background:var(--share-bg);
   border-radius:var(--share-radius);
   box-shadow:var(--share-shadow);
@@ -149,6 +148,8 @@ import{a as ye,b as xe}from"./chunk-E4VVEV3T.js";import{a as Pe}from"./chunk-7U5
 }
 .hy-share-body{
   flex:1;min-height:0;
+  box-sizing:border-box;
+  padding:var(--share-pad) var(--share-pad) 0;
   display:flex;flex-direction:column;
   gap:10px;
   color:var(--share-body);
@@ -188,7 +189,7 @@ import{a as ye,b as xe}from"./chunk-E4VVEV3T.js";import{a as Pe}from"./chunk-7U5
 .hy-share-foot{
   flex:none;
   margin-top:auto;
-  padding-top:8px;
+  padding:8px var(--share-pad) 14px;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -287,7 +288,7 @@ import{a as ye,b as xe}from"./chunk-E4VVEV3T.js";import{a as Pe}from"./chunk-7U5
   display:block;width:100%;height:100%;
   object-fit:cover;
   background:var(--share-surface-soft);
-  border-radius:var(--r-md,8px);
+  border-radius:var(--r-xs,4px);
   border:var(--bd-w,1px) solid var(--share-line);
   box-sizing:border-box;
 }
@@ -310,9 +311,7 @@ import{a as ye,b as xe}from"./chunk-E4VVEV3T.js";import{a as Pe}from"./chunk-7U5
 .hy-share-media--hero .hy-share-caption{padding:0 var(--share-pad)}
 .hy-share-media--gallery{flex:1 1 auto;min-height:180px}
 .hy-share-media--gallery .hy-share-media-frame{flex:1;min-height:0;height:100%}
-.hy-share-media--gallery .hy-share-img{border-radius:var(--r-lg,10px)}
 .hy-share-media--inline .hy-share-media-frame{height:182px}
-.hy-share-media--inline .hy-share-img{border-radius:var(--r-lg,10px)}
 .hy-share-media--grid .hy-share-media-frame{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));

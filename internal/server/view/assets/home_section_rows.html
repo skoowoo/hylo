@@ -4,7 +4,7 @@
      data-note-path="{{.Path}}" data-note-title="{{label .}}"
      data-note-is-knowledge="{{.IsKnowledge}}" data-note-is-index="{{.IsIndex}}"
      data-note-is-short="{{.IsShort}}" data-note-is-memory="{{.IsMemory}}"
-     data-note-can-compile="{{.CanCompile}}" data-note-pinned="{{.Pinned}}">
+     data-note-can-compile="{{.CanCompile}}" data-note-pinned="{{.Pinned}}"{{with .Touch}} data-actors="{{.Actors}}"{{end}}>
   {{if .Cover}}<div class="note-card-cover" aria-hidden="true"><img src="{{coverURL .Cover}}" alt="" draggable="false" loading="lazy" decoding="async"></div>{{end}}
   <div class="note-card-head">
     <span class="note-card-title">{{label .}}</span>
@@ -29,10 +29,6 @@
 
 {{define "rows"}}{{range .Items}}{{template "note-card" .}}{{end}}{{if .NextURL}}
 <div class="home-load-sentinel" hx-get="{{.NextURL}}" hx-trigger="intersect once" hx-swap="outerHTML"></div>
-{{end}}{{end}}
-
-{{define "activity-groups"}}{{range .ActivityGroups}}
-<h3 class="act-day-head" data-day="{{.Date}}">{{.Label}}</h3>{{range .Items}}{{template "note-card" .}}{{end}}
 {{end}}{{end}}
 
 {{define "empty-state"}}<div class="empty-state empty-state--page">

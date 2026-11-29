@@ -22,22 +22,38 @@ var openTaskLine = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+\[ \]\s+(\S.*)$`)
 // within [from, to), the most recently changed notes first. Knowledge,
 // indexes and system folders are left out: they aren't the user's to-dos.
 func (g *Vault) OpenTasks(from, to time.Time) ([]Task, error) {
-	rows, err := g.db.Query(`SELECT dir, name, kind, updated_at FROM notes WHERE updated_at >= ? AND updated_at < ? ORDER BY updated_at DESC`,
+	tasks, _, err := g.OpenTasksLimit(from, to, 0)
+	return tasks, err
+}
+
+// OpenTasksLimit is like OpenTasks, stopping disk reads once limit tasks are
+// collected (limit <= 0 means no cap) while still returning the total open
+// task count across matching notes via the cached preview counts.
+func (g *Vault) OpenTasksLimit(from, to time.Time, limit int) ([]Task, int, error) {
+	rows, err := g.db.Query(`
+		SELECT dir, name, kind, updated_at,
+		       COALESCE(json_extract(preview, '$.todo_total'), 0) - COALESCE(json_extract(preview, '$.todo_done'), 0)
+		FROM notes
+		WHERE updated_at >= ? AND updated_at < ?
+		  AND (preview = '{}' OR COALESCE(json_extract(preview, '$.todo_total'), 0) > COALESCE(json_extract(preview, '$.todo_done'), 0))
+		ORDER BY updated_at DESC`,
 		from.UnixNano(), to.UnixNano())
 	if err != nil {
-		return nil, fmt.Errorf("storage: open tasks: %w", err)
+		return nil, 0, fmt.Errorf("storage: open tasks: %w", err)
 	}
 	type cand struct {
 		path    Path
 		updated time.Time
+		estOpen int
 	}
 	var cands []cand
 	for rows.Next() {
 		var dir, name, kind string
 		var ns int64
-		if err := rows.Scan(&dir, &name, &kind, &ns); err != nil {
+		var estOpen int
+		if err := rows.Scan(&dir, &name, &kind, &ns, &estOpen); err != nil {
 			rows.Close()
-			return nil, fmt.Errorf("storage: open tasks: %w", err)
+			return nil, 0, fmt.Errorf("storage: open tasks: %w", err)
 		}
 		switch Kind(kind) {
 		case KindKnowledge, KindIndex:
@@ -49,28 +65,40 @@ func (g *Vault) OpenTasks(from, to time.Time) ([]Task, error) {
 			}
 		}
 		if p, ok := ParsePath(JoinPath(dir, name)); ok {
-			cands = append(cands, cand{p, time.Unix(0, ns)})
+			cands = append(cands, cand{p, time.Unix(0, ns), estOpen})
 		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("storage: open tasks: %w", err)
+		return nil, 0, fmt.Errorf("storage: open tasks: %w", err)
 	}
 
 	var out []Task
+	total := 0
 	for _, c := range cands {
+		if limit > 0 && len(out) >= limit {
+			if c.estOpen > 0 {
+				total += c.estOpen
+			}
+			continue
+		}
 		g.mu.RLock()
 		raw, err := g.readNoteLocked(c.path)
 		g.mu.RUnlock()
 		if err != nil || !strings.Contains(string(raw), "[ ]") {
 			continue
 		}
-		for _, t := range openTasks(string(raw)) {
+		found := openTasks(string(raw))
+		total += len(found)
+		for _, t := range found {
+			if limit > 0 && len(out) >= limit {
+				break
+			}
 			t.Path, t.Updated = c.path.String(), c.updated
 			out = append(out, t)
 		}
 	}
-	return out, nil
+	return out, total, nil
 }
 
 func openTasks(md string) []Task {

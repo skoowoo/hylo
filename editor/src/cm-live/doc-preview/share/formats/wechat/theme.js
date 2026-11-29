@@ -32,7 +32,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
   return `
 #wenyan {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.75;
   letter-spacing: 0.02em;
   color: #3e3f46;
@@ -44,7 +44,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
   margin: 0 0 18px 0;
   line-height: 1.75;
   color: #3e3f46;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 #wenyan h1 {
@@ -57,7 +57,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 }
 
 #wenyan h2 {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.008em;
@@ -66,27 +66,27 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 }
 
 #wenyan h3 {
-  font-size: 15.5px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.45;
   color: #17181b;
-  margin: 20px 0 8px 0;
+  margin: 22px 0 10px 0;
 }
 
 #wenyan h4 {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #696b75;
+  margin: 18px 0 8px 0;
+}
+
+#wenyan h5, #wenyan h6 {
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
   color: #696b75;
   margin: 16px 0 6px 0;
-}
-
-#wenyan h5, #wenyan h6 {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: #696b75;
-  margin: 14px 0 6px 0;
 }
 
 #wenyan strong {
@@ -129,7 +129,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 #wenyan blockquote p {
   margin: 0 0 8px 0;
   color: #696b75;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -171,7 +171,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
   margin: 5px 0;
   line-height: 1.72;
   color: #3e3f46;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 #wenyan li p {
@@ -180,7 +180,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 
 #wenyan p code, #wenyan li code, #wenyan td code, #wenyan th code, #wenyan blockquote code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
+  font-size: 15px;
   color: #17181b;
   background-color: rgba(128, 128, 128, 0.10);
   padding: 2px 5px;
@@ -194,13 +194,13 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
   border: 1px solid rgba(128, 128, 128, 0.20);
   border-radius: 6px;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 #wenyan pre code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: #17181b;
   background-color: transparent;
@@ -211,7 +211,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
   border-collapse: collapse;
   width: 100%;
   margin: 18px 0;
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -247,7 +247,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 
 #wenyan figcaption {
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: #696b75;
   margin-top: -10px;
@@ -256,7 +256,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 
 #wenyan .footnote {
   color: ${accent};
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -268,7 +268,7 @@ export function buildWechatThemeCss(accentHex = DEFAULT_ACCENT_HEX) {
 
 #wenyan #footnotes p {
   margin: 4px 0;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: #696b75;
   word-break: break-all;

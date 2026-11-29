@@ -1,0 +1,300 @@
+<div class="sec ov-sec" data-actor="all" :data-actor="activityActor">
+<div class="home-list-head">
+  {{with .Filter}}
+  <span class="home-list-count" id="home-list-count">{{plural $.Count "note"}}</span>
+  <button type="button" class="badge badge--accent home-list-filter" title="Clear the day filter"
+          @click="go($el.dataset.url)" data-url="{{.ClearURL}}">{{.Label}}{{icon "close"}}</button>
+  {{end}}
+  <div class="home-list-head-spacer"></div>
+</div>
+
+<div class="sec-body overlay-scroll ov-body" id="home-list-body">
+
+  {{/* ── Hero Banner: Greeting + CTA on left, Main Bot & 24h Pulse on right ─ */}}
+  <header class="ov-hero">
+    <div class="ov-hero-left">
+      <h1 class="ov-date">{{.DateHeading}}</h1>
+      <p class="ov-sub">{{.Subtitle}}</p>
+      <div class="ov-hero-actions">
+        <button type="button" class="btn-solid ov-hero-cta" @click="openNewInContentPane()">
+          {{icon "plus"}}New note
+        </button>
+        {{with .MainBot}}
+        <button type="button" class="btn-outline ov-hero-secondary" data-bot-id="{{.ID}}"
+                @click="selectChatAgentBot($el.dataset.botId)">
+          Chat with {{.Name}}{{if gt .Unread 0}}<span class="ov-hero-unread">{{.Unread}}</span>{{end}}
+        </button>
+        {{end}}
+      </div>
+    </div>
+
+    {{with .MainBot}}
+    <div class="ov-hero-right" x-data="{readout: ''}">
+      <div class="ov-hero-pulse-top">
+        <button type="button" class="ov-hero-bot" data-avatar-hover
+                data-bot-id="{{.ID}}" data-bot-name="{{.Name}}"
+                title="Open {{.Name}} ({{.StatusText}})"
+                @click="selectChatAgentBot($el.dataset.botId)">
+          <span class="avatar ov-hero-avatar{{if .Running}} is-working{{end}}" data-blink
+                x-effect="paintAvatar($el, $el.closest('button').dataset.botName)"></span>
+        </button>
+        <div class="ov-hero-pulse-meta">
+          <span class="ov-hero-pulse-title">Pulse · 24h</span>
+          <span class="ov-hero-pulse-stat">{{.Name}} · {{$.PulseWave.SummaryText}}</span>
+        </div>
+      </div>
+
+      <div class="ov-ecg-stage" role="img" aria-label="24-hour pulse for {{.Name}}: {{$.PulseWave.SummaryText}}">
+        <svg class="ov-ecg-svg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+          <path class="ov-ecg-base" d="{{$.PulseWave.BasePath}}" vector-effect="non-scaling-stroke"/>
+          {{range $.PulseWave.SpokePaths}}<path class="ov-ecg-spoke" d="{{.}}" vector-effect="non-scaling-stroke"/>{{end}}
+        </svg>
+        <span class="ov-ecg-now" aria-hidden="true"></span>
+        {{range $.PulseWave.Points}}
+        <button type="button" class="ov-ecg-hit ov-ecg-hit--{{.Kind}}"
+                style="left:{{printf "%.2f" .XPct}}%;top:{{printf "%.2f" .YPct}}%"
+                title="{{.Label}}" data-bot-id="{{.BotID}}" data-label="{{.Label}}"
+                @mouseenter="readout = $el.dataset.label"
+                @focus="readout = $el.dataset.label"
+                @mouseleave="readout = ''"
+                @blur="readout = ''"
+                @click="selectChatAgentBot($el.dataset.botId)">
+          <span class="ov-ecg-dot"></span>
+        </button>
+        {{end}}
+      </div>
+
+      <div class="ov-ecg-ticks" aria-hidden="true">
+        {{range $.PulseWave.Ticks}}<span>{{.}}</span>{{end}}
+      </div>
+      {{if $.PulseWave.DefaultRead}}
+      <p class="ov-ecg-readout" data-default="{{$.PulseWave.DefaultRead}}" x-text="readout || $el.dataset.default">{{$.PulseWave.DefaultRead}}</p>
+      {{end}}
+    </div>
+    {{end}}
+  </header>
+
+  {{/* ── Airy Stat Rail: Vault counts + Bot avatar stack ────────────────── */}}
+  <section class="ov-stat-rail" aria-label="Vault overview">
+    <div class="ov-rail-metrics">
+      <button type="button" class="ov-rail-item" @click="go('/home/section?type=folder&path=%2F')">
+        <span class="ov-rail-label"><i class="ov-dot ov-dot--notes"></i>Notes</span>
+        <span class="ov-rail-val">{{.Vault.Notes}}</span>
+      </button>
+      <span class="ov-rail-sep" aria-hidden="true"></span>
+      <button type="button" class="ov-rail-item" @click="selectKnowledgeIndex('')">
+        <span class="ov-rail-label"><i class="ov-dot ov-dot--knowledge"></i>Knowledge</span>
+        <span class="ov-rail-val">{{.Vault.Knowledge}}</span>
+      </button>
+      <span class="ov-rail-sep" aria-hidden="true"></span>
+      <button type="button" class="ov-rail-item"
+              {{if .Vault.MemoryUpdated}}title="Memory · updated {{.Vault.MemoryUpdated}}"{{end}}
+              @click="go('/home/section?type=memory')">
+        <span class="ov-rail-label"><i class="ov-dot ov-dot--memory"></i>Memory</span>
+        <span class="ov-rail-val">{{.Vault.Memory}}</span>
+      </button>
+      <span class="ov-rail-sep" aria-hidden="true"></span>
+      <button type="button" class="ov-rail-item" @click="go('/home/section?type=shorts')">
+        <span class="ov-rail-label"><i class="ov-dot ov-dot--shorts"></i>Shorts</span>
+        <span class="ov-rail-val">{{.Vault.Shorts}}</span>
+      </button>
+    </div>
+
+    {{if .Bots}}
+    <div class="ov-rail-bots">
+      <div class="ov-avatar-stack">
+        {{range .Bots}}
+        <button type="button" class="ov-stack-btn" data-avatar-hover
+                data-bot-id="{{.ID}}" data-bot-name="{{.Name}}"
+                title="{{.Name}} · {{.StatusText}}"
+                @click="selectChatAgentBot($el.dataset.botId)">
+          <span class="avatar avatar--md ov-stack-avatar{{if .Running}} is-working{{end}}"
+                x-effect="paintAvatar($el, $el.closest('button').dataset.botName)"></span>
+        </button>
+        {{end}}
+      </div>
+      <span class="ov-rail-bots-label">{{plural (len .Bots) "bot"}}</span>
+    </div>
+    {{end}}
+  </section>
+
+  {{/* ── Asymmetric Split: Heatmap & Vault Echo (L) | Action Cards (R) ──── */}}
+  <section class="ov-split" aria-label="Workspace overview">
+
+    {{/* Left column: Activity heatmap + From your vault + Favorites */}}
+    {{if or .Activity .ShortsDeck .Pinned}}
+    <div class="ov-col-main">
+      {{with .Activity}}
+      <div class="ov-block ov-canvas-map" aria-label="Note activity">
+        <div class="act-map" data-actor="all" :data-actor="activityActor">
+          <div class="act-row ov-pulse-row">
+            <div class="act-body">
+              <div class="act-weeks">
+                {{range .Weeks}}<div class="act-week">
+                  {{if .Month}}<span class="act-month">{{.Month}}</span>{{end}}
+                  {{range .Days}}{{if .Future}}<span class="act-cell act-cell--future"></span>
+                  {{else if .Any}}<button type="button" class="act-cell{{if .Selected}} is-selected{{end}}" style="--l-all:{{.All}};--l-user:{{.User}};--l-bots:{{.Bots}}"
+                          title="{{.Title}}" aria-pressed="{{.Selected}}" data-url="{{.URL}}" @click="go($el.dataset.url)"></button>
+                  {{else}}<span class="act-cell" title="{{.Title}}"></span>{{end}}{{end}}
+                </div>{{end}}
+              </div>
+              <div class="act-foot">
+                <div class="seg" role="group" aria-label="Whose activity">
+                  <button type="button" class="seg-btn" :class="activityActor === 'all' ? 'active' : ''" @click="activityActor = 'all'">All</button>
+                  <button type="button" class="seg-btn" :class="activityActor === 'user' ? 'active' : ''" @click="activityActor = 'user'">You</button>
+                  <button type="button" class="seg-btn" :class="activityActor === 'bots' ? 'active' : ''" @click="activityActor = 'bots'">Bots</button>
+                </div>
+                <span class="act-legend" aria-hidden="true">Less
+                  <span class="act-cell" style="--l:0"></span><span class="act-cell" style="--l:1"></span><span class="act-cell" style="--l:2"></span><span class="act-cell" style="--l:3"></span><span class="act-cell" style="--l:4"></span>
+                More</span>
+              </div>
+            </div>
+
+            <div class="act-side ov-pulse-side">
+              <h3 class="act-side-head">Who<span>30 days</span></h3>
+              {{with .Share}}<ul class="act-share">
+                {{range .}}<li class="act-share-row" data-kind="{{.Kind}}"{{if eq .Kind "bot"}} data-name="{{.Name}}" :style="'--share-c:' + agentBotColor($el.dataset.name)"{{end}}>
+                  <span class="act-share-name">{{.Name}}</span>
+                  <span class="act-share-bar" style="--pct:{{.Pct}}%"></span>
+                  <span class="act-share-pct">{{.Pct}}%</span>
+                </li>{{end}}
+              </ul>{{else}}<p class="act-none">Nothing yet</p>{{end}}
+            </div>
+          </div>
+        </div>
+      </div>
+      {{end}}
+
+      {{template "shorts-deck" .ShortsDeck}}
+
+      {{if .Pinned}}
+      <div class="ov-block ov-pinned" aria-label="Favorites">
+        <div class="ov-sec-head">
+          <span class="ov-sec-title">{{icon "favorite"}}Favorites</span>
+          <button type="button" class="ov-sec-link" @click="go('/home/section?type=pinned')">View all</button>
+        </div>
+        <div class="ov-pinned-grid">
+          {{range .Pinned}}
+          <button type="button" class="ov-pin-card"
+                  data-note-path="{{.Path}}" data-note-title="{{label .}}"
+                  data-note-is-knowledge="{{.IsKnowledge}}" data-note-is-index="{{.IsIndex}}"
+                  data-note-is-short="{{.IsShort}}" data-note-is-memory="{{.IsMemory}}"
+                  data-note-can-compile="{{.CanCompile}}" data-note-pinned="true"
+                  @click="__hyloOpenNote($event.currentTarget)">
+            <span class="ov-pin-title">{{label .}}</span>
+            {{if and .Dir (ne .Dir "/")}}<span class="ov-pin-meta">{{folderLabel .Dir}}</span>{{end}}
+          </button>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+
+    {{/* Right column: Standalone light cards for Open Tasks & Bot Agenda */}}
+    <div class="ov-col-side">
+      <div class="ov-block ov-tasks" x-data="{expanded: false}">
+        <div class="ov-sec-head">
+          <span class="ov-sec-title">{{icon "task-list"}}Open tasks</span>
+          {{if .TaskTotal}}<span class="ov-sec-count">{{.TaskTotal}}</span>{{end}}
+        </div>
+        {{if .Tasks}}
+        <ul class="ov-task-list">
+          {{range $i, $t := .Tasks}}
+          <li class="ov-task-item"{{if ge $i $.TaskCollapsed}} x-show="expanded" x-cloak{{end}}>
+            <button type="button" class="ov-task-card"
+                    data-note-path="{{$t.Path}}" data-note-title="{{$t.Title}}"
+                    data-note-is-knowledge="false" data-note-is-index="false"
+                    data-note-is-short="{{$t.IsShort}}" data-note-is-memory="false"
+                    data-note-can-compile="{{$t.CanCompile}}" data-note-pinned="{{$t.Pinned}}"
+                    @click="__hyloOpenNote($event.currentTarget)">
+              <span class="ov-task-box" aria-hidden="true"></span>
+              <span class="ov-task-body">
+                <span class="ov-task-text">{{$t.Text}}</span>
+                <span class="ov-task-src" title="{{$t.Path}}">{{$t.Title}}</span>
+              </span>
+            </button>
+          </li>
+          {{end}}
+        </ul>
+        {{if gt (len .Tasks) .TaskCollapsed}}
+        <button type="button" class="ov-more-btn" @click="expanded = !expanded">
+          <span x-show="!expanded">Show all {{len .Tasks}}</span>
+          <span x-show="expanded" x-cloak>Show fewer</span>
+        </button>
+        {{end}}
+        {{else}}
+        <p class="ov-quiet-card">All caught up — no unchecked tasks</p>
+        {{end}}
+      </div>
+
+      {{if .Bots}}
+      <div class="ov-block ov-agendas">
+        <div class="ov-sec-head">
+          <span class="ov-sec-title">{{icon "calendar"}}Bot agenda</span>
+          {{if .Agendas}}<span class="ov-sec-count">{{len .Agendas}}</span>{{end}}
+        </div>
+        {{if .Agendas}}
+        <ul class="ov-agenda-list">
+          {{range .Agendas}}
+          <li>
+            <button type="button" class="ov-agenda-card" data-avatar-hover
+                    data-bot-id="{{.BotID}}" data-bot-name="{{.BotName}}"
+                    @click="selectChatAgentBot($el.dataset.botId)">
+              <span class="ov-agenda-text">{{.Text}}</span>
+              <span class="ov-agenda-foot">
+                <span class="avatar avatar--xs" x-effect="paintAvatar($el, $el.closest('button').dataset.botName)"></span>
+                <span class="ov-agenda-bot">{{.BotName}}</span>
+                {{if .DueLabel}}<span class="ov-agenda-due{{if .Overdue}} is-overdue{{end}}">{{.DueLabel}}</span>{{end}}
+              </span>
+            </button>
+          </li>
+          {{end}}
+        </ul>
+        {{else}}
+        <p class="ov-quiet-card">No upcoming follow-ups — bots queue reminders and check-ins here</p>
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+
+  </section>
+
+  {{/* ── Activity Stream (write-only) ───────────────────────────────────── */}}
+  <section class="ov-stream-sec">
+    <div class="ov-stream-head">
+      <h2 class="ov-stream-title">{{icon "recent"}}{{.StreamHeading}}{{if .StreamMeta}}<span class="ov-stream-count">{{.StreamMeta}}</span>{{end}}</h2>
+      {{if or .ActivityGroups .Items}}
+      <div class="seg" role="group" aria-label="View mode">
+        <button type="button" class="seg-btn" :class="currentListView() === 'list' ? 'active' : ''"
+                @click="setListView('list')" title="List view">
+          {{icon "list"}}
+        </button>
+        <button type="button" class="seg-btn" :class="currentListView() === 'grid' ? 'active' : ''"
+                @click="setListView('grid')" title="Grid view">
+          {{icon "grid"}}
+        </button>
+      </div>
+      {{end}}
+    </div>
+
+    <div class="ov-stream home-list-body" :class="{'is-grid': currentListView() === 'grid'}">
+      {{if .ActivityGroups}}
+        {{range .ActivityGroups}}
+        <div class="ov-day-group" data-day="{{.Date}}">
+          <h3 class="act-day-head" data-day="{{.Date}}">{{.Label}}</h3>
+          {{range .Items}}{{template "note-card" .}}{{end}}
+        </div>
+        {{end}}
+        <p class="ov-quiet-card ov-stream-filter-empty">No matching activity</p>
+      {{else if .Items}}
+        {{range .Items}}{{template "note-card" .}}{{end}}
+        <p class="ov-quiet-card ov-stream-filter-empty">No matching activity</p>
+      {{else if .Empty.Title}}
+        <p class="ov-quiet-card ov-stream-empty">{{.Empty.Title}}{{if .Empty.Desc}} — {{.Empty.Desc}}{{end}}</p>
+      {{end}}
+    </div>
+  </section>
+
+</div>
+</div>

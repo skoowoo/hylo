@@ -1,0 +1,924 @@
+/* ── Overview dashboard ─────────────────────────────────────────────────────── */
+/* Hero banner (soft accent wash + large main bot + 24h pulse ECG) →
+   airy stat rail → asymmetric split (heatmap & vault echo | standalone action
+   cards) → open write-only activity stream. Zero borders, zero drop shadows. */
+
+.ov-body {
+  container-type: inline-size;
+  container-name: ov;
+  padding: 0 var(--space-lg) var(--space-xxl);
+  gap: 28px;
+}
+
+/* .sec-body is a vertical flex scroller; keep every section at natural height. */
+.ov-body > * {
+  flex-shrink: 0;
+}
+
+/* ── Hero Banner ────────────────────────────────────────────────────────────── */
+.ov-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xl);
+  padding: 24px 28px;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.ov-hero:not(:has(.ov-hero-right)) {
+  grid-template-columns: 1fr;
+}
+
+/* Subtle accent-tinted dot matrix inset evenly inside the hero surface. */
+.ov-hero::before {
+  content: "";
+  position: absolute;
+  inset: 10px 12px;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 28%, oklch(var(--ink) / 0.12)) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+  background-repeat: space;
+  -webkit-mask-image: radial-gradient(ellipse 76% 86% at 78% 50%, #000 20%, transparent 84%);
+  mask-image: radial-gradient(ellipse 76% 86% at 78% 50%, #000 20%, transparent 84%);
+}
+
+.ov-hero-left,
+.ov-hero-right {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.ov-date {
+  margin: 0;
+  font-size: var(--text-title-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+
+.ov-sub {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ov-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+.ov-hero-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 2px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--text-3xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero Right: Large Main Bot Avatar + 24h Pulse ECG */
+.ov-hero-right {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ov-hero-pulse-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.ov-hero-pulse-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ov-hero-pulse-title {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.ov-hero-pulse-stat {
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-hero-bot {
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  flex-shrink: 0;
+}
+
+.ov-hero-avatar {
+  width: 38px;
+  height: 38px;
+}
+
+/* 24h Pulse ECG Waveform */
+.ov-ecg-stage {
+  position: relative;
+  height: 56px;
+  border-radius: var(--r-md);
+  background: oklch(var(--ink) / 0.025);
+}
+
+.ov-ecg-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ov-ecg-base {
+  fill: none;
+  stroke: oklch(var(--ink) / 0.24);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ov-ecg-spoke {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Live anchor dot at the right end of the baseline (y = 38 / 56 = 67.86%) */
+.ov-ecg-now {
+  position: absolute;
+  right: 0;
+  top: 67.86%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  margin-right: -2.5px;
+  border-radius: var(--r-full);
+  background: oklch(var(--ink) / 0.36);
+  pointer-events: none;
+}
+
+.ov-ecg-hit {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ov-ecg-dot {
+  display: block;
+  border-radius: var(--r-full);
+  transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.ov-ecg-hit--spoke .ov-ecg-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface-soft);
+}
+
+.ov-ecg-hit--silent .ov-ecg-dot {
+  width: 4px;
+  height: 4px;
+  background: oklch(var(--ink) / 0.38);
+}
+
+.ov-ecg-hit--failed .ov-ecg-dot {
+  width: 4.5px;
+  height: 4.5px;
+  background: var(--s-err);
+}
+
+.ov-ecg-hit:hover .ov-ecg-dot,
+.ov-ecg-hit:focus-visible .ov-ecg-dot {
+  box-shadow: 0 0 0 3px oklch(var(--ink) / 0.14);
+}
+
+.ov-ecg-hit--spoke:hover .ov-ecg-dot,
+.ov-ecg-hit--spoke:focus-visible .ov-ecg-dot {
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28);
+}
+
+.ov-ecg-hit--silent:hover .ov-ecg-dot {
+  background: var(--fg);
+}
+
+.ov-ecg-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-3xs);
+  line-height: 1;
+  color: var(--muted-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-ecg-readout {
+  margin: 2px 0 0;
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Airy Stat Rail ─────────────────────────────────────────────────────────── */
+.ov-stat-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: 2px 4px;
+}
+
+.ov-rail-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ov-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 16px;
+  margin: -6px 0;
+  border: none;
+  border-radius: var(--r-md);
+  background: transparent;
+  text-align: left;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-rail-item:first-child {
+  padding-left: 8px;
+  margin-left: -8px;
+}
+
+.ov-rail-item:hover {
+  background: var(--card-hov);
+}
+
+.ov-rail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ov-rail-val {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-rail-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--line-edge);
+  flex-shrink: 0;
+}
+
+.ov-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-full);
+  flex-shrink: 0;
+}
+
+.ov-dot--notes { background: var(--accent); }
+.ov-dot--knowledge { background: var(--bot7); }
+.ov-dot--memory { background: var(--bot2); }
+.ov-dot--shorts { background: var(--bot3); }
+
+/* Overlapping Bot Avatar Stack (left overlaps right, with crisp --bg ring) */
+.ov-rail-bots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ov-avatar-stack {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+}
+
+.ov-stack-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-left: -11px;
+  border: none;
+  border-radius: var(--r-full);
+  background: transparent;
+}
+
+.ov-stack-btn:first-child {
+  margin-left: 0;
+}
+
+.ov-stack-btn:nth-child(1) { z-index: 8; }
+.ov-stack-btn:nth-child(2) { z-index: 7; }
+.ov-stack-btn:nth-child(3) { z-index: 6; }
+.ov-stack-btn:nth-child(4) { z-index: 5; }
+.ov-stack-btn:nth-child(5) { z-index: 4; }
+.ov-stack-btn:nth-child(6) { z-index: 3; }
+.ov-stack-btn:nth-child(7) { z-index: 2; }
+.ov-stack-btn:nth-child(8) { z-index: 1; }
+
+.ov-stack-avatar {
+  box-sizing: content-box;
+  border-radius: var(--r-full);
+  border: 2px solid var(--bg);
+  background: var(--bg);
+  overflow: hidden;
+  transition: box-shadow var(--motion-fast);
+}
+
+.ov-stack-btn:hover,
+.ov-stack-btn:focus-visible {
+  z-index: 20;
+}
+
+.ov-stack-btn:hover .ov-stack-avatar {
+  box-shadow: 0 0 0 1.5px var(--line-edge);
+}
+
+.ov-rail-bots-label {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Asymmetric Split (Heatmap & Echo | Standalone Action Cards) ────────────── */
+.ov-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.ov-split:not(:has(> .ov-col-main)) {
+  grid-template-columns: 1fr;
+}
+
+.ov-col-main {
+  container-type: inline-size;
+  container-name: ov-main;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.ov-col-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.ov-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.ov-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: 2px;
+}
+
+.ov-sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ov-sec-title svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ov-sec-count {
+  font-size: var(--text-xs);
+  color: var(--muted-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-sec-link {
+  padding: 2px 6px;
+  margin-right: -6px;
+  border: none;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.ov-sec-link:hover {
+  color: var(--fg);
+  background: var(--card-hov);
+}
+
+/* Unboxed Canvas Heatmap inside Left Column */
+.ov-canvas-map .act-map {
+  --act-side: 190px;
+  --act-empty: oklch(var(--ink) / 0.048);
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ov-canvas-map .act-body {
+  max-width: 100%;
+}
+
+.ov-canvas-map .act-foot {
+  justify-content: space-between;
+}
+
+.ov-canvas-map .act-cell {
+  border-radius: 3px;
+  transition: background-color 150ms var(--ease-out);
+}
+
+.ov-pulse-row {
+  gap: var(--space-lg);
+}
+
+@container ov-main (max-width: 680px) {
+  .ov-canvas-map .act-map {
+    --act-cell: clamp(10px, round(down, (100cqw - 52 * var(--act-gap)) / 53, 1px), 14px);
+  }
+
+  .ov-canvas-map .act-body {
+    width: 100%;
+  }
+
+  .ov-pulse-row {
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+
+  .ov-pulse-side {
+    flex: 0 0 auto;
+  }
+}
+
+/* ── Historical Shorts Quote Pager (home_shorts_deck.html) ──────────────────── */
+.ov-deck-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ov-deck-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ov-deck-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ov-deck-pager {
+  min-width: 34px;
+  text-align: center;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-quote-card {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  border: none;
+  border-radius: var(--r-lg);
+  background: var(--card-rest);
+  text-align: left;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-quote-card:hover {
+  background: var(--card-hov);
+}
+
+.ov-quote-mark {
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--muted-soft);
+  flex-shrink: 0;
+  margin-top: -1px;
+  user-select: none;
+}
+
+.ov-quote-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ov-quote-text {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ov-quote-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-quote-meta > span + span::before {
+  content: "· ";
+  color: var(--muted-soft);
+}
+
+.ov-quote-tag {
+  color: var(--fg-2);
+}
+
+/* Favorites 2-column light cards */
+.ov-pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ov-pin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 13px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--card-rest);
+  text-align: left;
+  min-width: 0;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-pin-card:hover {
+  background: var(--card-hov);
+}
+
+.ov-pin-title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-pin-meta {
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Standalone Action Cards (Right Column: Open Tasks + Bot Agenda) */
+.ov-task-list,
+.ov-agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ov-task-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 13px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--card-rest);
+  text-align: left;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-task-card:hover {
+  background: var(--card-hov);
+}
+
+.ov-task-box {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1.5px solid oklch(var(--ink) / 0.22);
+  transition: border-color var(--motion-fast);
+}
+
+.ov-task-card:hover .ov-task-box {
+  border-color: var(--accent);
+}
+
+.ov-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ov-task-text {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-task-src {
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-more-btn {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 4px 10px;
+  margin-left: -10px;
+  border: none;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  transition: color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.ov-more-btn:hover {
+  color: var(--fg);
+  background: var(--card-hov);
+}
+
+.ov-agenda-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 13px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--card-rest);
+  text-align: left;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-agenda-card:hover {
+  background: var(--card-hov);
+}
+
+.ov-agenda-text {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ov-agenda-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-agenda-bot {
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+.ov-agenda-due::before {
+  content: "· ";
+}
+
+.ov-agenda-due.is-overdue {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.ov-quiet-card {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--card-rest);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--muted-soft);
+}
+
+/* ── Recent Activity Stream ─────────────────────────────────────────────────── */
+.ov-stream-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ov-stream-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.ov-stream-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ov-stream-title svg {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ov-stream-count {
+  font-weight: 400;
+  color: var(--muted-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov-stream-count::before {
+  content: " · ";
+}
+
+.ov-stream:not(.is-grid) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ov-day-group {
+  display: contents;
+}
+
+.ov-day-group:first-child .act-day-head {
+  margin-top: 4px;
+}
+
+.ov-stream-empty {
+  grid-column: 1 / -1;
+}
+
+/* Actor filter sync: switching All / You / Bots on the heatmap also narrows the stream. */
+.ov-sec[data-actor="user"] .ov-stream .note-card[data-actors="bots"],
+.ov-sec[data-actor="bots"] .ov-stream .note-card[data-actors="user"] {
+  display: none;
+}
+
+.ov-sec[data-actor="user"] .ov-day-group:not(:has(.note-card[data-actors="user"], .note-card[data-actors="both"])),
+.ov-sec[data-actor="bots"] .ov-day-group:not(:has(.note-card[data-actors="bots"], .note-card[data-actors="both"])) {
+  display: none;
+}
+
+.ov-stream-filter-empty {
+  display: none;
+  grid-column: 1 / -1;
+}
+
+.ov-sec[data-actor="user"] .ov-stream:not(:has(.note-card[data-actors="user"], .note-card[data-actors="both"])) .ov-stream-filter-empty,
+.ov-sec[data-actor="bots"] .ov-stream:not(:has(.note-card[data-actors="bots"], .note-card[data-actors="both"])) .ov-stream-filter-empty {
+  display: block;
+}
+
+.ov-sec[data-actor="user"] .home-list-count,
+.ov-sec[data-actor="bots"] .home-list-count {
+  display: none;
+}
+
+/* ── Container-responsive breakpoints (for split editor pane) ───────────────── */
+@container ov (max-width: 880px) {
+  .ov-hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+    padding: 20px 22px;
+  }
+
+  .ov-split {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+  }
+}
+
+@container ov (max-width: 520px) {
+  .ov-rail-sep {
+    display: none;
+  }
+
+  .ov-rail-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+  }
+
+  .ov-rail-item:first-child {
+    margin-left: 0;
+  }
+
+  .ov-pinned-grid {
+    grid-template-columns: 1fr;
+  }
+}

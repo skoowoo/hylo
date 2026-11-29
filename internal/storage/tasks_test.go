@@ -42,4 +42,12 @@ func TestOpenTasksInStaleNotes(t *testing.T) {
 			t.Errorf("unexpected task %+v", task)
 		}
 	}
+
+	limited, total, err := v.OpenTasksLimit(time.Unix(0, 0), now.Add(time.Hour), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(limited) != 2 || total != 4 {
+		t.Fatalf("limited=%d total=%d, want 2 / 4", len(limited), total)
+	}
 }

@@ -7,7 +7,6 @@ import (
 	"math"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -74,11 +73,6 @@ type homeSectionData struct {
 	// seg control — see selectKnowledgeIndex/setListView in home.js.
 	ShowGraphOption bool
 	View            string // "list" (default) | "grid" | "graph"
-	// Activity only: the activity map above the list, the day it is narrowed to,
-	// and (when no single day is picked) the current month's notes grouped by day.
-	Activity       *activityMap
-	ActivityGroups []activityDayGroup
-	Filter         *activityFilter
 	// Pinned only: every row is pinned, so the pin badge says nothing there.
 	HidePin bool
 }
@@ -215,25 +209,6 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 				data.Items = vh.noteItemsFromNotes(notes)
 			}
 		}
-	case "activity":
-		if vh.mates != nil {
-			day, _ := time.ParseInLocation(time.DateOnly, r.URL.Query().Get("day"), time.Local)
-			if !itemsOnly {
-				if err := vh.activitySection(&data, day); err != nil {
-					return data, err
-				}
-			}
-		} else {
-			notes, err := vh.vault.ListRecentNotes(time.Now().AddDate(0, 0, -7))
-			if err != nil {
-				return data, err
-			}
-			notes = slices.DeleteFunc(notes, storage.Note.IsSystem)
-			data.Items = vh.noteItemsFromNotes(notes)
-			data.Title = "Activity"
-			data.Empty = emptyState{Icon: "recent", Title: "Nothing this week", Desc: "Notes you edit over the last 7 days show up here."}
-			data.Count = len(data.Items)
-		}
 	default: // "pinned"
 		pinned, err := vh.vault.ListPinnedNotes()
 		if err != nil {
@@ -284,11 +259,11 @@ func homeSectionMoreURL(typ, path string, nextNs int64) string {
 
 // renderHomeSectionHTML resolves a /home or /home/section request into the
 // #home-list-pane contents for whichever sidebar item is active. This is the
-// dispatch point between the right pane's different "view kinds": today a
-// generic note list (pinned/folder), the rendered Shorts stream, the image
-// gallery grid, the tag cloud/picker, the knowledge graph canvas, or the
-// agent chat panel (the default); more kinds can be added here as new
-// cases without touching the sidebar's swap mechanism (see home.js go()).
+// dispatch point between the right pane's different "view kinds": the overview
+// dashboard (the default), a generic note list (pinned/folder/memory/knowledge),
+// the rendered Shorts stream, the image gallery grid, the tag cloud/picker,
+// the knowledge graph canvas, or the agent chat panel; more kinds can be added
+// here as new cases without touching the sidebar's swap mechanism (see home.js go()).
 func (vh *ViewHandler) renderHomeSectionHTML(r *http.Request) (template.HTML, error) {
 	switch r.URL.Query().Get("type") {
 	case "shorts":
@@ -297,7 +272,9 @@ func (vh *ViewHandler) renderHomeSectionHTML(r *http.Request) (template.HTML, er
 		return vh.renderHomeImagesSection(r)
 	case "tags":
 		return vh.renderHomeTagsSection(r)
-	case "chat", "":
+	case "overview", "activity", "":
+		return vh.renderHomeOverviewSection(r)
+	case "chat":
 		// Static shell. home.js attaches the chat kernel once #chat-root
 		// lands in the DOM (__hyloSectionArrived); the markup itself never varies.
 		return renderHTML("home_chat_section.html", nil)

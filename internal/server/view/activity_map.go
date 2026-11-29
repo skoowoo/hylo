@@ -27,9 +27,8 @@ func activityScore(c mate.ActivityCount) int { return activityWriteWeight*c.Writ
 // first. Each cell carries a level per actor so switching All/You/Bots
 // is CSS only.
 type activityMap struct {
-	Weeks   []activityWeek
-	Summary [3]string // all, user, bots
-	Share   []activityShare
+	Weeks []activityWeek
+	Share []activityShare
 }
 
 type activityWeek struct {
@@ -58,11 +57,14 @@ type activityDayGroup struct {
 	Items []noteItem
 }
 
-func activityDayURL(day time.Time) string {
-	return "/home/section?type=activity&day=" + url.QueryEscape(day.Format(time.DateOnly))
+func activityDayURL(baseType string, day time.Time) string {
+	if baseType == "" {
+		baseType = "overview"
+	}
+	return "/home/section?type=" + baseType + "&day=" + url.QueryEscape(day.Format(time.DateOnly))
 }
 
-// activityData loads the year up to today, keeping only user notes that still exist.
+// activityData loads the year's write activity up to today, keeping only user notes that still exist.
 func (vh *ViewHandler) activityData(today time.Time) (map[time.Time]map[string]*mate.NoteDay, map[string]storage.Note, time.Time, error) {
 	monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
 	from := monday.AddDate(0, 0, -7*(activityWeeks-1))
@@ -70,6 +72,7 @@ func (vh *ViewHandler) activityData(today time.Time) (map[time.Time]map[string]*
 	if err != nil {
 		return nil, nil, from, err
 	}
+	rows = slices.DeleteFunc(rows, func(r mate.NoteActivity) bool { return r.Action != mate.NoteAccessWrite })
 	seen := map[string]bool{}
 	var paths []storage.Path
 	for _, r := range rows {
@@ -92,9 +95,12 @@ func (vh *ViewHandler) activityData(today time.Time) (map[time.Time]map[string]*
 	return mate.NoteDays(rows, keep), byPath, from, nil
 }
 
-func (vh *ViewHandler) buildActivityMap(byDay map[time.Time]map[string]*mate.NoteDay, from, today, selected time.Time, names map[string]string) activityMap {
+func (vh *ViewHandler) buildActivityMap(byDay map[time.Time]map[string]*mate.NoteDay, from, today, selected time.Time, names map[string]string, baseType string) activityMap {
+	if baseType == "" {
+		baseType = "overview"
+	}
 	days := mate.ActivityDays(byDay, from, today)
-	scores, levels := activityDayLevels(days)
+	_, levels := activityDayLevels(days)
 
 	var m activityMap
 	var week *activityWeek
@@ -109,9 +115,9 @@ func (vh *ViewHandler) buildActivityMap(byDay map[time.Time]map[string]*mate.Not
 		c := activityCell{Any: d.All.Total() > 0, All: levels[0][i], User: levels[1][i], Bots: levels[2][i], Title: activityTitle(d, names)}
 		if c.Any {
 			c.Selected = d.Date.Equal(selected)
-			c.URL = activityDayURL(d.Date)
+			c.URL = activityDayURL(baseType, d.Date)
 			if c.Selected {
-				c.URL = "/home/section?type=activity"
+				c.URL = "/home/section?type=" + baseType
 			}
 		}
 		week.Days = append(week.Days, c)
@@ -122,7 +128,6 @@ func (vh *ViewHandler) buildActivityMap(byDay map[time.Time]map[string]*mate.Not
 	// Newest first, so a narrow pane wraps (and hides) the oldest weeks.
 	slices.Reverse(m.Weeks)
 
-	m.Summary = vh.activitySummary(scores, today)
 	m.Share = activityShareRows(days, today.AddDate(0, 0, 1-activityShareDays), names)
 	return m
 }
@@ -302,30 +307,6 @@ func plural(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
-// activitySummary counts active days, or says since when it has recorded
-// while that is under a month and the count would look poor.
-func (vh *ViewHandler) activitySummary(scores [3][]int, today time.Time) [3]string {
-	first, ok, err := vh.mates.FirstNoteActivity()
-	if err != nil || !ok {
-		return [3]string{"No activity yet", "No activity yet", "No activity yet"}
-	}
-	if first.After(today.AddDate(0, 0, -30)) {
-		s := "Recording since " + first.Format("Jan 2")
-		return [3]string{s, s, s}
-	}
-	var out [3]string
-	for i, cs := range scores {
-		n := 0
-		for _, c := range cs {
-			if c > 0 {
-				n++
-			}
-		}
-		out[i] = plural(n, "active day") + " in the past year"
-	}
-	return out
-}
-
 // activityShare is a row of the Who panel beside the map: how the last
 // activityShareDays' score splits between you and each bot.
 type activityShare struct {
@@ -403,59 +384,6 @@ func (vh *ViewHandler) botNames() map[string]string {
 	return names
 }
 
-// activitySection adds the activity map to the section and fills the list from
-// note activity: either the picked day, or the current month grouped by day.
-func (vh *ViewHandler) activitySection(data *homeSectionData, day time.Time) error {
-	today := localMidnight(time.Now())
-	byDay, notes, from, err := vh.activityData(today)
-	if err != nil {
-		return err
-	}
-	names := vh.botNames()
-	am := vh.buildActivityMap(byDay, from, today, day, names)
-	data.Activity = &am
-
-	if !day.IsZero() {
-		items := vh.activityDayItems(byDay, notes, day, names)
-		label := day.Format("Jan 2")
-		data.Items = items
-		data.Count = len(items)
-		data.Title = label
-		data.Filter = &activityFilter{Label: label, ClearURL: "/home/section?type=activity"}
-		data.Empty = emptyState{Icon: "recent", Title: "Nothing on " + label}
-		return nil
-	}
-
-	monthStart := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local)
-	var days []time.Time
-	for d := range byDay {
-		if !d.Before(monthStart) && !d.After(today) {
-			days = append(days, d)
-		}
-	}
-	slices.SortFunc(days, func(a, b time.Time) int { return b.Compare(a) })
-
-	total := 0
-	groups := make([]activityDayGroup, 0, len(days))
-	for _, d := range days {
-		items := vh.activityDayItems(byDay, notes, d, names)
-		if len(items) == 0 {
-			continue
-		}
-		groups = append(groups, activityDayGroup{
-			Date:  d.Format(time.DateOnly),
-			Label: activityDayLabel(d, today),
-			Items: items,
-		})
-		total += len(items)
-	}
-	data.ActivityGroups = groups
-	data.Count = total
-	data.Title = "Activity"
-	data.Empty = emptyState{Icon: "recent", Title: "No activity in " + today.Format("January")}
-	return nil
-}
-
 func (vh *ViewHandler) activityDayItems(byDay map[time.Time]map[string]*mate.NoteDay, notes map[string]storage.Note, day time.Time, names map[string]string) []noteItem {
 	touched := mate.NotesOn(byDay, day)
 	if len(touched) == 0 {
@@ -487,9 +415,10 @@ func activityDayLabel(day, today time.Time) string {
 
 // noteTouch is what a day's list shows on a note: who touched it and when.
 type noteTouch struct {
-	Time string
-	User string // "Edited" | "Viewed" | ""
-	Bots []touchBot
+	Time   string
+	User   string // "Edited" | "Viewed" | ""
+	Bots   []touchBot
+	Actors string // "user" | "bots" | "both"
 }
 
 type touchBot struct {
@@ -516,6 +445,16 @@ func noteTouchFrom(t mate.NoteDay, names map[string]string) *noteTouch {
 		nt.Bots = append(nt.Bots, touchBot{Name: name, Title: name + " " + verb + " this"})
 	}
 	slices.SortFunc(nt.Bots, func(a, b touchBot) int { return strings.Compare(a.Name, b.Name) })
+	hasUser := nt.User != ""
+	hasBot := len(nt.Bots) > 0 || len(t.ByBot) > 0
+	switch {
+	case hasUser && hasBot:
+		nt.Actors = "both"
+	case hasBot:
+		nt.Actors = "bots"
+	default:
+		nt.Actors = "user"
+	}
 	return nt
 }
 

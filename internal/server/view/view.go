@@ -21,15 +21,17 @@ type ViewHandler struct {
 	searcher search.Searcher
 	cfg      *config.Config
 	mates    mateReader
-	pulse    *pulse.Pulse
-	journal  pulseJournal
-	desk     *desktop.Tracker
+	pulse      *pulse.Pulse
+	journal    pulseJournal
+	desk       *desktop.Tracker
+	shortsDeck shortsDeckCache
 }
 
 type mateReader interface {
 	ListMates() ([]mate.Mate, error)
 	ListNoteActivity(from, to time.Time) ([]mate.NoteActivity, error)
-	FirstNoteActivity() (time.Time, bool, error)
+	ListPulses(mateID string, limit int) ([]mate.PulseRun, error)
+	OpenAgenda(mateID string) ([]mate.AgendaItem, error)
 }
 
 // NewView creates a ViewHandler for the given Vault.

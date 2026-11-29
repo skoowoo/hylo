@@ -2387,7 +2387,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 `).trim()}var bm="#5e6ad2";function iTe(e,t,r){let n=i=>Math.max(0,Math.min(255,Math.round(i))).toString(16).padStart(2,"0");return`#${n(e)}${n(t)}${n(r)}`}function m6(e=bm){if(typeof document>"u"||typeof getComputedStyle!="function")return e;try{let t=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();if(!t)return e;if(/^#[0-9a-f]{6}$/i.test(t))return t.toLowerCase();if(/^#[0-9a-f]{3}$/i.test(t))return`#${t[1]}${t[1]}${t[2]}${t[2]}${t[3]}${t[3]}`.toLowerCase();let r=document.createElement("span");r.style.color=t,r.style.display="none",document.body.appendChild(r);let n=getComputedStyle(r).color;r.remove();let i=n.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);if(i)return iTe(Number(i[1]),Number(i[2]),Number(i[3]))}catch{}return e}function qP(e=bm){let t=/^#[0-9a-f]{6}$/i.test(e)?e:bm;return`
 #wenyan {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.75;
   letter-spacing: 0.02em;
   color: #3e3f46;
@@ -2399,7 +2399,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   margin: 0 0 18px 0;
   line-height: 1.75;
   color: #3e3f46;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 #wenyan h1 {
@@ -2412,7 +2412,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 
 #wenyan h2 {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.008em;
@@ -2421,27 +2421,27 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 }
 
 #wenyan h3 {
-  font-size: 15.5px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.45;
   color: #17181b;
-  margin: 20px 0 8px 0;
+  margin: 22px 0 10px 0;
 }
 
 #wenyan h4 {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #696b75;
+  margin: 18px 0 8px 0;
+}
+
+#wenyan h5, #wenyan h6 {
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
   color: #696b75;
   margin: 16px 0 6px 0;
-}
-
-#wenyan h5, #wenyan h6 {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: #696b75;
-  margin: 14px 0 6px 0;
 }
 
 #wenyan strong {
@@ -2484,7 +2484,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 #wenyan blockquote p {
   margin: 0 0 8px 0;
   color: #696b75;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
@@ -2526,7 +2526,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   margin: 5px 0;
   line-height: 1.72;
   color: #3e3f46;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 #wenyan li p {
@@ -2535,7 +2535,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
 #wenyan p code, #wenyan li code, #wenyan td code, #wenyan th code, #wenyan blockquote code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
+  font-size: 15px;
   color: #17181b;
   background-color: rgba(128, 128, 128, 0.10);
   padding: 2px 5px;
@@ -2549,13 +2549,13 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   border: 1px solid rgba(128, 128, 128, 0.20);
   border-radius: 6px;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 #wenyan pre code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: #17181b;
   background-color: transparent;
@@ -2566,7 +2566,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
   border-collapse: collapse;
   width: 100%;
   margin: 18px 0;
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -2602,7 +2602,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
 #wenyan figcaption {
   text-align: center;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: #696b75;
   margin-top: -10px;
@@ -2611,7 +2611,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
 #wenyan .footnote {
   color: ${t};
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -2623,7 +2623,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 
 #wenyan #footnotes p {
   margin: 4px 0;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: #696b75;
   word-break: break-all;
@@ -2651,7 +2651,7 @@ In order to be iterable, non-array objects must have a [Symbol.iterator]() metho
 .hljs-meta { color: #696b75; }
 .hljs-deletion { color: #dc2626; }
 .hljs-addition { color: #059669; }
-`;var xm=null,aTe=new To(Ns({emptyLangClass:"hljs",langPrefix:"hljs language-",highlight(e,t){let r=I4.getLanguage(t)?t:"plaintext";return I4.highlight(e,{language:r}).value}}));function oTe(){return xm||(xm=EP({isConvertMathJax:!0,isWechat:!0,mermaid:!1})),xm}function sTe(e){try{return new URL(e).hostname.replace(/^www\./,"")}catch{return e}}function lTe(e,t=120){let r=String(e||"").replace(/\s+/g," ").trim();return r.length>t?`${r.slice(0,t-1)}\u2026`:r}function cTe(e){for(let t of[...e.querySelectorAll("a")]){if(!(t.textContent||"").trim()&&!t.querySelector("img")){t.remove();continue}t.parentElement&&t.parentElement.closest("a")&&t.replaceWith(...t.childNodes)}}function TTe(e){let t=[...e.querySelectorAll("a[href]")];if(!t.length)return;let r=document.createElement("h3");r.textContent="\u5F15\u7528\u94FE\u63A5";let n=document.createElement("section");n.id="footnotes",t.forEach((i,a)=>{let o=i.getAttribute("href"),s=i.textContent.trim()||i.querySelector("img")?.alt||o,l=document.createElement("sup");l.className="footnote",l.textContent=`[${a+1}]`,i.after(l);let c=document.createElement("p"),T=document.createElement("span");T.className="footnote-num",T.textContent=`[${a+1}]`;let Q=document.createElement("span");Q.className="footnote-txt",s!==o&&Q.append(document.createTextNode(`${s}: `));let d=document.createElement("i");d.textContent=o,Q.append(d),c.append(T,Q),n.append(c)}),e.append(r,n)}async function uTe(e){try{let t=await jm(e);if(t&&t.status!=="error")return t}catch{}return{url:e}}function QTe(e,t,r,n){e.removeAttribute("data-hylo-embed"),e.setAttribute("style",["margin:18px 0","padding:12px 14px","background-color:rgba(128,128,128,0.08)","border:1px solid rgba(128,128,128,0.20)","border-radius:8px","box-sizing:border-box"].join(";"));let i=r&&r.title&&String(r.title).trim()||sTe(t),a=r&&r.description?lTe(r.description):"",o=r&&(r.site||r.site_name)?String(r.site||r.site_name).trim():"",s=document.createElement("p");if(s.setAttribute("style","margin:0 0 4px 0;font-size:14.5px;font-weight:600;line-height:1.4;color:#17181b;word-break:break-word;"),s.textContent=i,e.appendChild(s),a){let c=document.createElement("p");c.setAttribute("style","margin:0 0 6px 0;font-size:13px;line-height:1.55;color:#696b75;word-break:break-word;"),c.textContent=a,e.appendChild(c)}let l=document.createElement("p");l.setAttribute("style",`margin:0;font-size:12px;line-height:1.45;color:${n};word-break:break-all;`),l.textContent=o&&o.toLowerCase()!==i.toLowerCase()?`${o} \xB7 ${t}`:t,e.appendChild(l)}async function YP(e,t={}){let r=GP(e,{resolveImageSrc:t.resolveImageSrc,resolveMarkdownImageSrc:t.resolveMarkdownImageSrc});if(!r)return{html:"",isEmpty:!0};let n=await oTe(),i=d8.sanitize(aTe.parse(r),{FORBID_TAGS:["style"],FORBID_ATTR:["style"]}),a=await n.renderMarkdown(i,!0),o=document.createElement("section");o.id="wenyan",o.append(d8.sanitize(a,{RETURN_DOM_FRAGMENT:!0,FORBID_TAGS:["style"],ADD_TAGS:["mjx-container"],ADD_ATTR:["math"]})),cTe(o),TTe(o);let s=[...o.querySelectorAll("section[data-hylo-embed]")],l=s.length?Promise.all(s.map(p=>uTe(p.getAttribute("data-hylo-embed")||""))):Promise.resolve([]),c=o.firstElementChild;c&&(c.style.marginTop="0");let T=t.accentHex||m6(),Q=qP(T);if(await n.applyStylesWithResolvedCss(o,{themeCss:Q,hlThemeCss:jP,isMacStyle:!1,isAddFootnote:!1}),s.length){let p=await l;s.forEach((m,_)=>{let h=m.getAttribute("data-hylo-embed")||"";QTe(m,h,p[_],T)})}let d=o.outerHTML.replace(/class="mjx-solid"/g,'fill="none" stroke-width="70"').replace(/\n<li/g,"<li").replace(/<\/li>\n/g,"</li>").replace(/\sdata-provider="WenYan"/g,"").replace(/<(\/?)blockquote(?=[\s>])/gi,"<$1section");return{html:d8.sanitize(d,{FORBID_TAGS:["style"]}),isEmpty:!1}}function dTe(e){if(!e||e.startsWith("data:"))return!1;if(e.startsWith("/"))return!0;try{let t=new URL(e,location.href);return t.origin===location.origin?!0:t.hostname==="localhost"||t.hostname==="127.0.0.1"}catch{return!1}}function pTe(e){return new Promise((t,r)=>{let n=new Image;n.onload=()=>n.decode?n.decode().then(()=>t(n),()=>t(n)):t(n),n.onerror=()=>r(new Error("image load failed")),n.src=e})}function mTe(e,t,r){try{let n=e.getImageData(0,0,t,r).data;for(let i=3;i<n.length;i+=16)if(n[i]<250)return!0}catch{}return!1}async function fTe(e){let t=await fetch(e);if(!t.ok)return null;let r=await t.blob();if(r.type==="image/gif"||r.type==="image/svg+xml")return new Promise(i=>{let a=new FileReader;a.onload=()=>i(typeof a.result=="string"?a.result:null),a.onerror=()=>i(null),a.readAsDataURL(r)});let n=URL.createObjectURL(r);try{let i=await pTe(n),a=i.naturalWidth||i.width,o=i.naturalHeight||i.height;if(!a||!o)return null;let s=a>1200?1200/a:1,l=Math.max(1,Math.round(a*s)),c=Math.max(1,Math.round(o*s)),T=document.createElement("canvas");T.width=l,T.height=c;let Q=T.getContext("2d");return Q.drawImage(i,0,0,l,c),(r.type==="image/png"||r.type==="image/webp")&&mTe(Q,l,c)?T.toDataURL("image/png"):T.toDataURL("image/jpeg",.86)}finally{URL.revokeObjectURL(n)}}function zP(e){let t=document.createElement("div");return t.innerHTML=e,(t.innerText||t.textContent||"").trim()}async function m8(e){let t=document.createElement("div");t.innerHTML=e;let r=[...t.querySelectorAll("img")];return await Promise.all(r.map(async n=>{let i=n.getAttribute("src")||"";if(dTe(i))try{let a=await fTe(i);a&&n.setAttribute("src",a)}catch{}})),{html:t.innerHTML,text:(t.innerText||t.textContent||"").trim()}}function p8(e,t){let r=!1,n=l=>{l.clipboardData&&(l.clipboardData.setData("text/html",e),l.clipboardData.setData("text/plain",t),l.preventDefault(),r=!0)},i=window.getSelection(),a=[];for(let l=0;i&&l<i.rangeCount;l++)a.push(i.getRangeAt(l).cloneRange());let o=document.createElement("span");o.textContent="\u200B",o.style.cssText="position:fixed;left:-9999px;top:0;opacity:0;user-select:text;-webkit-user-select:text;",document.body.appendChild(o);let s=document.createRange();s.selectNodeContents(o),i&&(i.removeAllRanges(),i.addRange(s)),document.addEventListener("copy",n,!0);try{let l=document.execCommand("copy");return r||l}finally{if(document.removeEventListener("copy",n,!0),o.remove(),i){i.removeAllRanges();for(let l of a)i.addRange(l)}}}function WP(e,t=null){let r=typeof window<"u"&&window.hyloDesktop&&window.hyloDesktop.clipboard;if(r&&typeof r.writeHtml=="function")return(t?Promise.resolve(t):m8(e)).then(({html:i,text:a})=>r.writeHtml(i,a).then(()=>!0));if(typeof navigator<"u"&&navigator.clipboard&&typeof navigator.clipboard.write=="function"&&typeof ClipboardItem<"u"){let n=t?Promise.resolve(t):m8(e);return navigator.clipboard.write([new ClipboardItem({"text/html":n.then(({html:i})=>new Blob([i],{type:"text/html"})),"text/plain":n.then(({text:i})=>new Blob([i],{type:"text/plain"}))})]).then(()=>!0,()=>t?p8(t.html,t.text):p8(e,zP(e)))}return t?Promise.resolve(p8(t.html,t.text)):Promise.resolve(p8(e,zP(e)))}var _Te="hy-share-wechat-style",hTe=`
+`;var xm=null,aTe=new To(Ns({emptyLangClass:"hljs",langPrefix:"hljs language-",highlight(e,t){let r=I4.getLanguage(t)?t:"plaintext";return I4.highlight(e,{language:r}).value}}));function oTe(){return xm||(xm=EP({isConvertMathJax:!0,isWechat:!0,mermaid:!1})),xm}function sTe(e){try{return new URL(e).hostname.replace(/^www\./,"")}catch{return e}}function lTe(e,t=120){let r=String(e||"").replace(/\s+/g," ").trim();return r.length>t?`${r.slice(0,t-1)}\u2026`:r}function cTe(e){for(let t of[...e.querySelectorAll("a")]){if(!(t.textContent||"").trim()&&!t.querySelector("img")){t.remove();continue}t.parentElement&&t.parentElement.closest("a")&&t.replaceWith(...t.childNodes)}}function TTe(e){let t=[...e.querySelectorAll("a[href]")];if(!t.length)return;let r=document.createElement("h3");r.textContent="\u5F15\u7528\u94FE\u63A5";let n=document.createElement("section");n.id="footnotes",t.forEach((i,a)=>{let o=i.getAttribute("href"),s=i.textContent.trim()||i.querySelector("img")?.alt||o,l=document.createElement("sup");l.className="footnote",l.textContent=`[${a+1}]`,i.after(l);let c=document.createElement("p"),T=document.createElement("span");T.className="footnote-num",T.textContent=`[${a+1}]`;let Q=document.createElement("span");Q.className="footnote-txt",s!==o&&Q.append(document.createTextNode(`${s}: `));let d=document.createElement("i");d.textContent=o,Q.append(d),c.append(T,Q),n.append(c)}),e.append(r,n)}async function uTe(e){try{let t=await jm(e);if(t&&t.status!=="error")return t}catch{}return{url:e}}function QTe(e,t,r,n){e.removeAttribute("data-hylo-embed"),e.setAttribute("style",["margin:18px 0","padding:12px 14px","background-color:rgba(128,128,128,0.08)","border:1px solid rgba(128,128,128,0.20)","border-radius:8px","box-sizing:border-box"].join(";"));let i=r&&r.title&&String(r.title).trim()||sTe(t),a=r&&r.description?lTe(r.description):"",o=r&&(r.site||r.site_name)?String(r.site||r.site_name).trim():"",s=document.createElement("p");if(s.setAttribute("style","margin:0 0 4px 0;font-size:16px;font-weight:600;line-height:1.4;color:#17181b;word-break:break-word;"),s.textContent=i,e.appendChild(s),a){let c=document.createElement("p");c.setAttribute("style","margin:0 0 6px 0;font-size:14px;line-height:1.55;color:#696b75;word-break:break-word;"),c.textContent=a,e.appendChild(c)}let l=document.createElement("p");l.setAttribute("style",`margin:0;font-size:13px;line-height:1.45;color:${n};word-break:break-all;`),l.textContent=o&&o.toLowerCase()!==i.toLowerCase()?`${o} \xB7 ${t}`:t,e.appendChild(l)}async function YP(e,t={}){let r=GP(e,{resolveImageSrc:t.resolveImageSrc,resolveMarkdownImageSrc:t.resolveMarkdownImageSrc});if(!r)return{html:"",isEmpty:!0};let n=await oTe(),i=d8.sanitize(aTe.parse(r),{FORBID_TAGS:["style"],FORBID_ATTR:["style"]}),a=await n.renderMarkdown(i,!0),o=document.createElement("section");o.id="wenyan",o.append(d8.sanitize(a,{RETURN_DOM_FRAGMENT:!0,FORBID_TAGS:["style"],ADD_TAGS:["mjx-container"],ADD_ATTR:["math"]})),cTe(o),TTe(o);let s=[...o.querySelectorAll("section[data-hylo-embed]")],l=s.length?Promise.all(s.map(p=>uTe(p.getAttribute("data-hylo-embed")||""))):Promise.resolve([]),c=o.firstElementChild;c&&(c.style.marginTop="0");let T=t.accentHex||m6(),Q=qP(T);if(await n.applyStylesWithResolvedCss(o,{themeCss:Q,hlThemeCss:jP,isMacStyle:!1,isAddFootnote:!1}),s.length){let p=await l;s.forEach((m,_)=>{let h=m.getAttribute("data-hylo-embed")||"";QTe(m,h,p[_],T)})}let d=o.outerHTML.replace(/class="mjx-solid"/g,'fill="none" stroke-width="70"').replace(/\n<li/g,"<li").replace(/<\/li>\n/g,"</li>").replace(/\sdata-provider="WenYan"/g,"").replace(/<(\/?)blockquote(?=[\s>])/gi,"<$1section");return{html:d8.sanitize(d,{FORBID_TAGS:["style"]}),isEmpty:!1}}function dTe(e){if(!e||e.startsWith("data:"))return!1;if(e.startsWith("/"))return!0;try{let t=new URL(e,location.href);return t.origin===location.origin?!0:t.hostname==="localhost"||t.hostname==="127.0.0.1"}catch{return!1}}function pTe(e){return new Promise((t,r)=>{let n=new Image;n.onload=()=>n.decode?n.decode().then(()=>t(n),()=>t(n)):t(n),n.onerror=()=>r(new Error("image load failed")),n.src=e})}function mTe(e,t,r){try{let n=e.getImageData(0,0,t,r).data;for(let i=3;i<n.length;i+=16)if(n[i]<250)return!0}catch{}return!1}async function fTe(e){let t=await fetch(e);if(!t.ok)return null;let r=await t.blob();if(r.type==="image/gif"||r.type==="image/svg+xml")return new Promise(i=>{let a=new FileReader;a.onload=()=>i(typeof a.result=="string"?a.result:null),a.onerror=()=>i(null),a.readAsDataURL(r)});let n=URL.createObjectURL(r);try{let i=await pTe(n),a=i.naturalWidth||i.width,o=i.naturalHeight||i.height;if(!a||!o)return null;let s=a>1200?1200/a:1,l=Math.max(1,Math.round(a*s)),c=Math.max(1,Math.round(o*s)),T=document.createElement("canvas");T.width=l,T.height=c;let Q=T.getContext("2d");return Q.drawImage(i,0,0,l,c),(r.type==="image/png"||r.type==="image/webp")&&mTe(Q,l,c)?T.toDataURL("image/png"):T.toDataURL("image/jpeg",.86)}finally{URL.revokeObjectURL(n)}}function zP(e){let t=document.createElement("div");return t.innerHTML=e,(t.innerText||t.textContent||"").trim()}async function m8(e){let t=document.createElement("div");t.innerHTML=e;let r=[...t.querySelectorAll("img")];return await Promise.all(r.map(async n=>{let i=n.getAttribute("src")||"";if(dTe(i))try{let a=await fTe(i);a&&n.setAttribute("src",a)}catch{}})),{html:t.innerHTML,text:(t.innerText||t.textContent||"").trim()}}function p8(e,t){let r=!1,n=l=>{l.clipboardData&&(l.clipboardData.setData("text/html",e),l.clipboardData.setData("text/plain",t),l.preventDefault(),r=!0)},i=window.getSelection(),a=[];for(let l=0;i&&l<i.rangeCount;l++)a.push(i.getRangeAt(l).cloneRange());let o=document.createElement("span");o.textContent="\u200B",o.style.cssText="position:fixed;left:-9999px;top:0;opacity:0;user-select:text;-webkit-user-select:text;",document.body.appendChild(o);let s=document.createRange();s.selectNodeContents(o),i&&(i.removeAllRanges(),i.addRange(s)),document.addEventListener("copy",n,!0);try{let l=document.execCommand("copy");return r||l}finally{if(document.removeEventListener("copy",n,!0),o.remove(),i){i.removeAllRanges();for(let l of a)i.addRange(l)}}}function WP(e,t=null){let r=typeof window<"u"&&window.hyloDesktop&&window.hyloDesktop.clipboard;if(r&&typeof r.writeHtml=="function")return(t?Promise.resolve(t):m8(e)).then(({html:i,text:a})=>r.writeHtml(i,a).then(()=>!0));if(typeof navigator<"u"&&navigator.clipboard&&typeof navigator.clipboard.write=="function"&&typeof ClipboardItem<"u"){let n=t?Promise.resolve(t):m8(e);return navigator.clipboard.write([new ClipboardItem({"text/html":n.then(({html:i})=>new Blob([i],{type:"text/html"})),"text/plain":n.then(({text:i})=>new Blob([i],{type:"text/plain"}))})]).then(()=>!0,()=>t?p8(t.html,t.text):p8(e,zP(e)))}return t?Promise.resolve(p8(t.html,t.text)):Promise.resolve(p8(e,zP(e)))}var _Te="hy-share-wechat-style",hTe=`
 .hy-wx-view{
   height:100%;width:100%;min-height:0;min-width:0;
   display:flex;flex-direction:column;

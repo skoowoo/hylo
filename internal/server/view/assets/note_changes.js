@@ -6,7 +6,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.__hyloNoteChanges = api;
 })(typeof window !== 'undefined' ? window : global, function () {
-  var NOTE_LISTS = ['folder', 'pinned', 'activity', 'tags'];
+  var NOTE_LISTS = ['folder', 'pinned', 'activity', 'overview', 'tags'];
 
   function under(path, dir) {
     return path === dir || (path || '').indexOf(dir + '/') === 0;
@@ -14,9 +14,9 @@
 
   // The list sections a note at path shows up in.
   function listsFor(path) {
-    if (under(path, '/_knowledge')) return ['knowledge'];
-    if (under(path, '/_memory')) return ['memory'];
-    if (under(path, '/_shorts')) return ['shorts', 'activity'];
+    if (under(path, '/_knowledge')) return ['knowledge', 'overview'];
+    if (under(path, '/_memory')) return ['memory', 'overview'];
+    if (under(path, '/_shorts')) return ['shorts', 'activity', 'overview'];
     return NOTE_LISTS;
   }
 
@@ -34,7 +34,7 @@
         if (c.op !== 'write') out.sidebar = true;
         out.shorts.push(c.data);
         park(['shorts']);
-        refetch(['activity']);
+        refetch(['activity', 'overview']);
         return;
       }
       switch (c.op) {
@@ -55,7 +55,7 @@
         case 'write':
           if (c.path === editing) {
             // A save can't say whether tags or links changed, and it reorders Activity.
-            park(['tags', 'knowledge', 'activity']);
+            park(['tags', 'knowledge', 'activity', 'overview']);
           } else {
             refetch(listsFor(c.path));
             // Index notes title the sidebar's knowledge entries.

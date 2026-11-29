@@ -109,19 +109,19 @@ function populateEmbedCard(el, url, meta, accentHex) {
   const site = meta && (meta.site || meta.site_name) ? String(meta.site || meta.site_name).trim() : '';
 
   const titleEl = document.createElement('p');
-  titleEl.setAttribute('style', 'margin:0 0 4px 0;font-size:14.5px;font-weight:600;line-height:1.4;color:#17181b;word-break:break-word;');
+  titleEl.setAttribute('style', 'margin:0 0 4px 0;font-size:16px;font-weight:600;line-height:1.4;color:#17181b;word-break:break-word;');
   titleEl.textContent = title;
   el.appendChild(titleEl);
 
   if (desc) {
     const descEl = document.createElement('p');
-    descEl.setAttribute('style', 'margin:0 0 6px 0;font-size:13px;line-height:1.55;color:#696b75;word-break:break-word;');
+    descEl.setAttribute('style', 'margin:0 0 6px 0;font-size:14px;line-height:1.55;color:#696b75;word-break:break-word;');
     descEl.textContent = desc;
     el.appendChild(descEl);
   }
 
   const urlEl = document.createElement('p');
-  urlEl.setAttribute('style', `margin:0;font-size:12px;line-height:1.45;color:${accentHex};word-break:break-all;`);
+  urlEl.setAttribute('style', `margin:0;font-size:13px;line-height:1.45;color:${accentHex};word-break:break-all;`);
   urlEl.textContent = site && site.toLowerCase() !== title.toLowerCase() ? `${site} · ${url}` : url;
   el.appendChild(urlEl);
 }

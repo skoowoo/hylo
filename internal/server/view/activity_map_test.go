@@ -51,7 +51,7 @@ func TestActivityDayListsWhoTouchedEachNote(t *testing.T) {
 	}
 	now := localMidnight(time.Now()).Add(12 * time.Hour)
 	if err := ms.InsertMessageNoteAccess(msg.ID, []mate.NoteAccessEntry{
-		{Path: "/a.md", Action: mate.NoteAccessRead, At: now.Add(-time.Minute)},
+		{Path: "/a.md", Action: mate.NoteAccessWrite, At: now.Add(-time.Minute)},
 		{Path: "/gone.md", Action: mate.NoteAccessWrite, At: now.Add(-time.Minute)},
 		{Path: "/_memory/_state.md", Action: mate.NoteAccessWrite, At: now.Add(-time.Minute)},
 	}); err != nil {
@@ -206,11 +206,11 @@ func TestActivityDaysJSONCountsLikeTheMap(t *testing.T) {
 		t.Fatalf("days = %+v", got)
 	}
 	d := got.Days[0]
-	// One note: the bot wrote it (strongest action), the user read it; memory isn't the user's note.
-	if d.All != (activityCountJSON{Write: 1}) || d.User != (activityCountJSON{Read: 1}) || d.Bots != (activityCountJSON{Write: 1}) {
+	// Write-only activity: the bot's write counts, the user's read is filtered out, and memory isn't a user note.
+	if d.All != (activityCountJSON{Write: 1}) || d.User != (activityCountJSON{}) || d.Bots != (activityCountJSON{Write: 1}) {
 		t.Fatalf("counts = %+v", d)
 	}
-	if d.ByBot[botID] != (activityCountJSON{Write: 1}) || d.Levels != [3]int{1, 1, 1} {
+	if d.ByBot[botID] != (activityCountJSON{Write: 1}) || d.Levels != [3]int{1, 0, 1} {
 		t.Fatalf("byBot/levels = %+v %v", d.ByBot, d.Levels)
 	}
 }
@@ -228,7 +228,7 @@ func TestActivityDayNotesJSONListsWhoTouchedEachNote(t *testing.T) {
 	if code != 200 || len(notes) != 1 {
 		t.Fatalf("%d %+v", code, notes)
 	}
-	if n := notes[0]; n.Path != "/a.md" || n.Title != "a" || n.User != "read" || n.Bots[botID] != "write" {
+	if n := notes[0]; n.Path != "/a.md" || n.Title != "a" || n.User != "" || n.Bots[botID] != "write" {
 		t.Fatalf("note = %+v", n)
 	}
 	if code, notes := get("date=" + now.AddDate(0, 0, -1).Format(time.DateOnly)); code != 200 || len(notes) != 0 {
@@ -269,7 +269,7 @@ func TestActivityDefaultListsCurrentMonthGroupedByDay(t *testing.T) {
 	var earlier time.Time
 	if hasEarlier {
 		earlier = today.AddDate(0, 0, -1)
-		if err := ms.RecordUserVisit("/earlier.md", mate.NoteAccessRead, earlier.Add(9*time.Hour)); err != nil {
+		if err := ms.RecordUserVisit("/earlier.md", mate.NoteAccessWrite, earlier.Add(9*time.Hour)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -297,7 +297,7 @@ func TestActivityDefaultListsCurrentMonthGroupedByDay(t *testing.T) {
 		if !strings.Contains(out, `<h3 class="act-day-head" data-day="`+earlier.Format(time.DateOnly)+`">Yesterday</h3>`) {
 			t.Error("missing Yesterday group heading")
 		}
-		if !strings.Contains(out, `data-note-path="/earlier.md"`) || !strings.Contains(out, `>Viewed<`) {
+		if !strings.Contains(out, `data-note-path="/earlier.md"`) || !strings.Contains(out, `>Edited<`) {
 			t.Error("missing earlier note in current month")
 		}
 		if strings.Index(out, `data-note-path="/today.md"`) > strings.Index(out, `data-note-path="/earlier.md"`) {

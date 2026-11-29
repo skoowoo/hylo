@@ -18,6 +18,13 @@
       </div>
 
       <nav class="home-side-nav edge-fade" x-init="__hyloEdgeFade($el)">
+        <button type="button" class="side-nav-item home-side-item"
+                :class="{'is-active': curType() === 'overview' || curType() === 'activity'}"
+                x-press="go('/home/section?type=overview')">
+          {{sideIcon "grid"}}
+          <span class="home-side-label">Overview</span>
+        </button>
+
         <div class="home-side-heading">AI</div>
 
         <div class="home-side-group">
@@ -112,12 +119,6 @@
             } catch (_) {}
           })();
         </script>
-
-        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'activity'}"
-                x-press="go('/home/section?type=activity')">
-          {{sideIcon "recent"}}
-          <span class="home-side-label">Activity</span>
-        </button>
 
         <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'pinned'}"
                 x-press="go('/home/section?type=pinned')">
