@@ -1,7 +1,7 @@
 /* ── Overview dashboard ─────────────────────────────────────────────────────── */
 /* Hero banner (soft accent wash + large main bot + 24h pulse ECG) →
-   airy stat rail → asymmetric split (heatmap & vault echo | standalone action
-   cards) → open write-only activity stream. Zero borders, zero drop shadows. */
+   stat rail → asymmetric split (heatmap & vault echo | grouped action
+   cards) → open write-only activity stream. */
 
 .ov-body {
   container-type: inline-size;
@@ -248,24 +248,27 @@
 }
 
 .ov-ecg-readout {
-  margin: 2px 0 0;
-  font-size: var(--text-2xs);
-  line-height: 1.4;
-  color: var(--muted);
+  margin: 6px 0 0;
+  padding-top: 8px;
+  border-top: var(--bd-w) solid var(--line-hair);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--fg-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Airy Stat Rail ─────────────────────────────────────────────────────────── */
+/* ── Stat Rail ──────────────────────────────────────────────────────────────── */
 .ov-stat-rail {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-md);
-  padding: 2px 4px;
+  padding: 0 4px 18px;
+  border-bottom: var(--bd-w) solid var(--line-hair);
 }
 
 .ov-rail-metrics {
@@ -280,7 +283,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  padding: 6px 16px;
+  padding: 6px 18px;
   margin: -6px 0;
   border: none;
   border-radius: var(--r-md);
@@ -301,7 +304,6 @@
 .ov-rail-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   font-size: var(--text-2xs);
   color: var(--muted);
   white-space: nowrap;
@@ -318,23 +320,10 @@
 
 .ov-rail-sep {
   width: 1px;
-  height: 28px;
-  background: var(--line-edge);
+  height: 24px;
+  background: var(--line-hair);
   flex-shrink: 0;
 }
-
-.ov-dot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: var(--r-full);
-  flex-shrink: 0;
-}
-
-.ov-dot--notes { background: var(--accent); }
-.ov-dot--knowledge { background: var(--bot7); }
-.ov-dot--memory { background: var(--bot2); }
-.ov-dot--shorts { background: var(--bot3); }
 
 /* Overlapping Bot Avatar Stack (left overlaps right, with crisp --bg ring) */
 .ov-rail-bots {
@@ -658,7 +647,7 @@
   text-overflow: ellipsis;
 }
 
-/* Standalone Action Cards (Right Column: Open Tasks + Bot Agenda) */
+/* Grouped Action Cards (Right Column: Open Tasks + Bot Agenda) */
 .ov-task-list,
 .ov-agenda-list {
   list-style: none;
@@ -666,7 +655,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-radius: var(--r-lg);
+  background: var(--card-rest);
+  overflow: hidden;
+}
+
+.ov-task-list > li + li,
+.ov-agenda-list > li + li {
+  border-top: var(--bd-w) solid var(--line-hair);
 }
 
 .ov-task-card {
@@ -675,10 +671,10 @@
   grid-template-columns: 15px minmax(0, 1fr);
   align-items: start;
   gap: 10px;
-  padding: 10px 13px;
+  padding: 10px 14px;
   border: none;
-  border-radius: var(--r-md);
-  background: var(--card-rest);
+  border-radius: 0;
+  background: transparent;
   text-align: left;
   transition: background-color var(--motion-fast);
 }
@@ -748,10 +744,10 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 13px;
+  padding: 11px 14px;
   border: none;
-  border-radius: var(--r-md);
-  background: var(--card-rest);
+  border-radius: 0;
+  background: transparent;
   text-align: left;
   transition: background-color var(--motion-fast);
 }
@@ -808,6 +804,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  padding-top: 22px;
+  border-top: var(--bd-w) solid var(--line-hair);
 }
 
 .ov-stream-head {
@@ -910,12 +908,15 @@
   .ov-rail-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    gap: 4px;
+    width: calc(100% + 16px);
+    margin: -6px -8px;
+    gap: 6px 12px;
   }
 
+  .ov-rail-item,
   .ov-rail-item:first-child {
-    margin-left: 0;
+    padding: 6px 8px;
+    margin: 0;
   }
 
   .ov-pinned-grid {

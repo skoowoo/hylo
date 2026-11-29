@@ -16,8 +16,8 @@
       <h1 class="ov-date">{{.DateHeading}}</h1>
       <p class="ov-sub">{{.Subtitle}}</p>
       <div class="ov-hero-actions">
-        <button type="button" class="btn-solid ov-hero-cta" @click="openNewInContentPane()">
-          {{icon "plus"}}New note
+        <button type="button" class="btn-solid ov-hero-cta" @click="go('/home/section?type=shorts')">
+          {{icon "plus"}}New short
         </button>
         {{with .MainBot}}
         <button type="button" class="btn-outline ov-hero-secondary" data-bot-id="{{.ID}}"
@@ -74,28 +74,28 @@
     {{end}}
   </header>
 
-  {{/* ── Airy Stat Rail: Vault counts + Bot avatar stack ────────────────── */}}
+  {{/* ── Stat Rail: Vault counts + Bot avatar stack ─────────────────────── */}}
   <section class="ov-stat-rail" aria-label="Vault overview">
     <div class="ov-rail-metrics">
       <button type="button" class="ov-rail-item" @click="go('/home/section?type=folder&path=%2F')">
-        <span class="ov-rail-label"><i class="ov-dot ov-dot--notes"></i>Notes</span>
+        <span class="ov-rail-label">Notes</span>
         <span class="ov-rail-val">{{.Vault.Notes}}</span>
       </button>
       <span class="ov-rail-sep" aria-hidden="true"></span>
       <button type="button" class="ov-rail-item" @click="selectKnowledgeIndex('')">
-        <span class="ov-rail-label"><i class="ov-dot ov-dot--knowledge"></i>Knowledge</span>
+        <span class="ov-rail-label">Knowledge</span>
         <span class="ov-rail-val">{{.Vault.Knowledge}}</span>
       </button>
       <span class="ov-rail-sep" aria-hidden="true"></span>
       <button type="button" class="ov-rail-item"
               {{if .Vault.MemoryUpdated}}title="Memory · updated {{.Vault.MemoryUpdated}}"{{end}}
               @click="go('/home/section?type=memory')">
-        <span class="ov-rail-label"><i class="ov-dot ov-dot--memory"></i>Memory</span>
+        <span class="ov-rail-label">Memory</span>
         <span class="ov-rail-val">{{.Vault.Memory}}</span>
       </button>
       <span class="ov-rail-sep" aria-hidden="true"></span>
       <button type="button" class="ov-rail-item" @click="go('/home/section?type=shorts')">
-        <span class="ov-rail-label"><i class="ov-dot ov-dot--shorts"></i>Shorts</span>
+        <span class="ov-rail-label">Shorts</span>
         <span class="ov-rail-val">{{.Vault.Shorts}}</span>
       </button>
     </div>
@@ -191,7 +191,7 @@
     </div>
     {{end}}
 
-    {{/* Right column: Standalone light cards for Open Tasks & Bot Agenda */}}
+    {{/* Right column: Grouped cards for Open Tasks & Bot Agenda */}}
     <div class="ov-col-side">
       <div class="ov-block ov-tasks" x-data="{expanded: false}">
         <div class="ov-sec-head">
@@ -219,7 +219,7 @@
         </ul>
         {{if gt (len .Tasks) .TaskCollapsed}}
         <button type="button" class="ov-more-btn" @click="expanded = !expanded">
-          <span x-show="!expanded">Show all {{len .Tasks}}</span>
+          <span x-show="!expanded">{{if gt .TaskTotal (len .Tasks)}}Show {{len .Tasks}} of {{.TaskTotal}}{{else}}Show all {{len .Tasks}}{{end}}</span>
           <span x-show="expanded" x-cloak>Show fewer</span>
         </button>
         {{end}}
