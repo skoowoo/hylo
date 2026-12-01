@@ -1,37 +1,25 @@
 {{define "shorts-deck"}}
 {{if .}}
-<section class="ov-deck-sec" aria-label="From your shorts" x-data="{idx: 0, total: {{len .}}}">
+<section class="ov-deck-sec" aria-label="From your shorts">
   <div class="ov-sec-head">
     <span class="ov-sec-title">{{icon "shorts"}}From your shorts</span>
-    <div class="ov-deck-ctrl">
-      {{if gt (len .) 1}}
-      <div class="ov-deck-nav">
-        <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Previous short" aria-label="Previous short"
-                @click="idx = (idx - 1 + total) % total">{{icon "chevron-left"}}</button>
-        <span class="ov-deck-pager" x-text="(idx + 1) + ' / ' + total">1 / {{len .}}</span>
-        <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Next short" aria-label="Next short"
-                @click="idx = (idx + 1) % total">{{icon "chevron-right"}}</button>
-      </div>
-      {{end}}
-      <button type="button" class="ov-sec-link" @click="go('/home/section?type=shorts')">View all</button>
-    </div>
+    <button type="button" class="ov-sec-link" @click="go('/home/section?type=shorts')">View all</button>
   </div>
   <div class="ov-quote-stage">
-    {{range $i, $s := .}}
+    {{range .}}
     <button type="button" class="ov-quote-card"
-            x-show="idx === {{$i}}"{{if gt $i 0}} x-cloak{{end}}
-            data-path="{{$s.Path}}" data-stamp="{{$s.Stamp}}"
-            title="Open short from {{$s.Date}}"
-            @click="window.openShortEntry && void window.openShortEntry($el.dataset.path, $el.dataset.stamp)">
-      <span class="ov-quote-mark" aria-hidden="true">“</span>
-      <span class="ov-quote-main">
-        <span class="ov-quote-text">{{$s.Excerpt}}</span>
-        <span class="ov-quote-meta">
-          <span>{{$s.Date}}</span>
-          <span>{{$s.Time}}</span>
-          {{if $s.Tag}}<span class="ov-quote-tag">#{{$s.Tag}}</span>{{end}}
-        </span>
+            data-path="{{.Path}}" data-stamp="{{.Stamp}}"
+            data-date="{{.Date}}" data-time="{{.Time}}" data-quote="{{.Quote}}"
+            title="Read short from {{.Date}}"
+            @click="window.openOverviewShort && window.openOverviewShort($el)">
+      <span class="ov-quote-text">{{.Excerpt}}</span>
+      <span class="ov-quote-meta">
+        <span>{{.Date}}</span>
+        <span>{{.Time}}</span>
+        {{if .Tag}}<span class="ov-quote-tag">#{{.Tag}}</span>{{end}}
       </span>
+      <template class="ov-quote-html">{{.HTML}}</template>
+      {{range .Images}}<span class="ov-quote-img" hidden data-img-src="{{.URL}}" data-img-name="{{.Name}}"></span>{{end}}
     </button>
     {{end}}
   </div>

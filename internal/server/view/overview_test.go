@@ -81,7 +81,7 @@ func TestOverviewDefaultAndContent(t *testing.T) {
 			t.Errorf("overview missing %s", want)
 		}
 	}
-	tasksIdx := strings.Index(out, `class="ov-task-list"`)
+	tasksIdx := strings.Index(out, `class="ov-task-list overlay-scroll"`)
 	agendasIdx := strings.Index(out, `class="ov-block ov-agendas"`)
 	if tasksIdx < 0 || agendasIdx < tasksIdx {
 		t.Fatalf("missing task list / agendas sections")

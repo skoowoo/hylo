@@ -47,7 +47,7 @@
               <span class="lb-sidebar-spacer"></span>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" data-copy-image :data-copy-image="lbImage() ? lbImage().src : ''" title="Copy image" aria-label="Copy image" x-show="lbImage()">{{icon "copy"}}</button>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Edit" aria-label="Edit"
-                      @click="lbEditShort()">{{icon "pencil"}}</button>
+                      x-show="lbData.short.id" @click="lbEditShort()">{{icon "pencil"}}</button>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Show in daily note" aria-label="Show in daily note"
                       @click="lbOpenShortDay()">{{icon "external-link"}}</button>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Close (Esc)" aria-label="Close"

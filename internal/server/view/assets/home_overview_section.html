@@ -16,8 +16,8 @@
       <h1 class="ov-date">{{.DateHeading}}</h1>
       <p class="ov-sub">{{.Subtitle}}</p>
       <div class="ov-hero-actions">
-        <button type="button" class="btn-solid ov-hero-cta" @click="go('/home/section?type=shorts')">
-          {{icon "plus"}}New short
+        <button type="button" class="btn-solid ov-hero-cta" @click="openNewInContentPane()">
+          {{icon "plus"}}New note
         </button>
         {{with .MainBot}}
         <button type="button" class="btn-outline ov-hero-secondary" data-bot-id="{{.ID}}"
@@ -51,16 +51,13 @@
         </svg>
         <span class="ov-ecg-now" aria-hidden="true"></span>
         {{range $.PulseWave.Points}}
-        <button type="button" class="ov-ecg-hit ov-ecg-hit--{{.Kind}}"
-                style="left:{{printf "%.2f" .XPct}}%;top:{{printf "%.2f" .YPct}}%"
-                title="{{.Label}}" data-bot-id="{{.BotID}}" data-label="{{.Label}}"
-                @mouseenter="readout = $el.dataset.label"
-                @focus="readout = $el.dataset.label"
-                @mouseleave="readout = ''"
-                @blur="readout = ''"
-                @click="selectChatAgentBot($el.dataset.botId)">
+        <span class="ov-ecg-hit ov-ecg-hit--{{.Kind}}"
+              style="left:{{printf "%.2f" .XPct}}%;top:{{printf "%.2f" .YPct}}%"
+              title="{{.Label}}" data-label="{{.Label}}"
+              @mouseenter="readout = $el.dataset.label"
+              @mouseleave="readout = ''">
           <span class="ov-ecg-dot"></span>
-        </button>
+        </span>
         {{end}}
       </div>
 
@@ -199,7 +196,7 @@
           {{if .TaskTotal}}<span class="ov-sec-count">{{.TaskTotal}}</span>{{end}}
         </div>
         {{if .Tasks}}
-        <ul class="ov-task-list">
+        <ul class="ov-task-list overlay-scroll" :class="expanded ? 'is-expanded' : ''">
           {{range $i, $t := .Tasks}}
           <li class="ov-task-item"{{if ge $i $.TaskCollapsed}} x-show="expanded" x-cloak{{end}}>
             <button type="button" class="ov-task-card"

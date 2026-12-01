@@ -189,14 +189,10 @@
   height: 18px;
   margin-left: -9px;
   margin-top: -9px;
-  padding: 0;
-  border: none;
   border-radius: var(--r-full);
-  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
 }
 
 .ov-ecg-dot {
@@ -224,13 +220,11 @@
   background: var(--s-err);
 }
 
-.ov-ecg-hit:hover .ov-ecg-dot,
-.ov-ecg-hit:focus-visible .ov-ecg-dot {
+.ov-ecg-hit:hover .ov-ecg-dot {
   box-shadow: 0 0 0 3px oklch(var(--ink) / 0.14);
 }
 
-.ov-ecg-hit--spoke:hover .ov-ecg-dot,
-.ov-ecg-hit--spoke:focus-visible .ov-ecg-dot {
+.ov-ecg-hit--spoke:hover .ov-ecg-dot {
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28);
 }
 
@@ -514,43 +508,43 @@
   }
 }
 
-/* ── Historical Shorts Quote Pager (home_shorts_deck.html) ──────────────────── */
+/* ── Historical Shorts (home_shorts_deck.html) ──────────────────────────────── */
 .ov-deck-sec {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.ov-deck-ctrl {
+.ov-quote-stage {
   display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ov-deck-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.ov-deck-pager {
-  min-width: 34px;
-  text-align: center;
-  font-size: var(--text-2xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .ov-quote-card {
-  width: 100%;
+  position: relative;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px 20px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 12px 24px;
   border: none;
-  border-radius: var(--r-lg);
-  background: var(--card-rest);
+  border-radius: var(--r-md);
+  background: transparent;
   text-align: left;
+  transition: background-color var(--motion-fast);
+}
+
+.ov-quote-card::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  border-radius: var(--r-full);
+  background: var(--line-edge);
   transition: background-color var(--motion-fast);
 }
 
@@ -558,22 +552,8 @@
   background: var(--card-hov);
 }
 
-.ov-quote-mark {
-  font-size: 1.5rem;
-  line-height: 1;
-  font-weight: 600;
-  color: var(--muted-soft);
-  flex-shrink: 0;
-  margin-top: -1px;
-  user-select: none;
-}
-
-.ov-quote-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
+.ov-quote-card:hover::before {
+  background: var(--accent);
 }
 
 .ov-quote-text {
@@ -581,7 +561,7 @@
   line-height: 1.6;
   color: var(--fg);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -658,6 +638,11 @@
   border-radius: var(--r-lg);
   background: var(--card-rest);
   overflow: hidden;
+}
+
+.ov-task-list.is-expanded {
+  max-height: 440px;
+  overflow-y: auto;
 }
 
 .ov-task-list > li + li,

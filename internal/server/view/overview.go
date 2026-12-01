@@ -11,9 +11,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hardhacker/hylo/internal/mate"
 	"github.com/hardhacker/hylo/internal/storage"
+	"github.com/hardhacker/hylo/internal/util"
 )
 
 const (
@@ -21,7 +23,7 @@ const (
 	overviewTaskCollapsed = 6
 	overviewPinnedMax     = 4
 	overviewAgendaMax     = 6
-	overviewShortsDeckMax = 6
+	overviewShortsDeckMax = 3
 	overviewPulseFetchMax = 60
 	overviewShortsDir     = "/_shorts"
 )
@@ -110,6 +112,9 @@ type overviewShortCard struct {
 	Path    string
 	Stamp   string // "2006-01-02 15:04:05" for openShortEntry
 	Excerpt string
+	HTML    template.HTML
+	Quote   bool
+	Images  []shortImage
 	Date    string // e.g. "Oct 29"
 	Time    string // e.g. "14:20"
 	Tag     string // first tag if any
@@ -338,10 +343,19 @@ func (vh *ViewHandler) buildOverviewShortsDeck(today time.Time) []overviewShortC
 		if len(c.entry.Tags) > 0 {
 			tag = c.entry.Tags[0]
 		}
+		text, imageNames := util.ExtractShortImages([]byte(c.entry.Content))
+		rendered, renderErr := util.MarkdownToHTMLFragmentTags(text)
+		if renderErr != nil {
+			rendered = []byte(template.HTMLEscapeString(string(text)))
+		}
+		images := vh.resolveShortImages(imageNames)
 		out = append(out, overviewShortCard{
 			Path:    c.entry.Path,
-			Stamp:   c.entry.CreatedAt.Format("2006-01-02 15:04:05"),
+			Stamp:   storage.ShortStamp(c.entry.CreatedAt),
 			Excerpt: c.excerpt,
+			HTML:    template.HTML(rendered), //nolint:gosec // server-rendered markdown
+			Quote:   len(images) == 0 && !strings.Contains(string(text), "\n") && utf8.RuneCount(text) <= shortQuoteMaxRunes,
+			Images:  images,
 			Date:    formatRelativeTime(c.entry.CreatedAt),
 			Time:    c.entry.CreatedAt.Format("15:04"),
 			Tag:     tag,

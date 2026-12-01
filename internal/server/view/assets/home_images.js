@@ -43,6 +43,25 @@ window.openShortViewer = function (card, index) {
   });
 };
 
+window.openOverviewShort = function (el) {
+  var tpl = el.querySelector('.ov-quote-html');
+  if (_lbOpen) _lbOpen({
+    short: {
+      id: '',
+      path: el.dataset.path || '',
+      stamp: el.dataset.stamp || '',
+      quote: el.dataset.quote === 'true',
+      html: tpl ? tpl.innerHTML : '',
+      date: el.dataset.date || '',
+      time: el.dataset.time || '',
+    },
+    images: Array.from(el.querySelectorAll('.ov-quote-img'), function (c) {
+      return { src: c.dataset.imgSrc, name: c.dataset.imgName };
+    }),
+    index: 0,
+  });
+};
+
 function extToType(ext) {
   var m = {
     '.jpg': 'JPEG Image', '.jpeg': 'JPEG Image', '.png': 'PNG Image',
@@ -153,8 +172,10 @@ function homeImagesMixin() {
       this.editShort(card);
     },
     lbOpenShortDay() {
+      var short = this.lbData && this.lbData.short;
       var card = this._lbShortCard();
       if (card) this.openShortDay(card, true);
+      else if (short && short.path && window.openShortEntry) window.openShortEntry(short.path, short.stamp || '');
     },
     async deleteLightboxImage() {
       var lb = this.lightbox;
