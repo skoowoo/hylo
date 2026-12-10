@@ -95,7 +95,7 @@
        .btn-outline — neutral tonal fill (--btn-bg ladder). Secondary/
        cancel/toolbar actions. The class name predates the borderless
        redesign and is kept so templates don't churn.
-       .btn-solid   — colored fill. Primary/destructive actions; add
+       .btn-solid   — contrast fill. Primary/destructive actions; add
        .btn-solid--danger for the latter.
        .btn-ghost   — no fill until hover, like .icon-btn-ghost. Header
        actions that sit beside ghost icon buttons and dropdowns.
@@ -123,13 +123,14 @@
        keeps specificity level with the :hover rule above so it wins. */
     .btn-outline.active:not(:disabled) { color: var(--control-active-fg); background: var(--btn-bg-on); }
 
-    .btn-solid { background: var(--accent); color: var(--accent-fg); }
-    .btn-solid:hover:not(:disabled) { background: var(--accent-hov); }
-    .btn-solid:active:not(:disabled) { opacity: 0.85; }
-    .btn-solid:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-solid { background: var(--contrast-bg); color: var(--contrast-fg); }
+    .btn-solid:hover:not(:disabled) { background: var(--contrast-hov); }
+    .btn-solid:active:not(:disabled) { background: var(--contrast-press); }
+    .btn-solid:disabled { background: var(--btn-bg); color: var(--muted-soft); cursor: not-allowed; }
 
     .btn-solid--danger { background: var(--s-err); color: var(--s-err-fg); }
-    .btn-solid--danger:hover:not(:disabled) { background: var(--s-err); opacity: 0.85; }
+    .btn-solid--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--s-err) 88%, var(--fg)); }
+    .btn-solid--danger:active:not(:disabled) { background: color-mix(in srgb, var(--s-err) 78%, var(--fg)); }
 
     /* Outline variant for a destructive action that shouldn't shout at
        rest — e.g. a per-row "Uninstall" repeated down a list, where
@@ -454,7 +455,7 @@
     textarea.field-input { resize: vertical; min-height: 60px; padding: 0.6rem 0.7rem; line-height: 1.5; }
 
     /* ── Shared segmented "pick one of N" toggle — tinted track + flat
-       buttons, raised .active thumb (--seg-thumb). One definition backs
+       buttons, contrast .active thumb (--seg-thumb). One definition backs
        every picker app-wide (graph color mode, settings
        pickers) so they can't drift apart in size. Padding is 3px (was 2px
        + 1px border) so the overall size is unchanged; inner radius is the
@@ -475,7 +476,7 @@
       line-height: 1;
     }
     .seg-btn:hover { color: var(--fg); background: var(--btn-bg); }
-    .seg-btn.active { background: var(--seg-thumb); color: var(--control-active-fg); }
+    .seg-btn.active { background: var(--seg-thumb); color: var(--contrast-fg); }
     .seg-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
     .seg-btn:disabled { opacity: 0.4; cursor: default; background: transparent; color: var(--muted); }
 

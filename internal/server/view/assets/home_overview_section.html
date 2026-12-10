@@ -118,8 +118,8 @@
   {{/* ── Asymmetric Split: Heatmap & Vault Echo (L) | Action Cards (R) ──── */}}
   <section class="ov-split" aria-label="Workspace overview">
 
-    {{/* Left column: Activity heatmap + From your vault + Favorites */}}
-    {{if or .Activity .ShortsDeck .Pinned}}
+    {{/* Left column: Activity heatmap + From your vault + Continue writing */}}
+    {{if or .Activity .ShortsDeck .RecentNotes}}
     <div class="ov-col-main">
       {{with .Activity}}
       <div class="ov-block ov-canvas-map" aria-label="Note activity">
@@ -164,22 +164,22 @@
 
       {{template "shorts-deck" .ShortsDeck}}
 
-      {{if .Pinned}}
-      <div class="ov-block ov-pinned" aria-label="Favorites">
+      {{if .RecentNotes}}
+      <div class="ov-block ov-recent" aria-label="Continue writing">
         <div class="ov-sec-head">
-          <span class="ov-sec-title">{{icon "favorite"}}Favorites</span>
-          <button type="button" class="ov-sec-link" @click="go('/home/section?type=pinned')">View all</button>
+          <span class="ov-sec-title">{{icon "pencil"}}Continue writing</span>
+          <button type="button" class="ov-sec-link" @click="go('/home/section?type=all')">View all</button>
         </div>
         <div class="ov-pinned-grid">
-          {{range .Pinned}}
+          {{range .RecentNotes}}
           <button type="button" class="ov-pin-card"
                   data-note-path="{{.Path}}" data-note-title="{{label .}}"
                   data-note-is-knowledge="{{.IsKnowledge}}" data-note-is-index="{{.IsIndex}}"
                   data-note-is-short="{{.IsShort}}" data-note-is-memory="{{.IsMemory}}"
-                  data-note-can-compile="{{.CanCompile}}" data-note-pinned="true"
+                  data-note-can-compile="{{.CanCompile}}" data-note-pinned="{{.Pinned}}"
                   @click="__hyloOpenNote($event.currentTarget)">
             <span class="ov-pin-title">{{label .}}</span>
-            {{if and .Dir (ne .Dir "/")}}<span class="ov-pin-meta">{{folderLabel .Dir}}</span>{{end}}
+            {{if or (and .Dir (ne .Dir "/")) .UpdatedAt}}<span class="ov-pin-meta">{{if and .Dir (ne .Dir "/")}}{{folderLabel .Dir}}{{if .UpdatedAt}} · {{end}}{{end}}{{.UpdatedAt}}</span>{{end}}
           </button>
           {{end}}
         </div>
@@ -261,21 +261,9 @@
   <section class="ov-stream-sec">
     <div class="ov-stream-head">
       <h2 class="ov-stream-title">{{icon "recent"}}{{.StreamHeading}}{{if .StreamMeta}}<span class="ov-stream-count">{{.StreamMeta}}</span>{{end}}</h2>
-      {{if or .ActivityGroups .Items}}
-      <div class="seg" role="group" aria-label="View mode">
-        <button type="button" class="seg-btn" :class="currentListView() === 'list' ? 'active' : ''"
-                @click="setListView('list')" title="List view">
-          {{icon "list"}}
-        </button>
-        <button type="button" class="seg-btn" :class="currentListView() === 'grid' ? 'active' : ''"
-                @click="setListView('grid')" title="Grid view">
-          {{icon "grid"}}
-        </button>
-      </div>
-      {{end}}
     </div>
 
-    <div class="ov-stream home-list-body" :class="{'is-grid': currentListView() === 'grid'}">
+    <div class="ov-stream home-list-body">
       {{if .ActivityGroups}}
         {{range .ActivityGroups}}
         <div class="ov-day-group" data-day="{{.Date}}">

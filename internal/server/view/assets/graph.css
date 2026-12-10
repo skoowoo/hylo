@@ -3,33 +3,23 @@
       flex: 1; width: 100%; background: var(--bg);
     }
 
-    /* ── Zoom controls ───────────────────────────────────────── */
-    /* Borderless and compact — floats over the canvas, so a tinted track
-       is enough to separate it from the nodes underneath. */
-    .graph-toolbar {
-      position: absolute;
-      top: 10px; left: 10px;
-      z-index: 15;
-      display: flex;
-      align-items: stretch;
-      gap: 6px;
-    }
-
-    .graph-zoom-controls,
+    /* ── Bottom canvas controls (aligned to the pane's 14px inset) ─── */
     .seg.graph-color-mode {
-      display: flex;
-      gap: 1px;
-      padding: 2px;
-      background: var(--surface-soft);
-      border: none;
-      border-radius: var(--r-md);
+      position: absolute; bottom: 14px; left: 14px; z-index: 15;
+      display: flex; gap: 1px; padding: 2px;
+      background: var(--surface-soft); border: none; border-radius: var(--r-md);
+    }
+    .graph-zoom-controls {
+      position: absolute; bottom: 14px; right: 14px; z-index: 15;
+      display: flex; gap: 1px; padding: 2px;
+      background: var(--surface-soft); border: none; border-radius: var(--r-md);
     }
 
     .graph-zoom-btn.icon-btn-ghost { width: 22px; height: 22px; }
     .graph-zoom-btn.icon-btn-ghost svg { width: 12px; height: 12px; }
 
     .graph-color-mode .seg-btn {
-      height: auto; padding: 0 0.5rem;
+      height: 22px; padding: 0 8px;
       font-size: var(--text-2xs);
     }
 
@@ -59,62 +49,20 @@
 
     .graph-tooltip.visible { opacity: 1; }
 
-    /* ── Node info panel — compact floating card, top-right ──── */
-    .graph-node-panel {
-      position: absolute;
-      top: 12px; right: 12px;
-      z-index: 20;
-      width: 220px;
-      background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-      border: var(--bd-w) solid var(--float-bd);
-      box-shadow: var(--float-shadow);
+    /* ── Quiet bottom-center focus pill (title lives in the editor pane beside it) ── */
+    .graph-focus-pill {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 15; height: 26px; padding: 0 4px 0 10px;
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface-soft);
       border-radius: var(--r-md);
-      padding: 0.85rem 0.9rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .graph-node-panel.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .graph-node-panel-row {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-
-    /* Structure/size come from the shared .badge.badge--sm (base.css);
-       only the entity-type color and text treatment are local. */
-    .graph-node-panel-type {
-      background: var(--entity-type-bg);
-      color: var(--fg);
-      text-transform: lowercase;
-    }
-
-    .graph-node-panel-edges {
-      font-size: var(--text-2xs);
-      color: var(--muted);
+      font-size: var(--text-2xs); color: var(--muted);
       white-space: nowrap;
-      flex: 1;
+      opacity: 0; pointer-events: none;
     }
-
-    /* Base shape/hover comes from the shared .icon-btn-ghost component
-       (base.css) — this is a one-off smaller size tier (20px/12px, tighter
-       than the shared default or the --sm modifier), so it overrides those
-       two dimensions directly rather than adding a third size modifier for
-       a single caller. */
+    .graph-focus-pill.open { opacity: 1; pointer-events: auto; }
+    .graph-focus-type { color: var(--fg-2); font-weight: var(--fw-medium); }
+    .graph-focus-sep { color: var(--muted-soft); }
+    .graph-focus-edges { font-variant-numeric: tabular-nums; }
     .graph-node-panel-close { width: 20px; height: 20px; }
-    .graph-node-panel-close svg { width: 12px; height: 12px; }
-
-    .graph-node-panel-title {
-      font-size: var(--text-body);
-      font-weight: var(--fw-semibold);
-      color: var(--fg);
-      line-height: var(--lh-snug);
-      word-break: break-word;
-    }
+    .graph-node-panel-close svg { width: 11px; height: 11px; }

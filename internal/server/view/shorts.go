@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"image"
@@ -28,49 +29,66 @@ type shortsStreamGroup struct {
 	Entries     []shortRenderedEntry
 }
 
-type shortsMonthItem struct {
-	Abbr      string // "Jun"
-	Year      string // "2026"
-	YM        string // "2026-06"
-	IsCurrent bool
-}
-
 type shortsStreamPageData struct {
-	Groups           []shortsStreamGroup
-	Cursor           string // RFC3339 of the oldest entry shown — load-more cursor
-	HasMore          bool
-	Tag              string   // the #tag the feed is filtered to, "" for all
-	Tags             []string // the shorts' most used tags, plus Tag when it isn't among them
-	Months           []shortsMonthItem
-	ActiveMonthLabel string // "Sep 2026" — the month-picker trigger's own label
+	Groups       []shortsStreamGroup
+	Cursor       string // RFC3339 of the oldest entry shown — load-more cursor
+	HasMore      bool
+	Tag          string    // the #tag the feed is filtered to, "" for all
+	Tags         []tagItem // all short tags with counts, plus Tag when it has no shorts yet
+	CalendarJSON string
+	SelectedDay  string
 }
 
 type shortRenderedEntry struct {
-	ID     string
-	Hash   string
-	Path   string // the daily file
-	Stamp  string // the entry's heading time, for jumping to it in the daily file
-	Time   string
-	Tags   string // space-separated normalized #tags, so live sync can tell a card out of a filtered feed
-	HTML   template.HTML
-	Quote  bool         // one short line, no images: the grid view sets it large
-	Images []shortImage // attachments, rendered below HTML (stream) or as a cover (grid)
-	Thumbs int          // grid card's thumb-row columns under the cover
-	More   int          // images past the grid card's cover + three thumbs
+	ID        string
+	Hash      string
+	Path      string // the daily file
+	Stamp     string // the entry's heading time, for jumping to it in the daily file
+	Time      string
+	Tags      string // space-separated normalized #tags, so live sync can tell a card out of a filtered feed
+	HTML      template.HTML
+	Quote     bool         // one short line, no images: the grid view sets it large
+	Images    []shortImage // attachments, rendered below HTML (stream) or as a cover (grid)
+	ImageRows []shortImageRow
+	Thumbs    int // grid card's thumb-row columns under the cover
+	More      int // images past the grid card's cover + three thumbs
 }
 
 // shortImage carries the image's own aspect ratio so a grid card is laid out
 // at its final height before the image loads.
 type shortImage struct {
-	Name   string
-	URL    string
-	Aspect string
+	Name         string
+	URL          string
+	Aspect       string
+	StreamAspect string
+}
+
+type shortImageRow struct {
+	Images  []shortImage
+	Columns string
+}
+
+func shortImageRows(images []shortImage) []shortImageRow {
+	var rows []shortImageRow
+	for len(images) > 0 {
+		n := min(3, len(images))
+		if len(images) == 4 {
+			n = 2
+		}
+		items := images[:n]
+		columns := make([]string, n)
+		for i, img := range items {
+			columns[i] = img.StreamAspect + "fr"
+		}
+		rows = append(rows, shortImageRow{Images: items, Columns: strings.Join(columns, " ")})
+		images = images[n:]
+	}
+	return rows
 }
 
 const (
 	shortQuoteMaxRunes = 80
 	shortGridImages    = 4
-	shortsTagRowMax    = 40 // the row shows as many as its width fits
 )
 
 // Cover ratios are clamped like a photo feed's: no taller than 3:4, no wider than 3:2.
@@ -81,7 +99,7 @@ const (
 
 var shortImageRatios sync.Map // abs path + mtime → float64 width/height
 
-func (vh *ViewHandler) shortImageAspect(img storage.Image) string {
+func (vh *ViewHandler) shortImageRatio(img storage.Image) float64 {
 	ratio := 4.0 / 3
 	abs := vh.vault.OsImagePath(img)
 	key := abs + "@" + img.UpdatedAt.String()
@@ -94,8 +112,7 @@ func (vh *ViewHandler) shortImageAspect(img storage.Image) string {
 		}
 		f.Close()
 	}
-	ratio = min(max(ratio, shortCoverMinRatio), shortCoverMaxRatio)
-	return fmt.Sprintf("%.4f", ratio)
+	return ratio
 }
 
 // resolveShortImages resolves each ![[name]] embed a short carries; names that
@@ -107,7 +124,14 @@ func (vh *ViewHandler) resolveShortImages(names []string) []shortImage {
 		if err != nil || len(imgs) == 0 {
 			continue
 		}
-		items = append(items, shortImage{imgs[0].Name, imageThumbURL(imgs[0]), vh.shortImageAspect(imgs[0])})
+		img := imgs[0]
+		ratio := vh.shortImageRatio(img)
+		streamRatio := min(max(ratio, 0.6), 2.0)
+		items = append(items, shortImage{
+			Name: img.Name, URL: imageThumbURL(img),
+			Aspect:       fmt.Sprintf("%.4f", min(max(ratio, shortCoverMinRatio), shortCoverMaxRatio)),
+			StreamAspect: fmt.Sprintf("%.4f", streamRatio),
+		})
 	}
 	return items
 }
@@ -176,78 +200,83 @@ func (vh *ViewHandler) shortGroups(entries []storage.ShortEntry) []shortsStreamG
 		}
 		images := vh.resolveShortImages(imageNames)
 		groups[idx].Entries = append(groups[idx].Entries, shortRenderedEntry{
-			ID:     e.ID,
-			Hash:   e.Hash,
-			Path:   e.Path,
-			Stamp:  storage.ShortStamp(e.CreatedAt),
-			Time:   e.CreatedAt.Format("15:04"),
-			Tags:   strings.Join(e.Tags, " "),
-			HTML:   template.HTML(rendered), //nolint:gosec // server-rendered markdown
-			Quote:  len(images) == 0 && !strings.Contains(string(text), "\n") && utf8.RuneCount(text) <= shortQuoteMaxRunes,
-			Images: images,
-			Thumbs: min(max(len(images)-1, 1), shortGridImages-1),
-			More:   max(len(images)-shortGridImages, 0),
+			ID:        e.ID,
+			Hash:      e.Hash,
+			Path:      e.Path,
+			Stamp:     storage.ShortStamp(e.CreatedAt),
+			Time:      e.CreatedAt.Format("15:04"),
+			Tags:      strings.Join(e.Tags, " "),
+			HTML:      template.HTML(rendered), //nolint:gosec // server-rendered markdown
+			Quote:     len(images) == 0 && !strings.Contains(string(text), "\n") && utf8.RuneCount(text) <= shortQuoteMaxRunes,
+			Images:    images,
+			ImageRows: shortImageRows(images),
+			Thumbs:    min(max(len(images)-1, 1), shortGridImages-1),
+			More:      max(len(images)-shortGridImages, 0),
 		})
 	}
 	return groups
 }
 
-// loadMonthsWithEntries returns the months (within the last 24 calendar
-// months) that actually have at least one short note, newest-first, plus the
-// current month even when it's empty — these back the "jump to month" select
-// in the Shorts header (see homeShortsSectionHTML), so an empty month never
-// disappears from it mid-browse. activeYM is the YYYY-MM that should be
-// marked selected (typically today's month or the ?from= param value) and is
-// likewise always kept even without entries. Skipping empty months keeps the
-// list a short, meaningful one instead of 24 mostly-blank options.
-func (vh *ViewHandler) loadMonthsWithEntries(activeYM string) []shortsMonthItem {
-	notes, _ := vh.vault.ListAllNotes(storage.ListOptions{
-		OnlyKinds: []storage.Kind{storage.KindShort},
-	})
-
-	monthSet := make(map[string]bool)
-	for _, n := range notes {
-		date := strings.TrimSuffix(n.Name, ".md")
-		if len(date) == 10 {
-			monthSet[date[:7]] = true
-		}
-	}
-	monthSet[time.Now().Format("2006-01")] = true
-	monthSet[activeYM] = true
-
-	base := time.Date(time.Now().Year(), time.Now().Month(), 1, 0, 0, 0, 0, time.Local)
-
-	var items []shortsMonthItem
-	for i := 0; i < 24; i++ {
-		t := base.AddDate(0, -i, 0)
-		ym := t.Format("2006-01")
-		if !monthSet[ym] {
-			continue
-		}
-		items = append(items, shortsMonthItem{
-			Abbr:      t.Format("Jan"),
-			Year:      t.Format("2006"),
-			YM:        ym,
-			IsCurrent: ym == activeYM,
-		})
-	}
-	return items
+type shortsCalendarData struct {
+	Month     string         `json:"month"`
+	Today     string         `json:"today"`
+	Days      map[string]int `json:"days"`
+	FirstYear int            `json:"firstYear"`
 }
 
-// shortsTagRow is the feed's tag row: the most used tags, with the filtered
-// tag kept in it even when it's rarer than those, or on no short at all.
-func (vh *ViewHandler) shortsTagRow(selected string) []string {
+func (vh *ViewHandler) loadShortsCalendar(month time.Time, tag string) (shortsCalendarData, error) {
+	entries, err := vh.vault.ListShortEntries(storage.ShortListOptions{
+		After: month, Before: month.AddDate(0, 1, 0), Tag: tag,
+	})
+	if err != nil {
+		return shortsCalendarData{}, err
+	}
+	now := time.Now()
+	data := shortsCalendarData{Month: month.Format("2006-01"), Today: now.Format("2006-01-02"), Days: map[string]int{}, FirstYear: now.Year()}
+	for _, e := range entries {
+		data.Days[e.CreatedAt.Format("2006-01-02")]++
+	}
+	notes, err := vh.vault.ListAllNotes(storage.ListOptions{OnlyKinds: []storage.Kind{storage.KindShort}})
+	if err != nil {
+		return data, err
+	}
+	for _, n := range notes {
+		if day, err := time.Parse("2006-01-02", strings.TrimSuffix(n.Name, ".md")); err == nil && day.Year() < data.FirstYear {
+			data.FirstYear = day.Year()
+		}
+	}
+	return data, nil
+}
+
+func (vh *ViewHandler) ShortsCalendar(w http.ResponseWriter, r *http.Request) {
+	month, err := time.ParseInLocation("2006-01", r.URL.Query().Get("month"), time.Local)
+	if err != nil {
+		http.Error(w, "invalid month", http.StatusBadRequest)
+		return
+	}
+	data, err := vh.loadShortsCalendar(month, util.NormalizeTag(r.URL.Query().Get("tag")))
+	if err != nil {
+		http.Error(w, "could not load calendar", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(data)
+}
+
+// shortsTagRow returns the shorts' tags with counts, keeping the selected tag
+// visible even when no short currently carries it.
+func (vh *ViewHandler) shortsTagRow(selected string) []tagItem {
 	counts, _ := vh.vault.ShortTagCounts()
-	var tags []string
+	tags := make([]tagItem, 0, len(counts)+1)
 	found := selected == ""
 	for i, c := range counts {
-		if i < shortsTagRowMax || c.Tag == selected {
-			tags = append(tags, c.Tag)
+		if i < tagWallMaxTags || c.Tag == selected {
+			tags = append(tags, tagItem{Name: c.Tag, Count: int(c.Count)})
 			found = found || c.Tag == selected
 		}
 	}
 	if !found {
-		tags = append(tags, selected)
+		tags = append(tags, tagItem{Name: selected, Count: 0})
 	}
 	return tags
 }
@@ -283,12 +312,18 @@ func (vh *ViewHandler) ShortsStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var continuation *shortsStreamGroup
+	if len(groups) > 0 && groups[0].Day == before.In(time.Local).Format("2006-01-02") {
+		continuation = &groups[0]
+		groups = groups[1:]
+	}
 	data := struct {
-		Groups  []shortsStreamGroup
-		Cursor  string
-		HasMore bool
-		Tag     string
-	}{groups, cursor, hasMore, tag}
+		Groups       []shortsStreamGroup
+		Continuation *shortsStreamGroup
+		Cursor       string
+		HasMore      bool
+		Tag          string
+	}{groups, continuation, cursor, hasMore, tag}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := views.ExecuteTemplate(w, "shorts_stream.html", data); err != nil {
@@ -323,7 +358,7 @@ func (vh *ViewHandler) ShortsTags(w http.ResponseWriter, r *http.Request) {
 	tag := util.NormalizeTag(r.URL.Query().Get("tag"))
 	data := struct {
 		Tag  string
-		Tags []string
+		Tags []tagItem
 	}{tag, vh.shortsTagRow(tag)}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := views.ExecuteTemplate(w, "shorts-tags", data); err != nil {

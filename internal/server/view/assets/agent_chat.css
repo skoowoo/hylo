@@ -1,7 +1,18 @@
     /* .sec (home.css) is also the positioning context for .chat-input-outer,
        which floats over the bottom of .chat-scroll — see .chat-input-outer. */
     .chat-main {
-      background: var(--bg);
+      background: transparent;
+    }
+    .chat-main::before {
+      content: "";
+      position: absolute;
+      top: var(--toolbar-h);
+      left: 0;
+      right: 0;
+      height: 14px;
+      background: linear-gradient(to bottom, var(--bg), transparent);
+      pointer-events: none;
+      z-index: 2;
     }
 
     /* The header names the bot and the open chat, and opens the list of its chats.
@@ -10,26 +21,228 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex: 0 1 auto;
       min-width: 0;
-      max-width: min(32rem, 70%);
       height: var(--btn-h-xs);
       margin-left: calc(-1 * var(--space-xs));
       padding: 0 var(--space-xs);
       border: 0;
+      border-radius: var(--r-sm);
       background: transparent;
       font-size: var(--text-sm);
-      color: var(--fg-2);
+      color: var(--fg);
       cursor: pointer;
     }
     .chat-switch:hover:not(:disabled),
     .chat-switch[aria-expanded="true"] { background: var(--icon-hov); color: var(--fg); }
     .chat-switch:disabled { cursor: default; }
-    .chat-switch-bot { flex-shrink: 0; color: var(--muted); }
-    .chat-switch-sep { flex-shrink: 0; color: var(--muted-soft); }
-    .chat-switch-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .chat-switch svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--muted); }
+    .chat-switch-avatar { flex-shrink: 0; width: 18px; height: 18px; }
+    .chat-switch-bot { flex-shrink: 0; color: var(--muted); font-weight: var(--fw-regular); }
+    .chat-switch-sep { flex-shrink: 0; color: var(--muted-soft); opacity: 0.7; }
+    .chat-switch-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-medium); color: var(--fg); }
+    .chat-switch > svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--muted); }
 
     .cselect-dropdown.chat-switch-menu { width: 22rem; max-height: min(28rem, 70vh); overflow-y: auto; }
+
+    /* ── Main Bot 24h Pulse Popover ─────────────────────────────── */
+    .chat-pulse-btn[aria-expanded="true"] {
+      background: var(--icon-hov);
+      color: var(--fg);
+    }
+
+    .chat-pulse-pop {
+      position: absolute;
+      top: calc(var(--toolbar-h) + 4px);
+      right: 12px;
+      width: min(356px, calc(100% - 24px));
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+      border: var(--bd-w) solid var(--float-bd);
+      border-radius: var(--r-xl);
+      box-shadow: var(--float-shadow);
+      z-index: 260;
+    }
+    .chat-pulse-pop[hidden] { display: none; }
+
+    .chat-pulse-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .chat-pulse-avatar {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .chat-pulse-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .chat-pulse-title {
+      font-size: var(--text-xs);
+      font-weight: var(--fw-medium);
+      color: var(--fg);
+      line-height: 1.3;
+    }
+
+    .chat-pulse-stat {
+      font-size: var(--text-2xs);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chat-pulse-link {
+      flex-shrink: 0;
+      padding: 3px 8px;
+      border: none;
+      border-radius: var(--r-sm);
+      background: transparent;
+      font-family: inherit;
+      font-size: var(--text-2xs);
+      font-weight: var(--fw-medium);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color var(--motion-fast), background-color var(--motion-fast);
+    }
+    .chat-pulse-link:hover {
+      color: var(--fg);
+      background: var(--icon-hov);
+    }
+
+    .chat-pulse-stage {
+      position: relative;
+      height: 56px;
+      border-radius: var(--r-md);
+      background: oklch(var(--ink) / 0.03);
+    }
+
+    .chat-pulse-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .chat-pulse-base {
+      fill: none;
+      stroke: oklch(var(--ink) / 0.24);
+      stroke-width: 1.35;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chat-pulse-spoke {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .chat-pulse-now {
+      position: absolute;
+      right: 0;
+      top: 67.86%;
+      width: 5px;
+      height: 5px;
+      margin-top: -2.5px;
+      margin-right: -2.5px;
+      border-radius: var(--r-full);
+      background: oklch(var(--ink) / 0.36);
+      pointer-events: none;
+    }
+
+    .chat-pulse-points {
+      position: absolute;
+      inset: 0;
+    }
+
+    .chat-pulse-hit {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-radius: var(--r-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-pulse-dot {
+      display: block;
+      border-radius: var(--r-full);
+      transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
+    }
+
+    .chat-pulse-hit--spoke .chat-pulse-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      box-shadow: 0 0 0 2px var(--glass-bg);
+    }
+
+    .chat-pulse-hit--silent .chat-pulse-dot {
+      width: 4px;
+      height: 4px;
+      background: oklch(var(--ink) / 0.38);
+    }
+
+    .chat-pulse-hit--failed .chat-pulse-dot {
+      width: 4.5px;
+      height: 4.5px;
+      background: var(--s-err);
+    }
+
+    .chat-pulse-hit:hover .chat-pulse-dot {
+      box-shadow: 0 0 0 3px oklch(var(--ink) / 0.14);
+    }
+
+    .chat-pulse-hit--spoke:hover .chat-pulse-dot {
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28);
+    }
+
+    .chat-pulse-hit--silent:hover .chat-pulse-dot {
+      background: var(--fg);
+    }
+
+    .chat-pulse-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--text-3xs);
+      line-height: 1;
+      color: var(--muted-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-pulse-readout {
+      margin: 4px 0 0;
+      padding-top: 8px;
+      border-top: var(--bd-w) solid var(--line-hair);
+      font-size: var(--text-xs);
+      line-height: 1.45;
+      color: var(--fg-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .chat-pulse-readout[hidden] { display: none; }
 
     /* ── Messages ───────────────────────────────────────────────── */
     /* .chat-scroll is the full-width scroll viewport (its overlay bar sits
@@ -39,14 +252,14 @@
        message column and the composer line up. */
     .chat-scroll {
       overflow-x: hidden;
-      /* No bottom padding: the spacer below is the one bottom clearance. A
-         padding here stacked on it, so the last reply rested 72px above the
-         composer card. */
-      padding: 1.5rem 1.5rem 0;
+      padding: 14px 16px 0;
       align-items: center;
       contain: layout style;
       /* chat_view.js keeps the reader's place itself, the same in every engine. */
       overflow-anchor: none;
+    }
+    .home-shell.ai-pane-expanded .chat-scroll {
+      padding: 20px 24px 0;
     }
     /* Scrolls from the bottom while stuck, so the thread stays exactly flush as
        it grows with no scrollTop writes (WebKit rounds those to whole pixels). */
@@ -80,7 +293,7 @@
       position: absolute;
       /* Whole pixels: its press scale ends with a jump at a half pixel. */
       left: round(down, 50% - 16px, 1px);
-      bottom: calc(var(--chat-composer-h, 88px) + 1.75rem);
+      bottom: calc(var(--chat-composer-h, 72px) - 4px);
       width: 32px;
       height: 32px;
       display: flex;
@@ -113,6 +326,9 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
+      gap: 1.25rem;
+    }
+    .home-shell.ai-pane-expanded .chat-scroll-inner {
       gap: 1.5rem;
     }
 
@@ -185,35 +401,30 @@
     }
 
     .msg-user-wrap {
-      max-width: 72%;
+      max-width: 85%;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       gap: 0.25rem;
     }
+    .home-shell.ai-pane-expanded .msg-user-wrap {
+      max-width: 72%;
+    }
 
-    /* .msg-user-bubble.prose (compound selector, not just .msg-user-bubble)
-       — needed to out-specificity .prose's own base rules (note_shared_
-       prose.css's color/font-size), the same trick .msg-body .prose below
-       already relies on: two classes beats .prose's one regardless of which
-       stylesheet loads later in the concatenated <style> block. Rendered
-       through renderMarkdown() (same as assistant replies) so [[wiki-links]]
-       — including the ones @ mention inserts — actually turn into links
-       instead of showing as literal bracket text; marked's breaks:true
-       (set globally) reproduces the old plain-text white-space:pre-wrap
-       line-break behavior via real <br>s, so that property is dropped. */
     .msg-user-bubble.prose {
       max-width: 100%;
-      padding: 0.6rem 0.875rem;
+      padding: 0.5rem 0.8rem;
       background: var(--surface-soft);
       border-radius: var(--r-lg);
       color: var(--fg);
-      /* Chat is a stream of short exchanges, not long-form prose, so it
-         reads one tier down from editor/reader-scale type. Matches
-         .msg-body .prose below. */
-      font-size: var(--text-md);
-      line-height: 1.75;
+      font-size: var(--text-base);
+      line-height: 1.55;
       word-break: break-word;
+    }
+    .home-shell.ai-pane-expanded .msg-user-bubble.prose {
+      padding: 0.6rem 0.875rem;
+      font-size: var(--text-md);
+      line-height: 1.65;
     }
     .msg-user-bubble.prose > :last-child { margin-bottom: 0; }
 
@@ -288,17 +499,13 @@
       gap: var(--row-gap);
     }
 
-    /* Assistant markdown — reuse .prose from noteSharedCSS (same tokens as
-       the note editor's prose) but sized down a tier from the reading-view
-       default: this is chat, not editing content, so one size under
-       editor-scale (--text-md, 15px vs --text-body, 16px) reads better;
-       the loose 1.75 leading stays the same as the editor's paragraphs.
-       Headings/inline code stay proportional (.prose sizes them in em off
-       this). */
     .msg-body .prose {
-      font-size: var(--text-md);
+      font-size: var(--text-base);
       word-break: break-word;
       min-width: 0;
+    }
+    .home-shell.ai-pane-expanded .msg-body .prose {
+      font-size: var(--text-md);
     }
 
     .msg-body .prose> :last-child,
@@ -326,22 +533,34 @@
 
     .msg-body .prose p,
     .msg-body .prose li {
-      line-height: 1.75;
+      line-height: 1.62;
+    }
+    .home-shell.ai-pane-expanded .msg-body .prose p,
+    .home-shell.ai-pane-expanded .msg-body .prose li {
+      line-height: 1.72;
     }
 
     .msg-body .prose p {
-      margin-bottom: 0.75em;
+      margin-bottom: 0.7em;
     }
 
     .msg-body .prose ul,
     .msg-body .prose ol {
       margin-top: 0;
-      margin-bottom: 0.75em;
+      margin-bottom: 0.7em;
+      padding-left: 1.15em;
     }
 
     .msg-body .prose li {
-      margin-top: 0.15em;
-      margin-bottom: 0.15em;
+      margin-top: 0.32em;
+      margin-bottom: 0.32em;
+    }
+    .msg-body .prose ul > li::marker {
+      color: var(--muted-soft);
+    }
+    .msg-body .prose ol > li::marker {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .seg-trace {
@@ -784,6 +1003,7 @@
       align-items: center;
       gap: 0.5rem;
       min-height: 22px;
+      margin-top: 2px;
     }
 
     /* A part that shows up after its row was built (notes, a failed run's
@@ -820,7 +1040,6 @@
       pointer-events: none;
       transition:
         grid-template-rows var(--motion-view) ease,
-        opacity var(--motion-fast) ease,
         margin-top var(--motion-view) ease;
     }
     .chat-dismiss.is-open {
@@ -904,10 +1123,22 @@
       border-radius: var(--r-xs);
       border: none;
       background: transparent;
-      color: color-mix(in srgb, var(--muted) 50%, transparent);
+      color: color-mix(in srgb, var(--muted) 55%, transparent);
       cursor: pointer;
       transition: color var(--motion-fast), background var(--motion-fast);
       padding: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .msg-row-assistant:nth-last-child(2) .msg-copy-btn {
+      opacity: 0.55;
+      pointer-events: auto;
+    }
+    .msg-row-assistant:hover .msg-copy-btn,
+    .msg-row-assistant:focus-within .msg-copy-btn,
+    .msg-copy-btn.copied {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .msg-copy-btn:hover {
@@ -933,25 +1164,25 @@
        .chat-scroll-spacer (this panel's measured height) is what lets a
        message scroll up far enough to clear it. */
     .chat-input-outer {
-      --composer-gap: 1.5rem;
+      --composer-gap: 1rem;
       position: absolute;
       /* Stacking context so the completion list's z-index stays in this layer and its blur still reaches the thread. */
       z-index: 0;
-      /* Full width like .chat-scroll, so the composer centres on the thread's
-         column; the overlay bar (z-index 3) draws above it. */
       left: 0; right: 0;
       bottom: 0;
-      padding: var(--composer-gap) 1.5rem 1.25rem 1.5rem;
-      /* The panel's own box (top clearance, padding, side gutters beyond
-         .chat-ac-wrap's max-width) must not swallow clicks/wheel-scroll meant
-         for the messages underneath — only the actual composer should. */
+      padding: var(--composer-gap) 12px 12px;
+      background: linear-gradient(to top, var(--bg) 52%, color-mix(in srgb, var(--bg) 78%, transparent) 78%, transparent);
       pointer-events: none;
+    }
+    .home-shell.ai-pane-expanded .chat-input-outer {
+      --composer-gap: 1.25rem;
+      padding: var(--composer-gap) 24px 18px;
     }
 
     .chat-ac-wrap {
       position: relative;
       width: 100%;
-      max-width: 48rem; /* matches .chat-scroll-inner so composer lines up with the messages above it */
+      max-width: 48rem;
       margin-inline: auto;
       pointer-events: auto;
     }
@@ -959,8 +1190,8 @@
     .chat-ac-panel {
       display: flex;
       position: absolute;
-      left: 1.5rem;
-      right: 1.5rem;
+      left: 12px;
+      right: 12px;
       bottom: calc(100% - var(--composer-gap) + 4px);
       max-width: 48rem;
       margin-inline: auto;
@@ -973,8 +1204,12 @@
       border: var(--bd-w) solid var(--float-bd);
       border-radius: var(--r-xl);
       box-shadow: var(--float-shadow);
-      overflow: hidden; /* clips the scrollable list to the panel's rounded corners */
+      overflow: hidden;
       z-index: 200;
+    }
+    .home-shell.ai-pane-expanded .chat-ac-panel {
+      left: 24px;
+      right: 24px;
     }
     /* Above the scrolling list, so it never scrolls away. */
     .ac-head {
@@ -1117,6 +1352,11 @@
       border-radius: calc(var(--btn-h) / 2 + var(--composer-pad) + var(--bd-w));
       padding: var(--composer-pad);
       box-shadow: var(--float-shadow);
+      transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+    }
+    .chat-input-card:focus-within {
+      border-color: color-mix(in srgb, var(--fg) 22%, transparent);
+      background: color-mix(in srgb, var(--fg) 2.5%, var(--glass-bg));
     }
 
     .chat-input-row {
@@ -1169,18 +1409,23 @@
       grid-area: text;
       align-self: center;
       min-width: 0;
+      padding-inline: var(--caret-room);
       pointer-events: none;
       user-select: none;
     }
 
     .chat-hint-name {
       display: block;
-      font-size: var(--text-md);
+      font-size: var(--text-base);
       line-height: 1.4;
-      color: var(--muted-soft);
+      color: var(--muted);
+      opacity: 0.72;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .home-shell.ai-pane-expanded .chat-hint-name {
+      font-size: var(--text-md);
     }
 
 
@@ -1199,11 +1444,14 @@
       margin-inline: calc(-1 * var(--caret-room));
       max-height: 6lh;
       overflow-y: auto;
-      font-size: var(--text-md);
+      font-size: var(--text-base);
       line-height: 1.4;
       /* --fade-top (chat_view.js): the top line dims once text sits above it, but stays whole. */
       -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0, #000 var(--fade-top, 0px));
       mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0, #000 var(--fade-top, 0px));
+    }
+    .home-shell.ai-pane-expanded .chat-input-scroll {
+      font-size: var(--text-md);
     }
 
     /* --grow-floor (__hyloAutoResize) holds the height while text is only
@@ -1243,17 +1491,17 @@
       border: none;
       border-radius: var(--r-full);
       cursor: pointer;
-      background: var(--fg);
-      color: var(--bg);
+      background: var(--contrast-bg);
+      color: var(--contrast-fg);
       transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, transform var(--motion-fast) ease;
     }
 
     .chat-send-circle:hover:not(:disabled) {
-      background: color-mix(in oklch, var(--fg) 85%, var(--bg));
+      background: var(--contrast-hov);
     }
 
     .chat-send-circle:active:not(:disabled) {
-      background: color-mix(in oklch, var(--fg) 75%, var(--bg));
+      background: var(--contrast-press);
       transform: scale(0.9);
     }
 
@@ -1283,17 +1531,17 @@
       border: none;
       border-radius: var(--r-full);
       cursor: pointer;
-      background: var(--fg);
-      color: var(--bg);
+      background: var(--contrast-bg);
+      color: var(--contrast-fg);
       transition: background-color var(--motion-fast) ease;
     }
 
     .chat-stop-circle:hover {
-      background: color-mix(in oklch, var(--fg) 85%, var(--bg));
+      background: var(--contrast-hov);
     }
 
     .chat-stop-circle:active:not(:disabled) {
-      background: color-mix(in oklch, var(--fg) 75%, var(--bg));
+      background: var(--contrast-press);
     }
 
     .chat-stop-circle:disabled {
@@ -1411,11 +1659,6 @@
 
     html.macos .content-pane.open {
       -webkit-app-region: no-drag;
-    }
-
-    /* Let body dot-grid show through the messages area */
-    .chat-main {
-      background: transparent;
     }
 
     /* ── Run completion toast ─────────────────────────────── */

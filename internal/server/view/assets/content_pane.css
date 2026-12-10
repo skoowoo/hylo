@@ -1,86 +1,194 @@
-    /* ── Editor pane ─────────────────────────────────────────────────
-       A flex item right of #home-list-pane whose width is the split
-       (home.css: 0 closed, --split-ratio-inv of .home-main open) and is the
-       only thing that animates. It clips; it never scrolls, so focusing the
-       editor inside a closed or half-open pane can't shift it. */
+    /* ── Editor pane (primary permanent stage) ───────────────────── */
     .content-pane {
       position: relative;
-      flex: none; width: 0; min-width: 0;
-      overflow: clip;
-      transition: width var(--pane-motion);
-      contain: layout paint style;
+      flex: 1 1 0; min-width: 0;
+      overflow: visible;
+      contain: layout style;
     }
-    /* The card follows the pane's live width, including during transitions. */
+    .home-shell.is-canvas-mode .content-pane {
+      flex: none; width: 0; overflow: clip;
+    }
     .content-pane-panel {
-      position: absolute; top: 0; bottom: 0; left: var(--split-gap); right: 0;
+      position: absolute; inset: 0;
       background: var(--bg);
-      border-radius: var(--r-md);
-      box-shadow: var(--sheet-shadow);
       display: flex; flex-direction: column; overflow: hidden;
-      /* Shared by every floating popover in here — more menu, bot menu,
-         the find/replace card — so they all sit the same distance off
-         whatever they're anchored to, instead of each panel guessing its
-         own gap. */
       --float-panel-gap: 0.5rem;
     }
 
-    /* ── Tool bar ────────────────────────────────────────────────── */
-    .content-pane-expand-btn {
-      display: flex; align-items: center; justify-content: center;
-      width: var(--action-btn-sz); height: var(--action-btn-sz);
-      border: none; background: transparent; color: var(--muted);
-      cursor: pointer; padding: 0; flex-shrink: 0;
+    /* ── Unified top bar (44px, aligned with list & AI headers) ──── */
+    .content-pane-tool-bar {
+      position: relative;
+      flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+      padding: 0 10px 0 8px;
+      background: var(--bg);
+      height: var(--toolbar-h);
     }
-    .content-pane-expand-btn:hover { color: var(--fg); background: var(--icon-hov); }
-    .content-pane-expand-btn svg { width: 13px; height: 13px; }
-    /* Marks a not-yet-saved draft wherever a tab is named (header, sidebar). */
+    html.macos .content-pane-tool-bar { -webkit-app-region: drag; }
+    html.macos .content-pane-tool-bar button,
+    html.macos .content-pane-tool-bar input,
+    html.macos .content-pane-tool-bar .content-pane-tab { -webkit-app-region: no-drag; }
+    .content-pane-tool-bar::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: transparent; transition: background-color var(--motion-fast);
+    }
+    .content-pane-tool-bar[inert]::after { background: color-mix(in srgb, var(--bg) 60%, transparent); }
+
+    :root {
+      --tab-act-bg: var(--surface-2);
+      --tab-act-shadow: inset 0 1px 0 oklch(var(--ink) / 0.06), 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+    :root[data-theme="light"] {
+      --tab-act-bg: var(--canvas);
+      --tab-act-shadow: 0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --tab-act-bg: var(--canvas);
+        --tab-act-shadow: 0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
+      }
+    }
+
+    .content-pane-expand-btn { margin-right: 4px; }
+
+    .content-pane-tabs-wrap {
+      position: relative;
+      flex: 1; min-width: 0; height: 100%;
+      display: flex; align-items: center; gap: 2px;
+    }
+    .content-pane-tabs {
+      position: relative;
+      flex: 1; min-width: 0; height: 100%;
+      display: flex; align-items: center; gap: 4px;
+      padding: 0 8px 0 2px;
+      overflow-x: auto; overflow-y: hidden;
+      overscroll-behavior-x: contain;
+    }
+    /* Overflow edge fades — plain solid gradients, toggled only when hitting or leaving an edge. */
+    .content-pane-tabs-wrap::before,
+    .content-pane-tabs-wrap::after {
+      content: ""; position: absolute; top: 4px; bottom: 4px;
+      pointer-events: none; z-index: 2; opacity: 0;
+    }
+    .content-pane-tabs-wrap::before {
+      left: 0; width: 24px;
+      background: linear-gradient(to right, var(--bg) 25%, transparent);
+    }
+    .content-pane-tabs-wrap::after {
+      right: 34px; width: 32px;
+      background: linear-gradient(to left, var(--bg) 25%, transparent);
+    }
+    .content-pane-tabs-wrap:has(.content-pane-tab-overflow:not([style*="display: none"]))::after { right: 60px; }
+    .content-pane-tabs-wrap[data-fade-l]::before,
+    .content-pane-tabs-wrap[data-fade-r]::after { opacity: 1; }
+
+    .content-pane-tab {
+      --tab-bg: var(--bg);
+      position: relative;
+      flex: 0 1 200px; min-width: 136px; max-width: 224px;
+      height: 30px; padding: 0 10px;
+      display: flex; align-items: center; gap: 6px;
+      border-radius: var(--r-md);
+      background: transparent;
+      color: color-mix(in srgb, var(--muted) 84%, transparent);
+      font-size: var(--text-xs); font-weight: var(--fw-medium);
+      cursor: pointer; user-select: none;
+      contain: layout style;
+    }
+
+    .content-pane-tab:hover {
+      --tab-bg: color-mix(in srgb, var(--fg) 5%, var(--bg));
+      background: var(--tab-bg); color: var(--fg-2);
+    }
+    .content-pane-tab.is-active {
+      --tab-bg: var(--tab-act-bg);
+      background: var(--tab-act-bg);
+      box-shadow: var(--tab-act-shadow);
+      color: var(--fg);
+      z-index: 1;
+    }
+    .content-pane-tab.is-renaming { flex: 0 0 220px; max-width: 280px; }
+    .content-pane-tab.is-dragging { opacity: 0.45; }
+    .content-pane-tab.is-drag-over::after {
+      content: ""; position: absolute; left: -3px; top: 5px; bottom: 5px; width: 2px;
+      border-radius: var(--r-full); background: var(--accent); pointer-events: none;
+    }
+    .content-pane-tab-lead {
+      flex-shrink: 0; width: 14px; height: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .content-pane-tab-icon { width: 13px; height: 13px; display: flex; align-items: center; justify-content: center; }
+    .content-pane-tab-icon > svg { width: 100%; height: 100%; display: block; }
+    .content-pane-tab .note-draft-icon { width: 13px; height: 13px; }
+    .content-pane-tab-kind--shorts    { --tab-kind-color: var(--p3); }
+    .content-pane-tab-kind--knowledge { --tab-kind-color: var(--p0); }
+    .content-pane-tab-kind--memory    { --tab-kind-color: var(--p2); }
+    .content-pane-tab-icon { color: color-mix(in srgb, var(--tab-kind-color) 32%, var(--muted)); }
+    .content-pane-tab:hover .content-pane-tab-icon,
+    .content-pane-tab.is-active .content-pane-tab-icon { color: var(--tab-kind-color); }
+    /* Fade overflowing titles at the trailing edge instead of spending space on "...". */
+    .content-pane-tab-title {
+      position: relative;
+      flex: 1; min-width: 0;
+      overflow: hidden; white-space: nowrap; text-overflow: clip;
+    }
+    .content-pane-tab-title::after {
+      content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 18px;
+      background: linear-gradient(to right, transparent, var(--tab-bg));
+      pointer-events: none;
+    }
+    .content-pane-tab-hint {
+      flex-shrink: 1; min-width: 0; max-width: 30%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: var(--text-2xs); font-weight: var(--fw-regular); color: var(--muted-soft);
+    }
+    .content-pane-tab-pending { flex: none; color: var(--accent-text); }
+    /* Overlaid on hover only — never reserves width on resting or active tabs. */
+    .content-pane-tab-close {
+      position: absolute; top: 5px; right: 4px;
+      width: 20px; height: 20px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: var(--r-xs);
+      background: var(--tab-bg); color: var(--muted-soft);
+      cursor: pointer; opacity: 0; pointer-events: none;
+    }
+    .content-pane-tab-close::before {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -18px; width: 18px;
+      background: linear-gradient(to right, transparent, var(--tab-bg));
+      pointer-events: none;
+    }
+    .content-pane-tab:hover .content-pane-tab-close,
+    .content-pane-tab:focus-within .content-pane-tab-close { opacity: 1; pointer-events: auto; }
+    .content-pane-tab-close:hover {
+      background: color-mix(in srgb, var(--fg) 8%, var(--tab-bg));
+      color: var(--fg);
+    }
+    .content-pane-tab-close svg { width: 11px; height: 11px; }
+    .content-pane-tab-add { flex-shrink: 0; margin-left: 8px; }
+    .content-pane-tab-overflow { flex-shrink: 0; }
+    .content-pane-tab-add svg,
+    .content-pane-tab-overflow svg { width: 13px; height: 13px; }
+
     .note-draft-icon {
       flex-shrink: 0; width: 16px; height: 16px;
       display: flex; align-items: center; justify-content: center;
       color: var(--s-warn); opacity: 0.9;
     }
     .note-draft-icon svg { width: 11px; height: 11px; }
-    .content-pane-tool-bar {
-      position: relative;
-      flex-shrink: 0; display: flex; align-items: center; gap: 0.5rem;
-      padding: 0 0.625rem 0 0.75rem;
-      background: var(--bg);
-      height: var(--toolbar-h);
-    }
-    /* Dimmed by a veil, not opacity: a fading group redraws its icons a pixel off. */
-    .content-pane-tool-bar::after {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background: transparent; transition: background-color var(--motion-fast);
-    }
-    .content-pane-tool-bar[inert]::after { background: color-mix(in srgb, var(--bg) 60%, transparent); }
-    /* dir / name ✓ — the folder gives way first when space runs out. */
-    .content-pane-title {
-      flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6px;
-      font-size: var(--text-sm); white-space: nowrap;
-    }
-    .content-pane-title-dir {
-      flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-      color: var(--muted-soft);
-    }
-    .content-pane-title-sep { flex-shrink: 0; color: color-mix(in srgb, var(--muted-soft) 60%, transparent); }
-    .content-pane-title-name {
-      flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-      color: var(--fg); font-weight: var(--fw-medium);
-    }
-    /* Edits the filename only; the directory never changes here. */
     .content-pane-rename-input {
-      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+      flex: 1; min-width: 60px; background: transparent; border: none; outline: none;
       border-bottom: var(--bd-w) solid var(--accent);
       padding: 0;
-      font-size: var(--text-sm); font-family: var(--font-mono);
+      font-size: var(--text-xs); font-family: var(--font-mono);
       color: var(--fg);
     }
     .content-pane-rename-input.invalid { color: var(--s-err); border-bottom-color: var(--s-err); }
-    .content-pane-tool-actions { flex-shrink: 0; display: flex; align-items: center; gap: var(--space-xxs); margin-left: auto; }
+    .content-pane-tool-actions { flex-shrink: 0; display: flex; align-items: center; gap: var(--space-xxs); }
     .content-pane-save-status {
-      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; display: none; align-items: center; justify-content: center;
       width: 16px; height: 16px;
     }
+    .content-pane-save-status[data-state="pending"],
+    .content-pane-save-status[data-state="saved"] { display: flex; }
     .content-pane-save-status .ssi-pending,
     .content-pane-save-status .ssi-saved { display: none; }
     .content-pane-save-status[data-state="pending"] .ssi-pending { display: block; }
@@ -97,7 +205,15 @@
     .ssi-saved { color: var(--muted); }
     .ssi-saved > * { animation: ssi-fadein 0.25s ease; }
     @keyframes ssi-fadein { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
-    .content-pane-reading-btn.active { color: var(--fg); background: var(--btn-bg-on); }
+    .content-pane-reading-btn.active { color: var(--control-selected-fg); background: var(--control-selected-bg); }
+    .content-pane-reading-btn.active:hover { background: var(--control-selected-bg); }
+    .content-pane-ai-btn { position: relative; flex-shrink: 0; }
+    .content-pane-ai-btn.active { color: var(--fg); background: var(--nav-act); }
+    .content-pane-ai-dot {
+      position: absolute; top: 4px; right: 4px;
+      width: 6px; height: 6px; border-radius: var(--r-full);
+      background: var(--accent);
+    }
 
     /* ── More menu ──────────────────────────────────────────────── */
     .content-pane-more-wrap { position: relative; flex-shrink: 0; }
@@ -151,11 +267,6 @@
        --line-hair: this line sits inside a panel that already has its own
        border, so even the "secondary seam" weight is too much here. */
     .content-pane-more-divider { margin: 0.25rem 0.55rem; border-top: var(--bd-w) solid var(--line-hair); }
-    /* Close isn't a feature (mousedown-outside/Esc/any row above already
-       dismiss the menu) — stays muted even on hover so it doesn't compete
-       with the actions above it for attention. */
-    .content-pane-more-item-close,
-    .content-pane-more-item-close:hover { color: var(--muted-soft); }
     .content-pane-more-item.frag-pin-btn.active,
     .content-pane-source-toggle-btn.active,
     .content-pane-share-preview-btn.active { color: var(--fg); }
@@ -231,7 +342,7 @@
       border-radius: var(--r-full);
       background: color-mix(in srgb, var(--muted) 34%, transparent);
       opacity: 0;
-      transition: opacity var(--motion-fast), background-color var(--motion-fast);
+      transition: background-color var(--motion-fast);
     }
     .content-pane-workspace.preview-dock-right > .content-pane-preview-resizer {
       width: 12px; height: 100%; cursor: col-resize;
@@ -439,6 +550,7 @@
     html.macos .content-pane.open .content-pane-tool-bar { -webkit-app-region: drag; cursor: default; }
     html.macos .content-pane.open .content-pane-tool-bar button,
     html.macos .content-pane.open .content-pane-tool-bar input,
+    html.macos .content-pane.open .content-pane-tab,
     html.macos .content-pane.open .content-pane-title-name,
     html.macos .content-pane.open .content-pane-more-menu { -webkit-app-region: no-drag; }
     /* The drag mask is built from where the bar was, so it lags a moving bar. */

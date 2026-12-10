@@ -115,7 +115,8 @@ function createEnv() {
     window,
     document,
     ResizeObserver: MockResizeObserver,
-    getComputedStyle: () => ({ flexDirection: 'column' }),
+    CustomEvent,
+    getComputedStyle: (el) => ({ flexDirection: el.direction || 'column' }),
     setTimeout,
     clearTimeout,
   });
@@ -209,4 +210,33 @@ test('clears is-hot on document pointerleave and window blur', () => {
   assert.equal(env.bar.classList.contains('is-hot'), true);
   env.window.dispatch('blur', {});
   assert.equal(env.bar.classList.contains('is-hot'), false);
+});
+
+
+test('tracks chat origin changes without reattaching the scrollbar', () => {
+  const env = createEnv();
+  const pane = makePane({ height: 600, scrollHeight: 1400 });
+  pane.direction = 'column-reverse';
+  pane.scrollTop = -200;
+  env.document.dispatch('scroll', { target: pane });
+  const thumb = env.bar.children[0];
+  const position = thumb.style.transform;
+  assert.equal(position, 'translate3d(0,257px,0)');
+
+  pane.direction = 'column';
+  pane.scrollTop = 600;
+  env.document.dispatch('scroll', { target: pane });
+  assert.equal(thumb.style.transform, position);
+
+  env.bar.setPointerCapture = () => {};
+  pane.dispatchEvent = () => {};
+  pane.getBoundingClientRect = () => ({ top: 0 });
+  thumb.getBoundingClientRect = () => ({ top: 257, height: 257 });
+  env.bar.dispatch('pointerdown', { button: 0, target: thumb, pointerId: 1, clientY: 257 });
+  env.bar.dispatch('pointermove', { clientY: 0 });
+  assert.equal(pane.scrollTop, 0);
+  pane.direction = 'column-reverse';
+  env.bar.dispatch('pointermove', { clientY: 0 });
+  assert.equal(pane.scrollTop, -800);
+  env.bar.dispatch('pointerup', {});
 });

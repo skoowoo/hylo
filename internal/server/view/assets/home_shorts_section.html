@@ -1,64 +1,132 @@
-<div class="sec">
-  <div class="home-list-head">
-    <div class="home-list-head-spacer"></div>
-    {{if gt (len .Months) 1}}
-    <div class="cselect cselect--inline" x-data="{ csOpen: false }" @click.outside="csOpen = false">
-      <button type="button" class="cselect-btn cselect-btn--ghost" :class="{open: csOpen}"
-              @click="csOpen = !csOpen" @keydown.escape="csOpen = false" aria-label="Jump to month">
-        <span class="cselect-btn-text">{{.ActiveMonthLabel}}</span>
-        {{icon "chevron-down"}}
-      </button>
-      <div class="cselect-dropdown" x-show="csOpen" x-cloak>
-        {{range .Months}}
-        <button type="button" class="cselect-option{{if .IsCurrent}} sel{{end}}"
-                @click="csOpen = false; go('/home/section?type=shorts&from={{.YM}}{{if $.Tag}}&tag={{urlquery $.Tag}}{{end}}')">
-          <span class="dot dot--fg cselect-option-dot"></span><span>{{.Abbr}} {{.Year}}</span>
+<div class="shorts-split" :class="{'is-side-collapsed': isListCollapsed()}">
+  <aside class="shorts-side-pane" aria-label="Shorts navigation" x-data="{q: '', empty: false}" x-effect="empty = filterTagList($refs.shortsTagList, q)">
+    <div class="home-list-head">
+      <span class="home-list-title">Shorts</span>
+      <div class="home-list-head-spacer"></div>
+    </div>
+    <div class="shorts-side-top">
+      <div class="tag-list-row shorts-tag-all{{if and (not .Tag) (not .SelectedDay)}} is-active{{end}}" role="button" tabindex="0"
+           @click="go('/home/section?type=shorts')"
+           @keydown.enter.prevent="go('/home/section?type=shorts')"
+           @keydown.space.prevent="go('/home/section?type=shorts')">
+        <span class="shorts-tag-all-icon" aria-hidden="true">{{icon "shorts"}}</span>
+        <span class="tag-list-name">All Shorts</span>
+      </div>
+    </div>
+    <section class="shorts-calendar" x-data="shortsCalendar($el)" data-calendar="{{.CalendarJSON}}" data-selected="{{.SelectedDay}}" data-tag="{{.Tag}}"
+             :data-month="month" x-effect="if (picker && isListCollapsed()) closePicker()" @shorts-changed.window="refresh()" @resize.window="picker && placePicker()" aria-label="Shorts calendar">
+      <div class="shorts-calendar-head">
+        <button type="button" class="cselect-btn cselect-btn--ghost shorts-calendar-title" x-ref="calendarTitle" @click="togglePicker()" :class="{open: picker}" :aria-expanded="picker" aria-haspopup="dialog">
+          <span x-text="label"></span>{{icon "chevron-down"}}
         </button>
-        {{end}}
-      </div>
-    </div>
-    {{end}}
-    <div class="seg">
-      <button type="button" class="seg-btn" :class="currentListView() === 'list' ? 'active' : ''"
-              @click="setListView('list')" title="List view">
-        {{icon "list"}}
-      </button>
-      <button type="button" class="seg-btn" :class="currentListView() === 'grid' ? 'active' : ''"
-              @click="setListView('grid')" title="Grid view">
-        {{icon "grid"}}
-      </button>
-    </div>
-  </div>
-
-  <div class="sec-body overlay-scroll shorts-stream-wrap">
-    <div class="shorts-stream-inner" :class="{'is-grid': currentListView() === 'grid'}">
-      {{template "shorts-composer" "shortCompose"}}
-      <template id="shorts-edit-tpl">{{template "shorts-composer" "shortEdit"}}</template>
-      {{template "shorts-tags" .}}
-      <div id="shorts-stream-groups" class="shorts-stream-groups">{{template "shorts-days" .}}</div>
-
-      <div id="shorts-load-more">
-        {{if .HasMore}}
-        <div class="shorts-load-more-wrap">
-          <button class="shorts-loadmore-btn"
-                  hx-get="/shorts/stream?before={{urlquery .Cursor}}{{if .Tag}}&tag={{urlquery .Tag}}{{end}}">
-            Load earlier
-          </button>
+        <div class="shorts-calendar-arrows">
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" @click="move(-1)" :disabled="busy || month <= firstYear + '-01'" aria-label="Previous month">{{icon "chevron-left"}}</button>
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" @click="move(1)" :disabled="busy || month >= today.slice(0, 7)" aria-label="Next month">{{icon "chevron-right"}}</button>
         </div>
-        {{end}}
+      </div>
+      <div class="cselect-dropdown shorts-calendar-picker" popover="auto" x-ref="monthPicker" role="dialog" aria-label="Choose month"
+           @toggle="picker = $event.newState === 'open'" @keydown.escape.stop.prevent="closePicker(true)">
+        <div class="shorts-calendar-picker-head">
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" @click="pickerYear--" :disabled="pickerYear <= firstYear" aria-label="Previous year">{{icon "chevron-left"}}</button>
+          <span aria-live="polite" x-text="pickerYear"></span>
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" @click="pickerYear++" :disabled="pickerYear >= Number(today.slice(0, 4))" aria-label="Next year">{{icon "chevron-right"}}</button>
+        </div>
+        <div class="cselect-divider"></div>
+        <div class="shorts-calendar-months">
+          <template x-for="(name, i) in monthNames" :key="name">
+            <button type="button" class="cselect-option" :class="{sel: month === pickerYear + '-' + pad(i + 1)}"
+                    :aria-pressed="month === pickerYear + '-' + pad(i + 1)"
+                    :disabled="busy || pickerYear + '-' + pad(i + 1) > today.slice(0, 7)"
+                    @click="pickMonth(i + 1)" x-text="name"></button>
+          </template>
+        </div>
+      </div>
+      <div>
+        <div class="shorts-calendar-week" aria-hidden="true">
+          <template x-for="(day, i) in ['M', 'T', 'W', 'T', 'F', 'S', 'S']" :key="i"><span x-text="day"></span></template>
+        </div>
+        <div class="shorts-calendar-grid" :aria-busy="busy">
+          <template x-for="(cell, i) in cells" :key="i">
+            <div class="shorts-calendar-cell">
+              <button type="button" x-show="cell.day" :disabled="!cell.count || busy" @click="jump(cell)"
+                      :class="{'is-future': cell.date > today && !cell.count, 'is-today': cell.date === today, 'is-selected': cell.date === selected}"
+                      :data-activity="cell.count >= 4 ? 3 : (cell.count >= 2 ? 2 : (cell.count ? 1 : 0))"
+                      :aria-current="cell.date === today ? 'date' : null" :aria-pressed="cell.date === selected"
+                      :aria-label="cell.date + ' · ' + cell.count + ' shorts'" :title="cell.date + ' · ' + cell.count + ' shorts'">
+                <span x-text="cell.day"></span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="shorts-calendar-foot">
+        <span aria-live="polite" x-text="error || activityLabel"></span>
+        <button type="button" x-show="error" @click="refresh()">Retry</button>
+        <button type="button" x-show="!error && month !== today.slice(0, 7)" @click="closePicker(); load(today.slice(0, 7))">This month</button>
+      </div>
+    </section>
+    <div class="shorts-tags-head">
+      <span>Tags</span>
+      <span class="home-list-count" id="shorts-tags-count">{{len .Tags}}</span>
+    </div>
+    {{if gt (len .Tags) 6}}
+    <div class="tag-filter-wrap">
+      <span class="tag-filter-icon" aria-hidden="true">{{icon "search"}}</span>
+      <input type="text" class="field-input tag-filter-input" x-ref="tagFilter" x-model="q" placeholder="Filter tags…" aria-label="Filter shorts tags"
+             @keydown.escape="q = ''; $el.blur()">
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm tag-filter-clear" x-show="q" x-cloak
+              title="Clear" aria-label="Clear filter" @click="q = ''; $refs.tagFilter && $refs.tagFilter.focus()">{{icon "close"}}</button>
+    </div>
+    {{end}}
+    {{template "shorts-tags" .}}
+  </aside>
+
+  <div class="home-pane-resizer shorts-resizer" @mousedown="startPaneResize($event)" title="Drag to resize"></div>
+
+  <div class="sec shorts-main-pane">
+    <div class="home-list-head shorts-main-head">
+      <button type="button" class="icon-btn-ghost shorts-side-toggle"
+              @click.stop="toggleListPane(); $el.blur()"
+              :title="(isListCollapsed() ? 'Show navigation' : 'Hide navigation') + ' (' + (isMac ? '⌘\\' : 'Ctrl+\\') + ')'">
+        {{icon "reading-pane"}}
+      </button>
+      {{if .Tag}}
+      <span class="home-list-title tag-current">{{.Tag}}</span>
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Clear tag filter" aria-label="Clear tag filter"
+              @click="filterShorts('')">{{icon "close"}}</button>
+      {{end}}
+      <div class="home-list-head-spacer"></div>
+    </div>
+
+    <div class="sec-body overlay-scroll shorts-stream-wrap">
+      <div class="shorts-stream-inner">
+        {{template "shorts-composer" "shortCompose"}}
+        <template id="shorts-edit-tpl">{{template "shorts-composer" "shortEdit"}}</template>
+        <div id="shorts-stream-groups" class="shorts-stream-groups">{{template "shorts-days" .}}</div>
+
+        <div id="shorts-load-more">
+          {{if .HasMore}}
+          <div class="shorts-load-more-wrap">
+            <button type="button" class="shorts-loadmore-btn"
+                    hx-get="/shorts/stream?before={{urlquery .Cursor}}{{if .Tag}}&tag={{urlquery .Tag}}{{end}}">
+              Load earlier
+            </button>
+          </div>
+          {{end}}
+        </div>
       </div>
     </div>
-  </div>
-  {{if not .Groups}}
-  <div class="empty-state empty-state--page shorts-empty">
-    <div class="empty-state-icon">{{sideIcon "shorts"}}</div>
-    {{if .Tag}}
-    <div class="empty-state-title">No shorts with #{{.Tag}}</div>
-    <div class="empty-state-desc">Write #{{.Tag}} in a short to file it here.</div>
-    {{else}}
-    <div class="empty-state-title">No shorts yet</div>
-    <div class="empty-state-desc">Jot down a passing thought; Hylo checks it against what you already know.</div>
+    {{if not .Groups}}
+    <div class="empty-state empty-state--page shorts-empty">
+      <div class="empty-state-icon">{{sideIcon "shorts"}}</div>
+      {{if .Tag}}
+      <div class="empty-state-title">No shorts with #{{.Tag}}</div>
+      <div class="empty-state-desc">Write #{{.Tag}} in a short to file it here.</div>
+      {{else}}
+      <div class="empty-state-title">No shorts yet</div>
+      <div class="empty-state-desc">Jot down a passing thought; Hylo checks it against what you already know.</div>
+      {{end}}
+    </div>
     {{end}}
   </div>
-  {{end}}
 </div>

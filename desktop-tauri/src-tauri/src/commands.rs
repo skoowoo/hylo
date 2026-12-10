@@ -240,6 +240,11 @@ fn toggle_maximize(window: tauri::WebviewWindow) {
 }
 
 #[tauri::command]
+fn set_traffic_lights_hover(window: tauri::WebviewWindow, hovered: bool) {
+    crate::set_traffic_lights_hover(&window, hovered);
+}
+
+#[tauri::command]
 fn set_window_button_visibility(_visible: bool) {
     // The Go UI exposes this and never calls it; kept so the shim API stays complete.
 }
@@ -337,6 +342,7 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         notify_preview_sound,
         save_to_downloads,
         toggle_maximize,
+        set_traffic_lights_hover,
         crate::onboarding::onboarding_get,
         crate::onboarding::onboarding_set_step,
         crate::onboarding::onboarding_finish,

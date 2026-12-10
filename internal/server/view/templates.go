@@ -2,7 +2,6 @@ package view
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/url"
@@ -39,18 +38,6 @@ var viewFuncs = template.FuncMap{
 	"accentDefault":    func() string { return accentDefaultID },
 	"highlightPresets": func() []highlightPreset { return highlightPresets },
 	"highlightDefault": func() string { return highlightDefaultID },
-	// tagsJSON serializes the wall's tag list for __hyloRenderTagCloud
-	// (home.js) to lay out client-side via d3-cloud. Returned as a plain
-	// string, not template.HTML, so html/template still HTML-escapes it into
-	// the data-tags attribute (the JSON's own double quotes become &#34;) —
-	// the browser unescapes that back to valid JSON before JS reads it.
-	"tagsJSON": func(tags []tagItem) string {
-		b, err := json.Marshal(tags)
-		if err != nil {
-			return "[]"
-		}
-		return string(b)
-	},
 	"label": func(item noteItem) string {
 		if item.Title != "" {
 			return item.Title
@@ -62,7 +49,21 @@ var viewFuncs = template.FuncMap{
 			return "/"
 		}
 		if len(dir) > 1 && dir[0] == '/' {
-			return dir[1:]
+			dir = dir[1:]
+		}
+		switch {
+		case dir == "_knowledge":
+			return "Knowledge"
+		case len(dir) > 11 && dir[:11] == "_knowledge/":
+			return "Knowledge / " + dir[11:]
+		case dir == "_memory":
+			return "Memory"
+		case len(dir) > 8 && dir[:8] == "_memory/":
+			return "Memory / " + dir[8:]
+		case dir == "_shorts":
+			return "Shorts"
+		case len(dir) > 8 && dir[:8] == "_shorts/":
+			return "Shorts / " + dir[8:]
 		}
 		return dir
 	},

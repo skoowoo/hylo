@@ -29,8 +29,15 @@ function homeGraphMixin() {
       this._graphTooltip = document.getElementById('graph-tooltip');
       window.addEventListener('hylo:accent', () => {
         if (!this.cy) return;
-        var c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-        if (c) this.cy.style().selector('node:selected').style({ 'border-color': c }).update();
+        var ink = __hyloGraphCssColor('--fg', '#202124');
+        var background = __hyloGraphCssColor('--bg', '#fafafb');
+        this._neutral = {fill: background, stroke: __hyloGraphCssColor('--line-edge', '#b8bbc2')};
+        this.cy.batch(() => this.cy.nodes().forEach((node) => {
+          node.data(this._nodeColors(node.data('entityType'), node.data('community'), node.data('communitySize')));
+        }));
+        this.cy.style().selector('node').style({'color': ink, 'text-shadow-color': background})
+          .selector('node:selected').style({'border-color': ink})
+          .selector('edge').style({'line-color': __hyloGraphCssColor('--muted', '#71717a', 0.24), 'target-arrow-color': __hyloGraphCssColor('--muted', '#71717a', 0.24)}).update();
       });
       // cytoscape caches its container size; refit once the split has
       // settled rather than redrawing every frame of its motion.
@@ -40,7 +47,7 @@ function homeGraphMixin() {
         cy.resize();
         var node = this._focusedPath ? cy.getElementById(this._focusedPath) : null;
         if (node && !node.empty()) cy.animate({ center: { eles: node } }, { duration: 150 });
-        else cy.fit(undefined, 48);
+        else cy.fit(undefined, 28);
       });
     },
     async loadGraph() {
@@ -122,21 +129,22 @@ function homeGraphMixin() {
       return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
     },
 
+    _graphColors: {},
     _entityTypeColors: {
-      'concept': '#facc15', 'person': '#60a5fa', 'product': '#34d399', 'company': '#fb923c',
-      'project': '#a78bfa', 'topic': '#f472b6', 'brand': '#f87171', 'business-model': '#6366f1',
-      'book': '#38bdf8', 'tool': '#14b8a6', 'framework': '#06b6d4', 'technique': '#a855f7',
-      'strategy': '#ef4444', 'protocol': '#22d3ee', 'product-platform': '#34d399', 'startup': '#f59e0b',
-      'role': '#84cc16', 'market': '#fdba74', 'opensource-project': '#22c55e', 'service': '#2dd4bf',
-      'event': '#f43f5e', 'disease': '#dc2626', 'community': '#60a5fa',
+      'concept': 'amber', 'person': 'blue', 'product': 'green', 'company': 'coral',
+      'project': 'violet', 'topic': 'rose', 'brand': 'coral', 'business-model': 'violet',
+      'book': 'cyan', 'tool': 'green', 'framework': 'cyan', 'technique': 'violet',
+      'strategy': 'coral', 'protocol': 'cyan', 'product-platform': 'green', 'startup': 'amber',
+      'role': 'lime', 'market': 'amber', 'opensource-project': 'green', 'service': 'cyan',
+      'event': 'rose', 'disease': 'coral', 'community': 'blue',
     },
-
+    _dataColor(name) { return this._graphColors[name] || '#9a9fa9'; },
     _tagPaletteColor(tag) {
-      if (this._entityTypeColors[tag]) return this._entityTypeColors[tag];
-      var palette = ['#60a5fa', '#f472b6', '#a78bfa', '#34d399', '#facc15', '#fb923c', '#22d3ee', '#f87171'];
+      if (this._entityTypeColors[tag]) return this._dataColor(this._entityTypeColors[tag]);
+      var palette = ['blue', 'rose', 'violet', 'green', 'amber', 'coral', 'cyan', 'lime'];
       var h = 0;
       for (var i = 0; i < tag.length; i++) h = (Math.imul(31, h) + tag.charCodeAt(i)) | 0;
-      return palette[Math.abs(h) % palette.length];
+      return this._dataColor(palette[Math.abs(h) % palette.length]);
     },
 
     _tagColor(tag) {
@@ -149,7 +157,7 @@ function homeGraphMixin() {
       return this._tagPaletteColor(tag);
     },
 
-    _clusterPalette: ['#60a5fa', '#f472b6', '#34d399', '#fb923c', '#a78bfa', '#facc15', '#22d3ee', '#f87171', '#84cc16', '#e879f9'],
+    _clusterPalette: ['blue', 'rose', 'green', 'coral', 'violet', 'amber', 'cyan', 'plum', 'lime', 'olive'],
 
     // Communities past the palette (and singletons) share one neutral color —
     // they're the small fringe, and reusing a hue would imply a relation.
@@ -157,7 +165,7 @@ function homeGraphMixin() {
       if (this.graphColorMode === 'type') {
         return { fill: this._tagColor(entityType), stroke: this._tagBorder(entityType) };
       }
-      var hex = communitySize > 1 ? this._clusterPalette[community] || '#a1a1aa' : '#a1a1aa';
+      var hex = this._dataColor(communitySize > 1 ? this._clusterPalette[community] || 'neutral' : 'neutral');
       return { fill: this._hexToRgba(hex, 0.30), stroke: hex };
     },
 
@@ -189,13 +197,15 @@ function homeGraphMixin() {
       var self = this;
 
       var css = getComputedStyle(document.documentElement);
+      ['blue', 'green', 'amber', 'coral', 'rose', 'violet', 'cyan', 'lime', 'plum', 'olive', 'neutral'].forEach((name) => {
+        this._graphColors[name] = css.getPropertyValue('--data-' + name).trim() || '#9a9fa9';
+      });
       var nodeLabelColor = __hyloGraphCssColor('--fg', '#f4f4f5');
       var bgColor = __hyloGraphCssColor('--bg', '#0f0f0f');
       // Untyped nodes, read once per render rather than per node.
       this._neutral = { fill: bgColor, stroke: __hyloGraphCssColor('--line-edge', 'rgba(244,244,245,0.09)') };
-      var accentColor = css.getPropertyValue('--accent').trim() || '#cc785c';
       var labelFont = css.getPropertyValue('--font-ui').trim() || 'sans-serif';
-      var edgeColor = __hyloGraphCssColor('--muted', '#71717a', 0.32);
+      var edgeColor = __hyloGraphCssColor('--muted', '#71717a', 0.24);
 
       var prep = __hyloGraphPrepare(data.nodes, data.edges || []);
       var hubs = new Set(__hyloGraphLabeledHubs(prep.degree, data.nodes.length));
@@ -245,8 +255,8 @@ function homeGraphMixin() {
               'font-family': labelFont,
               'text-valign': 'bottom',
               'text-halign': 'center',
-              'text-margin-y': 5,
-              'text-max-width': '120px',
+              'text-margin-y': 6,
+              'text-max-width': '104px',
               'text-wrap': 'ellipsis',
               'min-zoomed-font-size': 12,
               'text-background-opacity': 0,
@@ -270,7 +280,7 @@ function homeGraphMixin() {
               'z-index': 15,
             }
           },
-          { selector: 'node:selected', style: { 'border-color': accentColor, 'border-width': 3.5, 'z-index': 20 } },
+          { selector: 'node:selected', style: { 'border-color': nodeLabelColor, 'border-width': 3.5, 'z-index': 20 } },
           { selector: 'node.faded', style: { 'opacity': 0.18 } },
           {
             selector: 'edge',
@@ -298,7 +308,7 @@ function homeGraphMixin() {
       var connected = cy.elements().not(isolated);
       if (connected.nonempty()) connected.layout(__hyloGraphLayoutOptions(prep, data.nodes.length)).run();
       var bb = connected.nonempty() ? connected.boundingBox() : { x1: 0, y2: 0 };
-      isolated.forEach(function (n, i) { n.position({ x: bb.x1 + i * 40, y: bb.y2 + 60 }); });
+      isolated.forEach(function (n, i) { n.position({ x: bb.x1 + i * 92, y: bb.y2 + 64 }); });
 
       var hubNodes = cy.nodes('.hub').sort(function (a, b) { return b.data('degree') - a.data('degree'); });
       var keep = new Set(__hyloGraphPickLabels(hubNodes.map(function (n) {
@@ -306,7 +316,7 @@ function homeGraphMixin() {
         return { id: n.id(), x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2 };
       })));
       hubNodes.forEach(function (n) { if (!keep.has(n.id())) n.removeClass('hub'); });
-      cy.fit(undefined, 48);
+      cy.fit(undefined, 28);
 
       this.cy.on('tap', 'node', function (evt) {
         var node = evt.target;
@@ -323,6 +333,27 @@ function homeGraphMixin() {
       this.cy.on('tap', function (evt) {
         if (evt.target === self.cy) self._clearFocus();
       });
+
+      if (this._graphRo) { this._graphRo.disconnect(); this._graphRo = null; }
+      if (typeof ResizeObserver !== 'undefined') {
+        var roTimer = 0;
+        var lastW = container.clientWidth, lastH = container.clientHeight;
+        this._graphRo = new ResizeObserver(function () {
+          var w = container.clientWidth, h = container.clientHeight;
+          if (!w || !h || (w === lastW && h === lastH)) return;
+          lastW = w; lastH = h;
+          clearTimeout(roTimer);
+          roTimer = setTimeout(function () {
+            var c = self.cy;
+            if (!c) return;
+            c.resize();
+            var node = self._focusedPath ? c.getElementById(self._focusedPath) : null;
+            if (node && !node.empty()) c.animate({ center: { eles: node } }, { duration: 150 });
+            else c.fit(undefined, 28);
+          }, 120);
+        });
+        this._graphRo.observe(container);
+      }
 
       var tooltip = this._graphTooltip;
       if (tooltip) {

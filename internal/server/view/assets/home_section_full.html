@@ -1,25 +1,22 @@
 {{define "full"}}<div class="sec">
 <div class="home-list-head">
-  <span class="home-list-count" id="home-list-count">{{plural .Count "note"}}</span>
+  <span class="home-list-title">{{.Title}}</span>
+  <span class="home-list-count" id="home-list-count">{{.Count}}</span>
   <div class="home-list-head-spacer"></div>
+  {{if .ShowGraphOption}}
   <div class="seg">
     <button type="button" class="seg-btn" :class="currentListView() === 'list' ? 'active' : ''"
             @click="setListView('list')" title="List view">
       {{icon "list"}}
     </button>
-    <button type="button" class="seg-btn" :class="currentListView() === 'grid' ? 'active' : ''"
-            @click="setListView('grid')" title="Grid view">
-      {{icon "grid"}}
-    </button>
-    {{if .ShowGraphOption}}
     <button type="button" class="seg-btn" :class="currentListView() === 'graph' ? 'active' : ''"
             @click="setListView('graph')" title="Graph view">
       {{icon "graph"}}
     </button>
-    {{end}}
   </div>
+  {{end}}
 </div>
 {{if eq .View "graph"}}{{template "graph-section" .}}{{else}}
-<div class="sec-body overlay-scroll home-list-body" id="home-list-body"{{if .HidePin}} data-hide-pin{{end}} :class="{'is-grid': currentListView() === 'grid'}">{{template "rows" .}}</div>
+<div class="sec-body overlay-scroll home-list-body" id="home-list-body"{{if .HidePin}} data-hide-pin{{end}}{{if .HideDir}} data-hide-dir{{end}}>{{template "rows" .}}</div>
 {{if and (not .Items) .Empty.Title}}{{template "empty-state" .Empty}}{{end}}
 {{end}}</div>{{end}}

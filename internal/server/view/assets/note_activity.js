@@ -43,7 +43,7 @@
   function __hyloVisitViewing() {
     var pane = window.__hyloContentPane;
     if (document.visibilityState !== 'visible' || !document.hasFocus()) return '';
-    if (!pane || !pane.contentPaneOpen || pane.agentWriting) return '';
+    if (!pane || !pane.isEditorVisible() || pane.agentWriting) return '';
     var tab = pane.tabs[pane.activeTab];
     var path = __hyloEditor.currentPath;
     if (!tab || tab.path !== path || !/\.md$/i.test(path)) return '';

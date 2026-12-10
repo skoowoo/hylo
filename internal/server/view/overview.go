@@ -1,6 +1,7 @@
 package view
 
 import (
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"math/rand/v2"
@@ -22,6 +23,7 @@ const (
 	overviewTaskMax       = 30
 	overviewTaskCollapsed = 6
 	overviewPinnedMax     = 4
+	overviewRecentMax     = 4
 	overviewAgendaMax     = 6
 	overviewShortsDeckMax = 3
 	overviewPulseFetchMax = 60
@@ -54,6 +56,7 @@ type overviewData struct {
 
 	// Resume & stream
 	Pinned         []noteItem
+	RecentNotes    []noteItem
 	Count          int
 	Filter         *activityFilter
 	ActivityGroups []activityDayGroup
@@ -118,6 +121,7 @@ type overviewShortCard struct {
 	Date    string // e.g. "Oct 29"
 	Time    string // e.g. "14:20"
 	Tag     string // first tag if any
+	Entry   storage.ShortEntry
 }
 
 type overviewVault struct {
@@ -134,14 +138,14 @@ func (vh *ViewHandler) renderHomeOverviewSection(r *http.Request) (template.HTML
 		baseType = "overview"
 	}
 	day, _ := time.ParseInLocation(time.DateOnly, r.URL.Query().Get("day"), time.Local)
-	data, err := vh.buildOverviewData(day, baseType)
+	data, err := vh.buildOverviewData(day, baseType, true)
 	if err != nil {
 		return "", err
 	}
 	return renderHTML("home_overview_section.html", data)
 }
 
-func (vh *ViewHandler) buildOverviewData(selectedDay time.Time, baseType string) (overviewData, error) {
+func (vh *ViewHandler) buildOverviewData(selectedDay time.Time, baseType string, includeStream bool) (overviewData, error) {
 	now := time.Now()
 	today := localMidnight(now)
 
@@ -158,13 +162,14 @@ func (vh *ViewHandler) buildOverviewData(selectedDay time.Time, baseType string)
 	// Open tasks
 	data.Tasks, data.TaskTotal = vh.buildOverviewTasks(today)
 
-	// Pinned strip
+	// Pinned strip (kept for JSON API) & recent edits for Continue writing
 	if pinned, err := vh.vault.ListPinnedNotes(); err == nil && len(pinned) > 0 {
 		if len(pinned) > overviewPinnedMax {
 			pinned = pinned[:overviewPinnedMax]
 		}
 		data.Pinned = vh.noteItemsFromNotes(pinned)
 	}
+	data.RecentNotes, _ = vh.listAllNoteItems(0, overviewRecentMax)
 
 	// Random deck of historical shorts (deterministic per calendar day).
 	data.ShortsDeck = vh.buildOverviewShortsDeck(today)
@@ -186,45 +191,47 @@ func (vh *ViewHandler) buildOverviewData(selectedDay time.Time, baseType string)
 		data.Agendas = agendas
 
 		// Stream: either selected day or current month grouped by day
-		if !selectedDay.IsZero() {
-			items := vh.activityDayItems(byDay, notes, selectedDay, names)
-			label := selectedDay.Format("Jan 2")
-			data.Items = items
-			data.Count = len(items)
-			data.StreamHeading = label
-			data.StreamMeta = plural(len(items), "note")
-			data.Filter = &activityFilter{Label: label, ClearURL: "/home/section?type=" + baseType}
-			data.Empty = emptyState{Icon: "recent", Title: "Nothing on " + label}
-		} else {
-			monthStart := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local)
-			var activeDays []time.Time
-			for d := range byDay {
-				if !d.Before(monthStart) && !d.After(today) {
-					activeDays = append(activeDays, d)
+		if includeStream {
+			if !selectedDay.IsZero() {
+				items := vh.activityDayItems(byDay, notes, selectedDay, names)
+				label := selectedDay.Format("Jan 2")
+				data.Items = items
+				data.Count = len(items)
+				data.StreamHeading = label
+				data.StreamMeta = plural(len(items), "note")
+				data.Filter = &activityFilter{Label: label, ClearURL: "/home/section?type=" + baseType}
+				data.Empty = emptyState{Icon: "recent", Title: "Nothing on " + label}
+			} else {
+				monthStart := time.Date(today.Year(), today.Month(), 1, 0, 0, 0, 0, time.Local)
+				var activeDays []time.Time
+				for d := range byDay {
+					if !d.Before(monthStart) && !d.After(today) {
+						activeDays = append(activeDays, d)
+					}
 				}
-			}
-			slices.SortFunc(activeDays, func(a, b time.Time) int { return b.Compare(a) })
+				slices.SortFunc(activeDays, func(a, b time.Time) int { return b.Compare(a) })
 
-			total := 0
-			groups := make([]activityDayGroup, 0, len(activeDays))
-			for _, d := range activeDays {
-				items := vh.activityDayItems(byDay, notes, d, names)
-				if len(items) == 0 {
-					continue
+				total := 0
+				groups := make([]activityDayGroup, 0, len(activeDays))
+				for _, d := range activeDays {
+					items := vh.activityDayItems(byDay, notes, d, names)
+					if len(items) == 0 {
+						continue
+					}
+					groups = append(groups, activityDayGroup{
+						Date:  d.Format(time.DateOnly),
+						Label: activityDayLabel(d, today),
+						Items: items,
+					})
+					total += len(items)
 				}
-				groups = append(groups, activityDayGroup{
-					Date:  d.Format(time.DateOnly),
-					Label: activityDayLabel(d, today),
-					Items: items,
-				})
-				total += len(items)
+				data.ActivityGroups = groups
+				data.Count = total
+				data.StreamMeta = today.Format("January")
+				data.Empty = emptyState{Icon: "recent", Title: "No activity in " + today.Format("January")}
 			}
-			data.ActivityGroups = groups
-			data.Count = total
-			data.StreamMeta = today.Format("January")
-			data.Empty = emptyState{Icon: "recent", Title: "No activity in " + today.Format("January")}
 		}
-	} else {
+	} else if includeStream {
 		notes, err := vh.vault.ListRecentNotes(now.AddDate(0, 0, -7))
 		if err != nil {
 			return data, err
@@ -359,6 +366,7 @@ func (vh *ViewHandler) buildOverviewShortsDeck(today time.Time) []overviewShortC
 			Date:    formatRelativeTime(c.entry.CreatedAt),
 			Time:    c.entry.CreatedAt.Format("15:04"),
 			Tag:     tag,
+			Entry:   c.entry,
 		})
 	}
 
@@ -718,4 +726,268 @@ func compactOneLine(s string, maxRunes int) string {
 		return s
 	}
 	return string(runes[:maxRunes-1]) + "…"
+}
+
+type overviewJSON struct {
+	Vault      overviewVaultJSON       `json:"vault"`
+	MainBotID  string                  `json:"mainBotId,omitempty"`
+	Pulse      overviewPulseJSON       `json:"pulse"`
+	Tasks      []overviewTaskJSON      `json:"tasks"`
+	TaskTotal  int                     `json:"taskTotal"`
+	Agendas    []overviewAgendaJSON    `json:"agendas"`
+	ShortsDeck []overviewShortCardJSON `json:"shortsDeck"`
+	Pinned     []overviewPinnedJSON    `json:"pinned"`
+	Share      []overviewShareJSON     `json:"share"`
+}
+
+type overviewVaultJSON struct {
+	Notes         int    `json:"notes"`
+	Knowledge     int    `json:"knowledge"`
+	Memory        int    `json:"memory"`
+	MemoryUpdated string `json:"memoryUpdated,omitempty"`
+	Shorts        int    `json:"shorts"`
+}
+
+type overviewPulseJSON struct {
+	WakeCount   int                      `json:"wakeCount"`
+	SpokeCount  int                      `json:"spokeCount"`
+	SummaryText string                   `json:"summaryText"`
+	DefaultRead string                   `json:"defaultRead,omitempty"`
+	Ticks       []string                 `json:"ticks"`
+	Points      []overviewPulsePointJSON `json:"points"`
+}
+
+type overviewPulsePointJSON struct {
+	BotID string  `json:"botId"`
+	Kind  string  `json:"kind"`
+	XPct  float64 `json:"xPct"`
+	YPct  float64 `json:"yPct"`
+	Label string  `json:"label"`
+}
+
+type overviewTaskJSON struct {
+	Path    string `json:"path"`
+	Title   string `json:"title"`
+	Text    string `json:"text"`
+	IsShort bool   `json:"isShort"`
+	Pinned  bool   `json:"pinned"`
+}
+
+type overviewAgendaJSON struct {
+	BotID    string `json:"botId"`
+	BotName  string `json:"botName"`
+	Text     string `json:"text"`
+	DueLabel string `json:"dueLabel,omitempty"`
+	Overdue  bool   `json:"overdue"`
+}
+
+type overviewShortCardJSON struct {
+	Path    string              `json:"path"`
+	Stamp   string              `json:"stamp"`
+	Excerpt string              `json:"excerpt"`
+	Date    string              `json:"date"`
+	Time    string              `json:"time"`
+	Tag     string              `json:"tag,omitempty"`
+	Images  []string            `json:"images,omitempty"`
+	Entry   *storage.ShortEntry `json:"entry,omitempty"`
+}
+
+type overviewPinnedJSON struct {
+	Path  string `json:"path"`
+	Title string `json:"title"`
+	Dir   string `json:"dir"`
+}
+
+type overviewShareJSON struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	Pct  int    `json:"pct"`
+}
+
+type pulseWaveJSON struct {
+	BotID       string                   `json:"botId"`
+	BotName     string                   `json:"botName"`
+	BasePath    string                   `json:"basePath"`
+	SpokePaths  []string                 `json:"spokePaths"`
+	WakeCount   int                      `json:"wakeCount"`
+	SpokeCount  int                      `json:"spokeCount"`
+	SummaryText string                   `json:"summaryText"`
+	DefaultRead string                   `json:"defaultRead"`
+	Ticks       []string                 `json:"ticks"`
+	Points      []overviewPulsePointJSON `json:"points"`
+}
+
+// PulseWaveJSON handles GET /api/pulse/wave for the main bot's 24h ECG popover.
+func (vh *ViewHandler) PulseWaveJSON(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	var mainMate *mate.Mate
+	if vh.mates != nil {
+		if mates, err := vh.mates.ListMates(); err == nil {
+			for i := range mates {
+				if mates[i].Main {
+					m := mates[i]
+					mainMate = &m
+					break
+				}
+			}
+			if mainMate == nil && len(mates) > 0 {
+				m := mates[0]
+				mainMate = &m
+			}
+		}
+	}
+
+	var rawPulses []pulseWithBot
+	if mainMate != nil {
+		since24h := now.Add(-24 * time.Hour)
+		if runs, err := vh.mates.ListPulses(mainMate.ID, overviewPulseFetchMax); err == nil {
+			for _, p := range runs {
+				if p.At.Before(since24h) || p.At.After(now.Add(time.Minute)) {
+					continue
+				}
+				rawPulses = append(rawPulses, pulseWithBot{BotID: mainMate.ID, BotName: mainMate.Name, Run: p})
+			}
+		}
+	}
+
+	wave := buildPulseWave(rawPulses, now)
+	out := pulseWaveJSON{
+		BasePath:    wave.BasePath,
+		SpokePaths:  wave.SpokePaths,
+		WakeCount:   wave.WakeCount,
+		SpokeCount:  wave.SpokeCount,
+		SummaryText: wave.SummaryText,
+		DefaultRead: wave.DefaultRead,
+		Ticks:       wave.Ticks,
+		Points:      make([]overviewPulsePointJSON, 0, len(wave.Points)),
+	}
+	if mainMate != nil {
+		out.BotID = mainMate.ID
+		out.BotName = mainMate.Name
+	}
+	if out.SpokePaths == nil {
+		out.SpokePaths = []string{}
+	}
+	if out.Ticks == nil {
+		out.Ticks = []string{}
+	}
+	for _, p := range wave.Points {
+		out.Points = append(out.Points, overviewPulsePointJSON{
+			BotID: p.BotID,
+			Kind:  p.Kind,
+			XPct:  p.XPct,
+			YPct:  p.YPct,
+			Label: p.Label,
+		})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// OverviewJSON handles GET /api/overview, exposing the same overview data
+// the desktop renders so mobile clients stay aligned without scraping HTML.
+func (vh *ViewHandler) OverviewJSON(w http.ResponseWriter, r *http.Request) {
+	data, err := vh.buildOverviewData(time.Time{}, "overview", false)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	out := overviewJSON{
+		Vault: overviewVaultJSON{
+			Notes:         data.Vault.Notes,
+			Knowledge:     data.Vault.Knowledge,
+			Memory:        data.Vault.Memory,
+			MemoryUpdated: data.Vault.MemoryUpdated,
+			Shorts:        data.Vault.Shorts,
+		},
+		Pulse: overviewPulseJSON{
+			WakeCount:   data.PulseWave.WakeCount,
+			SpokeCount:  data.PulseWave.SpokeCount,
+			SummaryText: data.PulseWave.SummaryText,
+			DefaultRead: data.PulseWave.DefaultRead,
+			Ticks:       data.PulseWave.Ticks,
+			Points:      make([]overviewPulsePointJSON, 0, len(data.PulseWave.Points)),
+		},
+		Tasks:      make([]overviewTaskJSON, 0, len(data.Tasks)),
+		TaskTotal:  data.TaskTotal,
+		Agendas:    make([]overviewAgendaJSON, 0, len(data.Agendas)),
+		ShortsDeck: make([]overviewShortCardJSON, 0, len(data.ShortsDeck)),
+		Pinned:     make([]overviewPinnedJSON, 0, len(data.Pinned)),
+		Share:      []overviewShareJSON{},
+	}
+	if data.MainBot != nil {
+		out.MainBotID = data.MainBot.ID
+	}
+	if out.Pulse.Ticks == nil {
+		out.Pulse.Ticks = []string{}
+	}
+	for _, p := range data.PulseWave.Points {
+		out.Pulse.Points = append(out.Pulse.Points, overviewPulsePointJSON{
+			BotID: p.BotID,
+			Kind:  p.Kind,
+			XPct:  p.XPct,
+			YPct:  p.YPct,
+			Label: p.Label,
+		})
+	}
+	for _, t := range data.Tasks {
+		out.Tasks = append(out.Tasks, overviewTaskJSON{
+			Path:    t.Path,
+			Title:   t.Title,
+			Text:    t.Text,
+			IsShort: t.IsShort,
+			Pinned:  t.Pinned,
+		})
+	}
+	for _, a := range data.Agendas {
+		out.Agendas = append(out.Agendas, overviewAgendaJSON{
+			BotID:    a.BotID,
+			BotName:  a.BotName,
+			Text:     a.Text,
+			DueLabel: a.DueLabel,
+			Overdue:  a.Overdue,
+		})
+	}
+	for _, c := range data.ShortsDeck {
+		var imgs []string
+		for _, img := range c.Images {
+			imgs = append(imgs, img.URL)
+		}
+		entry := c.Entry
+		out.ShortsDeck = append(out.ShortsDeck, overviewShortCardJSON{
+			Path:    c.Path,
+			Stamp:   c.Stamp,
+			Excerpt: c.Excerpt,
+			Date:    c.Date,
+			Time:    c.Time,
+			Tag:     c.Tag,
+			Images:  imgs,
+			Entry:   &entry,
+		})
+	}
+	for _, n := range data.Pinned {
+		title := n.Title
+		if title == "" {
+			title = n.Name
+		}
+		out.Pinned = append(out.Pinned, overviewPinnedJSON{
+			Path:  n.Path,
+			Title: title,
+			Dir:   n.Dir,
+		})
+	}
+	if data.Activity != nil {
+		out.Share = make([]overviewShareJSON, 0, len(data.Activity.Share))
+		for _, s := range data.Activity.Share {
+			out.Share = append(out.Share, overviewShareJSON{
+				Kind: s.Kind,
+				Name: s.Name,
+				Pct:  s.Pct,
+			})
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
 }

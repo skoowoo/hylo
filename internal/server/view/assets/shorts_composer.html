@@ -2,39 +2,84 @@
      for a new short, shortEdit for the card being edited (it has an id). */}}
 {{define "shorts-composer"}}
 <div class="shorts-compose-card" :class="{'is-dropping': {{.}}.dropping}"
+     x-init="$nextTick(() => initShortComposer($el, {{.}}))"
      @dragover="handleShortDragOver($event, {{.}})" @dragleave="handleShortDragLeave($event, {{.}})"
      @drop="handleShortDrop($event, {{.}})">
-  <div class="compose-thumbs shorts-compose-images" x-show="{{.}}.images.length" x-cloak>
-    <template x-for="img in {{.}}.images" :key="img.id">
-      <div class="compose-thumb" :class="{'is-uploading': img.uploading, 'is-failed': img.failed}">
-        <img :src="img.previewUrl || img.src" :alt="img.name">
-        <div class="compose-thumb-spin" x-show="img.uploading"></div>
-        <button type="button" class="compose-thumb-remove" title="Remove image" aria-label="Remove image"
-                @click="removeShortImage({{.}}, img.id)">
-          {{icon "close"}}
-        </button>
-      </div>
-    </template>
+  <div class="shorts-compose-head" x-show="{{.}}.id && ({{.}}.date || {{.}}.time)" x-cloak>
+    <span class="shorts-compose-head-date" x-text="{{.}}.date"></span>
+    <span class="shorts-compose-head-time" x-text="{{.}}.time"></span>
   </div>
-  <div class="shorts-compose-row">
-    <input type="file" class="shorts-compose-file-input" accept="image/*" multiple
-           @change="handleShortFilePick($event, {{.}})">
-    <button type="button" class="shorts-compose-attach" title="Add image" aria-label="Add image"
-            @click="$el.parentElement.querySelector('.shorts-compose-file-input').click()">
-      {{icon "image"}}
-    </button>
+  <div class="shorts-compose-body">
     <textarea class="shorts-compose-input" rows="2" placeholder="Write a short…" spellcheck="false"
               x-model="{{.}}.text"
               x-init="$nextTick(() => __hyloAutoResize($el))"
               @keydown="handleShortKeydown($event, {{.}})"
               @paste="handleShortPaste($event, {{.}})"
-              @input="__hyloAutoResize($event.target, $event)"></textarea>
-    <div class="shorts-compose-buttons">
-      <button type="button" class="shorts-compose-cancel" x-show="{{.}}.id" x-cloak
-              @click="cancelShortEdit()">Cancel</button>
-      <button type="button" class="shorts-compose-send" title="Save (⌘↵)"
-              :disabled="!shortDraftReady({{.}})" @click="submitShortDraft({{.}})">Save</button>
+              @input="handleShortInput($event, {{.}})"></textarea>
+  </div>
+  <div class="compose-thumbs shorts-compose-images" x-show="{{.}}.images.length" x-cloak>
+    <template x-for="img in {{.}}.images" :key="img.id">
+      <div class="compose-thumb shorts-compose-thumb"
+           :class="{'is-uploading': img.uploading, 'is-failed': img.failed, 'is-drag-over': {{.}}.dragOverId === img.id}"
+           :draggable="!img.uploading"
+           @dragstart="startShortImageDrag($event, {{.}}, img.id)"
+           @dragover="overShortImageDrag($event, {{.}}, img.id)"
+           @dragleave="leaveShortImageDrag($event, {{.}}, img.id)"
+           @drop="dropShortImage($event, {{.}}, img.id)"
+           @dragend="endShortImageDrag({{.}})">
+        <img :src="img.previewUrl || img.src" :alt="img.name"
+             @click="!img.uploading && !img.failed && previewShortImage({{.}}, img.id)">
+        <div class="compose-thumb-spin" x-show="img.uploading"></div>
+        <button type="button" class="shorts-compose-retry" title="Retry upload" aria-label="Retry upload"
+                x-show="img.failed && img.file" x-cloak
+                @click.stop="retryShortImage({{.}}, img.id)">
+          {{icon "retry"}}
+        </button>
+        <button type="button" class="compose-thumb-remove" title="Remove image" aria-label="Remove image"
+                @click.stop="removeShortImage({{.}}, img.id)">
+          {{icon "close"}}
+        </button>
+      </div>
+    </template>
+  </div>
+  <div class="shorts-compose-drop" x-show="{{.}}.dropping" x-cloak>
+    {{icon "image"}}
+    <span>Drop images</span>
+  </div>
+  <div class="shorts-compose-bar">
+    <div class="shorts-compose-tools">
+      <input type="file" class="shorts-compose-file-input" accept="image/*" multiple
+             @change="handleShortFilePick($event, {{.}})">
+      <button type="button" class="icon-btn-ghost shorts-compose-tool" title="Add image" aria-label="Add image"
+              @click="$el.parentElement.querySelector('.shorts-compose-file-input').click()">
+        {{icon "image"}}
+      </button>
+      <button type="button" class="icon-btn-ghost shorts-compose-tool" title="Add tag (#)" aria-label="Add tag"
+              @mousedown.prevent
+              @click="insertShortTagTrigger($el.closest('.shorts-compose-card'))">
+        {{icon "hash"}}
+      </button>
+      <span class="badge shorts-compose-ctx" x-show="shortContextTag({{.}})" x-cloak
+            title="Added automatically when saving in this tag filter">
+        <span x-text="'#' + shortContextTag({{.}})"></span>
+        <button type="button" class="shorts-compose-ctx-close" aria-label="Remove auto tag"
+                @click="dismissShortContextTag()">{{icon "close"}}</button>
+      </span>
     </div>
+    <div class="shorts-compose-right">
+      <span class="shorts-compose-status" x-show="shortUploadingCount({{.}}) > 0" x-cloak
+            x-text="'Uploading ' + shortUploadingCount({{.}}) + '…'"></span>
+      <div class="shorts-compose-buttons">
+        <button type="button" class="btn-ghost btn--xs shorts-compose-cancel" x-show="{{.}}.id" x-cloak
+                @click="cancelShortEdit()">Cancel</button>
+        <button type="button" class="btn-solid btn--xs shorts-compose-send" :title="'Save (' + (isMac ? '⌘↵' : 'Ctrl+↵') + ')'"
+                :disabled="!shortDraftReady({{.}})" @click="submitShortDraft({{.}})">Save</button>
+      </div>
+    </div>
+  </div>
+  <div class="shorts-ac-panel" hidden>
+    <div class="ac-head shorts-ac-head" hidden></div>
+    <ul class="ac-list shorts-ac-list" role="listbox"></ul>
   </div>
 </div>
 {{end}}

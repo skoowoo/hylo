@@ -70,12 +70,12 @@
       display: none; align-items: center; justify-content: center;
       pointer-events: none; box-sizing: border-box;
     }
-    .img-select-check svg { display: none; width: 10px; height: 10px; color: var(--accent-fg); flex-shrink: 0; }
+    .img-select-check svg { display: none; width: 10px; height: 10px; color: var(--contrast-fg); flex-shrink: 0; }
     .select-mode .img-select-check { display: flex; }
-    .img-card.is-selected .img-select-check { border-color: var(--accent); background: var(--accent); }
+    .img-card.is-selected .img-select-check { border-color: var(--contrast-bg); background: var(--contrast-bg); }
     .img-card.is-selected .img-select-check svg { display: block; }
     .img-card.is-selected { 
-      border: 2px solid var(--accent) !important; 
+      border: 2px solid var(--contrast-bg) !important;
     }
 
     /* ── Toolbar (now lives inside the shared .home-list-head — see
@@ -84,7 +84,7 @@
        Delete and Cancel are .btn-solid--danger / .btn-outline (base.css). */
     .toolbar-select-group { display: flex; align-items: center; gap: 0.5rem; }
     .bulk-count { flex: 1; min-width: 0; font-size: var(--text-sm); font-weight: 500; color: var(--muted); }
-    .bulk-count strong { color: var(--accent-text); font-weight: 600; }
+    .bulk-count strong { color: var(--fg); font-weight: 600; }
 
     /* ── Lightbox overlay ────────────────────────────────────────── */
     .lb-overlay {
@@ -169,6 +169,17 @@
     .lb-step svg { width: 16px; height: 16px; }
     .lb-step--prev { left: var(--space-sm); }
     .lb-step--next { right: var(--space-sm); }
+    .lb-copy-img {
+      position: absolute; top: var(--space-sm); right: var(--space-sm);
+      width: 32px; height: 32px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: var(--r-full);
+      background: var(--img-glass-bg); color: var(--img-control-fg);
+      -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+      transition: background-color var(--motion-fast);
+    }
+    .lb-copy-img:hover { background: var(--img-control-bg); }
+    .lb-copy-img svg { width: 14px; height: 14px; }
     .lb-strip {
       flex-shrink: 0;
       display: flex; justify-content: safe center; gap: 6px;
@@ -200,8 +211,8 @@
     .lb-sidebar-head {
       flex-shrink: 0;
       display: flex; align-items: center; gap: 0.5rem;
-      padding: 0.75rem 0.875rem;
-      min-height: 44px;
+      padding: 0 0.875rem;
+      min-height: var(--toolbar-h);
     }
     .lb-sidebar-title {
       flex: 1; min-width: 0;

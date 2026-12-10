@@ -2,8 +2,7 @@
 // SSE, the live feed, and a run poller for a stream that drops. Each bot has
 // its own turn, whose phase (idle | sending | streaming | stopping) is that
 // bot's only busy flag, so switching bots never waits on one. The view
-// attaches only while the pane is in the DOM; a run keeps going when the pane
-// is swapped away or another bot is opened.
+// can stay mounted while hidden; the host supplies its visibility.
 (function (root) {
   var R = root.__hyloChatReduce;
 
@@ -282,7 +281,11 @@
 
     // The chat is up and this window is in front: a visible window behind another app isn't looked at.
     function watching() {
-      return !!view && !!mateId && document.visibilityState === 'visible' && windowFocused();
+      return !!view && !!mateId && isVisible() && document.visibilityState === 'visible' && windowFocused();
+    }
+
+    function isVisible() {
+      return !host.isVisible || host.isVisible();
     }
 
     // A reply, asked for or sent on its own, is read once its row is in view.
@@ -683,6 +686,7 @@
     }
 
     var facade = {
+      isVisible: isVisible,
       state: state,
       busy: busy,
       mateId: function () { return mateId; },
@@ -1025,6 +1029,11 @@
       },
       attach: attach,
       detach: detach,
+      visibilityChanged: function () {
+        if (!isVisible()) return;
+        if (view) view.render();
+        pumpTranscript();
+      },
       tryOpen: tryOpen,
       reload: async function () {
         if (!bootstrapped) return;

@@ -511,7 +511,11 @@ test('a reply is read only once its row is in view of a window in front', async 
     throw new Error('unmocked ' + u);
   };
   var shown = [];
-  var chat = global.__hyloChatCreate({ onMates: function (list) { shown = list; } });
+  var paneVisible = true;
+  var chat = global.__hyloChatCreate({
+    onMates: function (list) { shown = list; },
+    isVisible: function () { return paneVisible; },
+  });
   try {
     chat.start();
     await chat.bootstrap();
@@ -532,7 +536,15 @@ test('a reply is read only once its row is in view of a window in front', async 
     assert.equal(shown[0].unread, 1, 'a window behind another app is not looked at');
 
     focused = true;
+    paneVisible = false;
     onFocus();
+    api.noteSeen();
+    await tick();
+    assert.equal(shown[0].unread, 1, 'a collapsed AI pane does not mark messages read');
+    assert.equal(api.isVisible(), false);
+
+    paneVisible = true;
+    chat.visibilityChanged();
     await tick(); await tick();
     assert.deepEqual(reports[reports.length - 1], ['a1']);
     assert.equal(shown[0].unread, 0);

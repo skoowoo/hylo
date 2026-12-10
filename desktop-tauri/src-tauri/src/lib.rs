@@ -123,7 +123,7 @@ pub fn run() {
                     .transparent(true)
                     .title_bar_style(tauri::TitleBarStyle::Overlay)
                     .hidden_title(true)
-                    .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0));
+                    .traffic_light_position(tauri::LogicalPosition::new(10.0, 20.0));
             }
             #[cfg(not(target_os = "macos"))]
             {
@@ -150,6 +150,8 @@ pub fn run() {
                         .state(EffectState::Active)
                         .build(),
                 );
+                let win_tl = window.clone();
+                let _ = window.run_on_main_thread(move || compact_traffic_lights(&win_tl));
             }
             #[cfg(not(target_os = "macos"))]
             {
@@ -168,6 +170,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, WindowEvent::Resized(_)) {
+                if let Some(wv) = window.app_handle().get_webview_window(window.label()) {
+                    compact_traffic_lights(&wv);
+                }
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 #[cfg(target_os = "macos")]
                 if window.label() == "main" {
@@ -191,6 +199,69 @@ pub fn run() {
             }
         });
 }
+
+#[cfg(target_os = "macos")]
+const TRAFFIC_LIGHT_REST_ALPHA: f64 = 0.32;
+
+#[cfg(target_os = "macos")]
+fn compact_traffic_lights(window: &tauri::WebviewWindow) {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    use objc2_app_kit::NSWindow;
+    use objc2_foundation::{NSPoint, NSRect, NSSize};
+
+    let Ok(ptr) = window.ns_window() else { return };
+    unsafe {
+        let ns = &*(ptr as *const NSWindow);
+        // Render classic 12px compact traffic lights (8 + 48 + 8 = 64px) for the 64px collapsed rail.
+        let mut base_y: Option<f64> = None;
+        for (i, kind) in [0usize, 1, 2].iter().enumerate() {
+            let btn: *mut AnyObject = msg_send![ns, standardWindowButton: *kind];
+            if btn.is_null() { continue; }
+            let frame: NSRect = msg_send![btn, frame];
+            let bounds: NSRect = msg_send![btn, bounds];
+            let orig_w = if bounds.size.width > 12.5 { bounds.size.width } else { frame.size.width.max(14.0) };
+            let orig_h = if bounds.size.height > 12.5 { bounds.size.height } else { frame.size.height.max(14.0) };
+            let y = *base_y.get_or_insert(frame.origin.y + (frame.size.height - 12.0) / 2.0);
+            let next = NSRect::new(
+                NSPoint::new(8.0 + (i as f64) * 18.0, y),
+                NSSize::new(12.0, 12.0),
+            );
+            let _: () = msg_send![btn, setFrame: next];
+            let _: () = msg_send![btn, setBoundsSize: NSSize::new(orig_w, orig_h)];
+            let _: () = msg_send![btn, setAlphaValue: TRAFFIC_LIGHT_REST_ALPHA];
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn set_traffic_lights_hover(window: &tauri::WebviewWindow, hovered: bool) {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    use objc2_app_kit::{NSAnimationContext, NSWindow};
+
+    let alpha = if hovered { 1.0_f64 } else { TRAFFIC_LIGHT_REST_ALPHA };
+    let win = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let Ok(ptr) = win.ns_window() else { return };
+        unsafe {
+            let ns = &*(ptr as *const NSWindow);
+            NSAnimationContext::beginGrouping();
+            let ctx = NSAnimationContext::currentContext();
+            ctx.setDuration(0.14);
+            for kind in [0usize, 1, 2] {
+                let btn: *mut AnyObject = msg_send![ns, standardWindowButton: kind];
+                if btn.is_null() { continue; }
+                let anim: *mut AnyObject = msg_send![btn, animator];
+                let _: () = msg_send![anim, setAlphaValue: alpha];
+            }
+            NSAnimationContext::endGrouping();
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn set_traffic_lights_hover(_window: &tauri::WebviewWindow, _hovered: bool) {}
 
 #[cfg(target_os = "macos")]
 fn watch_app_activation(app: tauri::AppHandle) {

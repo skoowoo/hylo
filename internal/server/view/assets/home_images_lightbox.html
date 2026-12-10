@@ -16,6 +16,10 @@
                :src="lbImage() ? lbImage().src : ''"
                :alt="lbImage() ? lbImage().name : ''"
                draggable="false">
+          <button type="button" class="lb-copy-img"
+                  x-show="lbData && lbData.short && lbImage()"
+                  :data-copy-image="lbImage() ? lbImage().src : ''"
+                  title="Copy image" aria-label="Copy image">{{icon "copy"}}</button>
           <template x-if="lbData && lbData.images && lbData.images.length > 1">
             <div class="lb-nav">
               <span class="lb-count" x-text="(lbData.index + 1) + ' / ' + lbData.images.length"></span>
@@ -45,11 +49,12 @@
                       @click="lbOpenShortDay()" x-text="lbData.short.date"></button>
               <span class="lb-short-time" x-text="lbData.short.time"></span>
               <span class="lb-sidebar-spacer"></span>
-              <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" data-copy-image :data-copy-image="lbImage() ? lbImage().src : ''" title="Copy image" aria-label="Copy image" x-show="lbImage()">{{icon "copy"}}</button>
+              <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Copy text" aria-label="Copy text"
+                      x-show="lbData.short.html" @click="lbCopyShort()">{{icon "copy"}}</button>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Edit" aria-label="Edit"
                       x-show="lbData.short.id" @click="lbEditShort()">{{icon "pencil"}}</button>
-              <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Show in daily note" aria-label="Show in daily note"
-                      @click="lbOpenShortDay()">{{icon "external-link"}}</button>
+              <button type="button" class="icon-btn-ghost icon-btn-ghost--sm card-more" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false"
+                      @click="lbShortMenu($el, $event)">{{icon "more"}}</button>
               <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Close (Esc)" aria-label="Close"
                       @click="closeLightbox()">{{icon "close"}}</button>
             </div>
@@ -61,7 +66,7 @@
         <template x-if="lbData && !lbData.short">
         <div class="lb-sidebar-inner">
         <div class="lb-sidebar-head">
-          <span class="lb-sidebar-title" x-text="lbData ? lbData.name : ''"></span>
+          <span class="lb-sidebar-title" x-text="lbImage() ? (lbImage().name || lbData.name) : ''"></span>
           <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" data-copy-image :data-copy-image="lbImage() ? lbImage().src : ''" title="Copy image" aria-label="Copy image">{{icon "copy"}}</button>
           <button type="button" class="lb-delete-btn" title="Delete image"
                   x-show="lbData && lbData.dir != null"
@@ -98,11 +103,11 @@
           <div class="lb-section-label">Info</div>
           <div class="lb-field">
             <div class="lb-field-label">Filename</div>
-            <div class="lb-field-value mono" x-text="lbData ? lbData.name : ''"></div>
+            <div class="lb-field-value mono" x-text="lbImage() ? (lbImage().name || lbData.name) : ''"></div>
           </div>
           <div class="lb-field">
             <div class="lb-field-label">Type</div>
-            <div class="lb-field-value" x-text="lbData ? extToType(lbData.ext) : ''"></div>
+            <div class="lb-field-value" x-text="lbData ? extToType((lbImage() && lbImage().name && /(\.[^.]+)$/.exec(lbImage().name)?.[1]) || lbData.ext) : ''"></div>
           </div>
           <div class="lb-field" x-show="lbData && lbData.dir != null">
             <div class="lb-field-label">Size</div>

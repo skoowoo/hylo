@@ -10,18 +10,20 @@
   var W = 10;
   var SHOWN = 900; // ms the bar stays after the last scroll
   var MIN_THUMB = 32;
-  var bar = null, thumb = null, pane = null, timer = 0, drag = null, lastLeft = null;
+  var bar = null, thumb = null, pane = null, timer = 0, drag = null, shown = false;
+  var lastTop = null, lastLeft = null, lastClient = null, lastLen = null, lastAt = null;
 
   function pageStep(h) { return Math.max(h * 0.875, h - 40, 1); }
-  // A thread stuck to its bottom scrolls column-reverse: 0 is the bottom, up is negative.
-  function reversed(el) { return getComputedStyle(el).flexDirection === 'column-reverse'; }
   function range(el) { return el.scrollHeight - el.clientHeight; }
+  function reversed(el) { return getComputedStyle(el).flexDirection === 'column-reverse'; }
   function clearHot() { if (!drag && bar) bar.classList.remove('is-hot'); }
+  function resetCache() { lastTop = lastLeft = lastClient = lastLen = lastAt = null; }
 
   function detach() {
     if (ro && pane) ro.unobserve(pane);
     pane = null;
-    lastLeft = null;
+    shown = false;
+    resetCache();
     if (bar) {
       bar.hidden = true;
       bar.classList.remove('is-hot', 'is-shown');
@@ -58,7 +60,8 @@
     if (pane !== el) {
       if (ro && pane) ro.unobserve(pane);
       pane = el;
-      lastLeft = null;
+      shown = false;
+      resetCache();
       if (ro) ro.observe(el);
       bar.classList.remove('is-hot', 'is-shown');
     }
@@ -68,28 +71,32 @@
 
   function draw() {
     var el = pane;
-    var r = range(el);
-    bar.hidden = r < 1;
-    if (r < 1) return false;
     var client = el.clientHeight;
+    var r = el.scrollHeight - client;
+    if (r < 1) {
+      if (!bar.hidden) bar.hidden = true;
+      return false;
+    }
     var len = Math.round(Math.max(MIN_THUMB, (client * client) / el.scrollHeight));
     var top = reversed(el) ? r + el.scrollTop : el.scrollTop;
     var at = Math.round((Math.min(Math.max(top, 0), r) / r) * (client - len));
+    var barTop = el.offsetTop + el.clientTop;
     var left = el.offsetLeft + el.clientLeft + el.clientWidth - W;
-    bar.style.top = (el.offsetTop + el.clientTop) + 'px';
-    bar.style.left = left + 'px';
-    lastLeft = left;
-    bar.style.height = client + 'px';
-    thumb.style.height = len + 'px';
-    thumb.style.transform = 'translateY(' + at + 'px)';
+
+    if (bar.hidden) bar.hidden = false;
+    if (barTop !== lastTop) { bar.style.top = barTop + 'px'; lastTop = barTop; }
+    if (left !== lastLeft) { bar.style.left = left + 'px'; lastLeft = left; }
+    if (client !== lastClient) { bar.style.height = client + 'px'; lastClient = client; }
+    if (len !== lastLen) { thumb.style.height = len + 'px'; lastLen = len; }
+    if (at !== lastAt) { thumb.style.transform = 'translate3d(0,' + at + 'px,0)'; lastAt = at; }
     return true;
   }
 
   function show() {
-    bar.classList.add('is-shown');
+    if (!shown) { bar.classList.add('is-shown'); shown = true; }
     clearTimeout(timer);
     timer = setTimeout(function () {
-      if (!drag) bar.classList.remove('is-shown');
+      if (!drag) { bar.classList.remove('is-shown'); shown = false; }
     }, SHOWN);
   }
 
@@ -134,10 +141,12 @@
   // .edge-fade: each edge fades by how much content is hidden past it (capped at 24px).
   // Content changes size without a scroll (groups opening, results swapping), so watch that too.
   window.__hyloEdgeFade = function (el) {
+    var prevTop = -1, prevBot = -1;
     function sync() {
-      var below = el.scrollHeight - el.clientHeight - el.scrollTop;
-      el.style.setProperty('--fade-top', Math.min(el.scrollTop, 24) + 'px');
-      el.style.setProperty('--fade-bottom', Math.min(Math.max(below, 0), 24) + 'px');
+      var top = Math.min(Math.round(el.scrollTop), 24);
+      var bot = Math.min(Math.max(Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), 0), 24);
+      if (top !== prevTop) { el.style.setProperty('--fade-top', top + 'px'); prevTop = top; }
+      if (bot !== prevBot) { el.style.setProperty('--fade-bottom', bot + 'px'); prevBot = bot; }
     }
     el.addEventListener('scroll', sync, { passive: true });
     sync();

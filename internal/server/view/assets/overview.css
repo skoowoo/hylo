@@ -85,8 +85,8 @@
   padding: 0 5px;
   margin-left: 2px;
   border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--contrast-bg);
+  color: var(--contrast-fg);
   font-size: var(--text-3xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -678,7 +678,7 @@
 }
 
 .ov-task-card:hover .ov-task-box {
-  border-color: var(--accent);
+  border-color: var(--fg);
 }
 
 .ov-task-body {
@@ -828,7 +828,7 @@
   content: " · ";
 }
 
-.ov-stream:not(.is-grid) {
+.ov-stream {
   display: flex;
   flex-direction: column;
 }

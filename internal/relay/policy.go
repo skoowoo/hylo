@@ -36,6 +36,7 @@ var defaultAllowedRoutes = []string{
 	"GET /api/conversations/{id}",
 	"DELETE /api/conversations/{id}",
 
+	"GET /api/overview",
 	"GET /api/activity",
 	"GET /api/activity/days",
 	"GET /api/activity/day",

@@ -134,7 +134,7 @@
   // -webkit-app-region is Chromium-only. Tag the same chrome the Go CSS marks as drag.
   function blocked(el) {
     return !!el.closest(
-      "button, a, input, textarea, select, label, .content-pane-title-name, .content-pane-more-menu, .settings-modal-close"
+      "button, a, input, textarea, select, label, [role=\"tab\"], [role=\"button\"], .content-pane-tab, .content-pane-title-name, .content-pane-more-menu, .settings-modal-close"
     );
   }
   function clearDrag(root) {
@@ -156,7 +156,7 @@
     // Only the shell itself, not its subtree: a press there is the gap around the inset sheet.
     var shell = document.querySelector(".home-shell");
     if (shell) shell.setAttribute("data-tauri-drag-region", "");
-    var roots = document.querySelectorAll(".home-side-top, .home-list-head, .content-pane-tool-bar");
+    var roots = document.querySelectorAll(".home-side, .home-list-head, .content-pane-tool-bar");
     for (var i = 0; i < roots.length; i++) {
       var root = roots[i];
       // Settings reuses .home-list-head as the drag strip. The close button
@@ -187,6 +187,23 @@
       e.stopImmediatePropagation();
       if (e.clientX === dblX && e.clientY === dblY) invoke("toggle_maximize");
     }, true);
+
+    var tlHot = false;
+    function setTlHot(next) {
+      if (next === tlHot) return;
+      tlHot = next;
+      invoke("set_traffic_lights_hover", { hovered: next }).catch(function () {});
+    }
+    window.addEventListener("pointermove", function (e) {
+      setTlHot(e.clientX >= 0 && e.clientX <= 72 && e.clientY >= 0 && e.clientY <= 38);
+    }, { passive: true });
+    document.addEventListener("pointerleave", function (e) {
+      // Moving onto the native traffic light buttons above the webview fires pointerleave
+      // inside their top-left rect — keep them lit until the pointer leaves the window.
+      var overLights = e.clientX >= 0 && e.clientX <= 72 && e.clientY >= 0 && e.clientY <= 38;
+      if (!overLights) setTlHot(false);
+    });
+    window.addEventListener("blur", function () { setTlHot(false); });
   }
 
   var scheduled = false;

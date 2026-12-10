@@ -1,17 +1,52 @@
 <div class="sec chat-main" id="chat-root">
   <template id="chat-setup-icon">{{sideIcon "bot"}}</template>
 
-  <div class="home-list-head">
+  <div class="home-list-head ai-pane-head">
     <button class="chat-switch" id="chat-switch" type="button" title="Chats" aria-haspopup="menu" aria-expanded="false" style="display:none">
+      <span class="chat-switch-avatar avatar avatar--xs" id="chat-bot-avatar" aria-hidden="true"></span>
       <span class="chat-switch-bot" id="chat-bot-name"></span>
       <span class="chat-switch-sep" aria-hidden="true">/</span>
       <span class="chat-switch-title" id="chat-title"></span>
       {{icon "chevron-down"}}
     </button>
     <div class="home-list-head-spacer"></div>
+    <button class="icon-btn-ghost chat-pulse-btn" id="chat-pulse-btn" type="button" title="24h Pulse" aria-label="24h Pulse" aria-haspopup="dialog" aria-expanded="false" style="display:none">
+      {{icon "pulse"}}
+    </button>
     <button class="icon-btn-ghost" id="chat-triggers-btn" type="button" title="Triggers" aria-label="Triggers" style="display:none">
       {{icon "sliders"}}
     </button>
+    <button class="icon-btn-ghost" type="button"
+            :title="aiPaneExpanded ? 'Restore panel' : 'Expand AI panel'"
+            :aria-label="aiPaneExpanded ? 'Restore panel' : 'Expand AI panel'"
+            @click="aiPaneExpanded = !aiPaneExpanded; $el.blur()">
+      {{icon "maximize" `x-show="!aiPaneExpanded"`}}
+      {{icon "minimize" `x-show="aiPaneExpanded" x-cloak`}}
+    </button>
+    <button class="icon-btn-ghost" type="button"
+            :title="'Close AI (' + (isMac ? '⌘J' : 'Ctrl+J') + ')'"
+            aria-label="Close AI"
+            @click="closeAiPane(); $el.blur()">
+      {{icon "close"}}
+    </button>
+  </div>
+
+  <div class="chat-pulse-pop" id="chat-pulse-pop" role="dialog" aria-label="24-hour pulse" hidden>
+    <div class="chat-pulse-top">
+      <span class="avatar chat-pulse-avatar" id="chat-pulse-avatar" aria-hidden="true"></span>
+      <div class="chat-pulse-meta">
+        <span class="chat-pulse-title">Pulse · 24h</span>
+        <span class="chat-pulse-stat" id="chat-pulse-stat">Loading…</span>
+      </div>
+      <button type="button" class="chat-pulse-link" id="chat-pulse-triggers">Triggers</button>
+    </div>
+    <div class="chat-pulse-stage" id="chat-pulse-stage">
+      <svg class="chat-pulse-svg" id="chat-pulse-svg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <span class="chat-pulse-now" aria-hidden="true"></span>
+      <div class="chat-pulse-points" id="chat-pulse-points"></div>
+    </div>
+    <div class="chat-pulse-ticks" id="chat-pulse-ticks" aria-hidden="true"></div>
+    <p class="chat-pulse-readout" id="chat-pulse-readout" hidden></p>
   </div>
 
   <div class="sec-body overlay-scroll chat-scroll" id="chat-scroll">

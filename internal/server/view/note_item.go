@@ -2,11 +2,35 @@ package view
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/hardhacker/hylo/internal/storage"
 )
+
+var memoryMetaRe = regexp.MustCompile(`\b(?:last:\S+|seen:\d+|pinned|Active|Fading)\b`)
+
+func memoryDisplayTitle(name string) string {
+	s := strings.TrimLeft(name, "_")
+	if s == "" {
+		return name
+	}
+	s = strings.NewReplacer("_", " ", "-", " ").Replace(s)
+	words := strings.Fields(s)
+	for i, w := range words {
+		r := []rune(w)
+		r[0] = unicode.ToUpper(r[0])
+		words[i] = string(r)
+	}
+	return strings.Join(words, " ")
+}
+
+func cleanMemoryPreview(text string) string {
+	cleaned := memoryMetaRe.ReplaceAllString(text, " ")
+	return strings.Join(strings.Fields(cleaned), " ")
+}
 
 // noteItem is the shared per-note view model rendered by home's note list,
 // folder view, and Knowledge sidebar group.
@@ -39,13 +63,23 @@ func noteToItem(n storage.Note) noteItem {
 	isKnowledge := n.Kind == storage.KindKnowledge
 	isIndex := n.Kind == storage.KindIndex
 	isShort := n.Kind == storage.KindShort
+	isMemory := n.Dir == storage.MemoryDir || strings.HasPrefix(n.Dir, storage.MemoryDir+"/")
+	name := strings.TrimSuffix(n.Name, ".md")
+	title := n.Title
+	preview := n.Preview.Text
+	if isMemory {
+		if title == "" && strings.HasPrefix(name, "_") {
+			title = memoryDisplayTitle(name)
+		}
+		preview = cleanMemoryPreview(preview)
+	}
 	q := url.Values{}
 	q.Set("path", n.PathString())
 	return noteItem{
-		Name:        strings.TrimSuffix(n.Name, ".md"),
-		Title:       n.Title,
+		Name:        name,
+		Title:       title,
 		Dir:         n.Dir,
-		Preview:     n.Preview.Text,
+		Preview:     preview,
 		TodoTotal:   n.Preview.TodoTotal,
 		TodoDone:    n.Preview.TodoDone,
 		Path:        n.PathString(),
@@ -54,7 +88,7 @@ func noteToItem(n storage.Note) noteItem {
 		IsKnowledge: isKnowledge,
 		IsIndex:     isIndex,
 		IsShort:     isShort,
-		IsMemory:    n.Dir == storage.MemoryDir || strings.HasPrefix(n.Dir, storage.MemoryDir+"/"),
+		IsMemory:    isMemory,
 		CanCompile:  !isKnowledge && !isIndex && n.CompileCount == 0,
 		IsCompiled:  !isKnowledge && !isIndex && n.CompileCount > 0,
 		URL:         "/notes?" + q.Encode(),
@@ -109,6 +143,58 @@ func (vh *ViewHandler) listDirNoteItems(dir string, beforeNs int64, limit int) (
 
 	items := make([]noteItem, 0, len(notes))
 	for _, n := range notes {
+		items = append(items, noteToItem(n))
+	}
+	attachCovers(vh.vault, items)
+
+	var nextNs int64
+	if hasMore && len(items) > 0 {
+		nextNs = items[len(items)-1].CursorNs
+	}
+	return items, nextNs
+}
+
+// listAllNoteItems returns all non-system user notes across folders, newest first,
+// paginated by beforeNs.
+func (vh *ViewHandler) listAllNoteItems(beforeNs int64, limit int) ([]noteItem, int64) {
+	var collected []storage.Note
+	cursor := beforeNs
+	batchSize := (limit + 1) * 2
+	for len(collected) < limit+1 {
+		opts := storage.ListOptions{
+			OnlyKinds:  []storage.Kind{""},
+			SortByTime: true,
+			Limit:      batchSize,
+		}
+		if cursor > 0 {
+			opts.Before = time.Unix(0, cursor)
+		}
+		batch, err := vh.vault.ListAllNotes(opts)
+		if err != nil || len(batch) == 0 {
+			break
+		}
+		for _, n := range batch {
+			if strings.HasPrefix(n.Dir, "/_") {
+				continue
+			}
+			collected = append(collected, n)
+			if len(collected) >= limit+1 {
+				break
+			}
+		}
+		if len(batch) < batchSize {
+			break
+		}
+		cursor = batch[len(batch)-1].UpdatedAt.UnixNano()
+	}
+
+	hasMore := len(collected) > limit
+	if hasMore {
+		collected = collected[:limit]
+	}
+
+	items := make([]noteItem, 0, len(collected))
+	for _, n := range collected {
 		items = append(items, noteToItem(n))
 	}
 	attachCovers(vh.vault, items)

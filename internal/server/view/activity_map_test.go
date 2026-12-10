@@ -74,7 +74,7 @@ func TestActivityDayListsWhoTouchedEachNote(t *testing.T) {
 	out := string(html)
 	for _, want := range []string{
 		`class="act-map"`, `class="act-cell is-selected"`, `class="badge badge--accent home-list-filter"`,
-		`data-note-path="/a.md"`, `data-bot="Mate"`, `data-note-path="/b.md"`, `>Edited<`,
+		`data-note-path="/a.md"`, `data-note-path="/b.md"`, `data-actors="bots"`, `data-actors="user"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s", want)
@@ -284,7 +284,12 @@ func TestActivityDefaultListsCurrentMonthGroupedByDay(t *testing.T) {
 	if !strings.Contains(out, `<h3 class="act-day-head" data-day="`+today.Format(time.DateOnly)+`">Today</h3>`) {
 		t.Errorf("missing Today group heading in %s", out)
 	}
-	if !strings.Contains(out, `data-note-path="/today.md"`) || !strings.Contains(out, `>Edited<`) {
+	streamIdx := strings.Index(out, `class="ov-stream-sec"`)
+	if streamIdx < 0 {
+		t.Fatal("missing activity stream")
+	}
+	out = out[streamIdx:]
+	if !strings.Contains(out, `data-note-path="/today.md"`) {
 		t.Error("missing today's touched note")
 	}
 	if strings.Contains(out, `data-note-path="/untouched.md"`) {
@@ -297,7 +302,7 @@ func TestActivityDefaultListsCurrentMonthGroupedByDay(t *testing.T) {
 		if !strings.Contains(out, `<h3 class="act-day-head" data-day="`+earlier.Format(time.DateOnly)+`">Yesterday</h3>`) {
 			t.Error("missing Yesterday group heading")
 		}
-		if !strings.Contains(out, `data-note-path="/earlier.md"`) || !strings.Contains(out, `>Edited<`) {
+		if !strings.Contains(out, `data-note-path="/earlier.md"`) {
 			t.Error("missing earlier note in current month")
 		}
 		if strings.Index(out, `data-note-path="/today.md"`) > strings.Index(out, `data-note-path="/earlier.md"`) {

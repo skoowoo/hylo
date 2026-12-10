@@ -7,9 +7,6 @@
   }
 
   var CONTENT_PANE_MAX_TABS = 10;
-  // Local reads land well inside this; it only caps a slow server.
-  var CONTENT_PANE_OPEN_WAIT_MS = 120;
-
   function __hyloIsKnowledgePath(path) {
     return (path || '').indexOf('/_knowledge/') === 0;
   }
@@ -98,32 +95,19 @@
     return (name || '').replace(/\.(md|markdown)$/i, '');
   }
 
-  // Minimum usable pane widths; dragging the list past half its floor snaps to maximized (ratio 0).
-  var SPLIT_MIN_LIST_PX = 260;
-  var SPLIT_MIN_EDITOR_PX = 320;
+  var LIST_MIN_PX = 240;
+  var LIST_MAX_PX = 420;
+  var LIST_DEFAULT_PX = 280;
+  var LIST_EDITOR_MIN_PX = 420;
   var PREVIEW_STORE_KEY = 'hylo.preview-panel';
   var PREVIEW_DEFAULT_BOTTOM = 280;
   var PREVIEW_MIN_BOTTOM = 160;
   var PREVIEW_DEFAULT_RIGHT = 380;
   var PREVIEW_MIN_RIGHT = 260;
 
-  function __hyloSplitGap(main) {
-    return parseFloat(getComputedStyle(main).getPropertyValue('--split-gap')) || 0;
-  }
-
-  function __hyloClampSplitRatio(ratio, avail, allowSnap) {
-    if (!allowSnap && ratio === 0) return 0;
-    if (!(avail > 0)) return ratio <= 0 ? 0 : Math.min(0.8, Math.max(0.2, ratio));
-    var minR = Math.min(0.5, SPLIT_MIN_LIST_PX / avail);
-    var maxR = Math.max(0.5, 1 - SPLIT_MIN_EDITOR_PX / avail);
-    if (allowSnap && ratio < minR / 2) return 0;
-    return Math.min(maxR, Math.max(minR, ratio));
-  }
-
-  // The list's width at a ratio, as home.css lays it out: the pane takes
-  // (box + gap) * (1 - ratio) rounded down, the list the rest.
-  function __hyloSplitListWidth(mainW, gap, ratio) {
-    return Math.max(0, mainW - Math.floor((mainW + gap) * (1 - ratio)));
+  function __hyloClampListWidth(px, mainWidth) {
+    var cap = mainWidth ? Math.max(LIST_MIN_PX, Math.min(LIST_MAX_PX, mainWidth - LIST_EDITOR_MIN_PX)) : LIST_MAX_PX;
+    return Math.round(Math.min(cap, Math.max(LIST_MIN_PX, px)));
   }
 
   // "/a/b/Note.md" -> "a/b"; "" at the vault root.
@@ -136,64 +120,53 @@
   // ── Content-pane controller factory ────────────────────────────────────────────────
   function contentPaneCtrl() {
     return {
-      contentPaneOpen: false, tabs: [], activeTab: -1,
-      // The agent is typing into the open note: no switching, closing or toolbar actions.
+      contentPaneOpen: true, tabs: [], activeTab: -1,
+      tabFadeL: false, tabFadeR: false, tabOverflow: false,
+      tabDragIdx: -1, tabDragOverIdx: -1,
       agentWriting: false,
-      renaming: false, // true while #content-pane-rename-input replaces the active tab's title
-      _renameSubmitting: false, // reentrancy guard — see submitRenameActiveNote's leading comment
-      _renameCheckTimer: null, // debounce handle for checkRenameNameAvailable's /api/vault/check-name call
-      splitRatio: 0.5, isPaneResizing: false, _prevSplitRatio: 0.5,
-      // Dockable Preview & Share panel state (bottom by default, switchable to right).
+      renaming: false,
+      _renameSubmitting: false,
+      _renameCheckTimer: null,
+      listWidth: LIST_DEFAULT_PX, graphSplitPct: 50, listCollapsed: false, isPaneResizing: false,
       previewOpen: false, previewDock: 'bottom',
       previewSize: PREVIEW_DEFAULT_BOTTOM, isPreviewResizing: false,
       _previewBottomH: PREVIEW_DEFAULT_BOTTOM, _previewRightW: PREVIEW_DEFAULT_RIGHT,
       _previewInst: null, _previewRo: null, _previewDocTimer: null,
-      // What the shell lays out (home.html): the open state and ratio above,
-      // committed a frame after the list has prepared for the move.
-      layoutOpen: false, layoutRatio: 0.5,
 
-      // Maximized is just splitRatio 0: the sidebar stays.
-      isEditorMaximized() { return this.splitRatio === 0; },
-
-      toggleMaximizeEditor() {
-        if (!this.isEditorMaximized()) {
-          this._prevSplitRatio = this.splitRatio;
-          this.splitRatio = 0;
-        } else {
-          this.splitRatio = this._prevSplitRatio || 0.5;
+      toggleListPane() {
+        if (this.isCanvasSection && this.isCanvasSection() && this.canvasViewingNote) {
+          this.canvasViewingNote = false;
+          return;
         }
+        if (this.isListAutoCollapsed()) {
+          this.closeAiPane();
+          this.listCollapsed = false;
+        } else {
+          this.listCollapsed = !this.listCollapsed;
+        }
+        try { localStorage.setItem('hylo.listCollapsed', this.listCollapsed ? '1' : '0'); } catch (_) {}
       },
 
-      revealListPane() {
-        if (this.contentPaneOpen && this.isEditorMaximized()) this.toggleMaximizeEditor();
-      },
-
-      // Drags the divider. Ratio is the list's share of .home-main; 0 is
-      // maximized (anything under SPLIT_SNAP snaps there), and the editor is
-      // capped so it never vanishes while open.
-      // The vars go straight onto the shell once per frame and splitRatio
-      // syncs on mouseup, so Alpine doesn't re-run :style per mousemove. The
-      // capture layer keeps a fast drag over CodeMirror from selecting text.
       startPaneResize(e) {
         e.preventDefault();
         var self = this;
-        // The capture layer below takes the second click, so dblclick never reaches the handle.
+        var graphMode = !!(this.isGraphSplit && this.isGraphSplit());
         if (e.detail === 2) {
-          this.splitRatio = 0.5;
-          try { localStorage.setItem('hylo.splitRatio', '0.5'); } catch(_) {}
+          if (graphMode) {
+            this.graphSplitPct = 50;
+            setTimeout(function() { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+          } else {
+            this.listWidth = LIST_DEFAULT_PX;
+            try { localStorage.setItem('hylo.listWidth', String(LIST_DEFAULT_PX)); } catch (_) {}
+          }
           return;
         }
         var shell = document.querySelector('.home-shell');
         var main = shell && shell.querySelector('.home-main');
         if (!main) return;
         var mainRect = main.getBoundingClientRect();
-        // The ratio splits box + gap (home.css); the cursor tracks the gap's middle.
-        var gap = __hyloSplitGap(main);
-        var avail = mainRect.width + gap;
-        if (avail <= 0) return;
 
         self.isPaneResizing = true;
-        if (self._beginSplitMotion) self._beginSplitMotion();
         var prevCursor = document.body.style.cursor;
         var prevUserSelect = document.body.style.userSelect;
         document.body.style.cursor = 'col-resize';
@@ -203,41 +176,38 @@
         capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:col-resize;';
         document.body.appendChild(capture);
 
-        var latestRatio = self.splitRatio;
+        var latestW = self.listWidth;
+        var latestPct = self.graphSplitPct;
         var rafId = null;
-        // Crossing the snap point eases instead of following the cursor, so the snap reads as one.
-        var snapped = latestRatio === 0, snapTimer = null;
-        var snapMs = parseFloat(getComputedStyle(shell).getPropertyValue('--motion-slow')) || 0;
-        function applyRatio() {
+        function applyWidth() {
           rafId = null;
-          if ((latestRatio === 0) !== snapped) {
-            snapped = !snapped;
-            shell.classList.add('is-split-snapping');
-            clearTimeout(snapTimer);
-            snapTimer = setTimeout(function() { shell.classList.remove('is-split-snapping'); }, snapMs);
-          }
-          shell.style.setProperty('--split-ratio', latestRatio);
-          shell.style.setProperty('--split-ratio-inv', 1 - latestRatio);
-          shell.classList.toggle('is-pane-maximized', latestRatio === 0);
+          if (graphMode) shell.style.setProperty('--graph-w', latestPct + '%');
+          else shell.style.setProperty('--list-w', latestW + 'px');
         }
         function onMove(ev) {
-          var ratio = (ev.clientX - mainRect.left + gap / 2) / avail;
-          latestRatio = __hyloClampSplitRatio(ratio, avail, true);
-          if (rafId == null) rafId = requestAnimationFrame(applyRatio);
+          if (graphMode) {
+            var pct = mainRect.width > 0 ? ((ev.clientX - mainRect.left) / mainRect.width) * 100 : 50;
+            latestPct = Math.round(Math.min(70, Math.max(30, pct)) * 10) / 10;
+          } else {
+            latestW = __hyloClampListWidth(ev.clientX - mainRect.left, mainRect.width);
+          }
+          if (rafId == null) rafId = requestAnimationFrame(applyWidth);
         }
         function onUp() {
-          if (rafId != null) { cancelAnimationFrame(rafId); applyRatio(); }
+          if (rafId != null) { cancelAnimationFrame(rafId); applyWidth(); }
           document.removeEventListener('mousemove', onMove);
           document.removeEventListener('mouseup', onUp);
           capture.remove();
           document.body.style.cursor = prevCursor;
           document.body.style.userSelect = prevUserSelect;
-          var moved = latestRatio !== self.splitRatio;
           self.isPaneResizing = false;
-          self.splitRatio = latestRatio;
-          // A moved ratio settles through the watcher's commit; an unmoved one has nothing to wait for.
-          if (!moved && self._settleSplit) self._settleSplit();
-          try { localStorage.setItem('hylo.splitRatio', String(latestRatio)); } catch(_) {}
+          if (graphMode) {
+            self.graphSplitPct = latestPct;
+            window.dispatchEvent(new CustomEvent('hylo:split-settled'));
+          } else {
+            self.listWidth = latestW;
+            try { localStorage.setItem('hylo.listWidth', String(latestW)); } catch (_) {}
+          }
         }
         document.addEventListener('mousemove', onMove);
         document.addEventListener('mouseup', onUp);
@@ -267,11 +237,155 @@
         } catch(_) {}
       },
 
-      // The sidebar lists every tab: changes to the list slide its rows (home.js).
-      _sideReflow() {
-        if (!this._sideLive || typeof __hyloSideFlipCapture !== 'function') return;
-        var snap = __hyloSideFlipCapture();
-        this.$nextTick(function() { __hyloSideFlipPlay(snap); });
+      scrollActiveTabIntoView(instant) {
+        var self = this;
+        this.$nextTick(function() {
+          var strip = self.$refs && self.$refs.tabStrip;
+          if (!strip) return;
+          var active = strip.querySelector('.content-pane-tab.is-active');
+          if (active) {
+            var vw = strip.clientWidth;
+            var maxScroll = strip.scrollWidth - vw;
+            if (maxScroll > 0) {
+              var sl = strip.scrollLeft;
+              var left = active.offsetLeft;
+              var right = left + active.offsetWidth;
+              var edge = 20;
+              var hasPrev = !!(active.previousElementSibling && active.previousElementSibling.classList.contains('content-pane-tab'));
+              var hasNext = !!(active.nextElementSibling && active.nextElementSibling.classList.contains('content-pane-tab'));
+              var peekL = hasPrev ? Math.min(48, Math.max(0, vw - active.offsetWidth)) : 0;
+              var peekR = hasNext ? Math.min(48, Math.max(0, vw - active.offsetWidth)) : 0;
+              var target = null;
+              if (left < sl + edge) {
+                target = hasPrev ? Math.max(0, left - peekL) : 0;
+              } else if (right > sl + vw - edge) {
+                target = hasNext ? Math.min(maxScroll, right + peekR - vw) : maxScroll;
+              }
+              if (target !== null && Math.abs(target - sl) > 1) {
+                strip.scrollTo({ left: Math.round(target), behavior: instant ? 'auto' : 'smooth' });
+              }
+            }
+          }
+          self.syncTabOverflow();
+        });
+      },
+
+      syncTabOverflow() {
+        var el = this.$refs && this.$refs.tabStrip;
+        if (!el) return;
+        var l = el.scrollLeft > 1;
+        var r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+        var ov = el.scrollWidth > el.clientWidth + 1;
+        if (this.tabFadeL !== l) this.tabFadeL = l;
+        if (this.tabFadeR !== r) this.tabFadeR = r;
+        if (this.tabOverflow !== ov) this.tabOverflow = ov;
+      },
+
+      tabDragStart(i, e) {
+        this.tabDragIdx = i;
+        this.tabDragOverIdx = i;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', String(i)); } catch (_) {}
+        }
+      },
+
+      tabDragOver(i, e) {
+        if (this.tabDragIdx < 0) return;
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (this.tabDragOverIdx !== i) this.tabDragOverIdx = i;
+      },
+
+      tabDrop(targetIdx) {
+        var from = this.tabDragIdx;
+        this.tabDragIdx = -1;
+        this.tabDragOverIdx = -1;
+        if (from < 0 || from === targetIdx || targetIdx < 0 || targetIdx >= this.tabs.length) return;
+        var activeId = this.tabs[this.activeTab] ? this.tabs[this.activeTab].id : null;
+        var moved = this.tabs.splice(from, 1)[0];
+        this.tabs.splice(targetIdx, 0, moved);
+        if (activeId !== null) {
+          var nextActive = this.tabs.findIndex(function(t) { return t.id === activeId; });
+          if (nextActive >= 0) this.activeTab = nextActive;
+        }
+        this._persist();
+      },
+
+      tabDragEnd() {
+        this.tabDragIdx = -1;
+        this.tabDragOverIdx = -1;
+      },
+
+      openTabMenu(i, e) {
+        var tab = this.tabs[i];
+        if (!tab || !window.__hyloCardMenu) return;
+        var self = this;
+        var items = [];
+        if (tab.path) {
+          items.push({ icon: 'pencil', label: 'Rename', run: function() {
+            if (self.activeTab !== i) void self.contentPaneSwitchTab(i).then(function() { self.renameActiveNote(); });
+            else self.renameActiveNote();
+          }});
+          items.push('divider');
+        }
+        items.push({ icon: 'close', label: 'Close', run: function() { void self.contentPaneCloseTab(i); } });
+        if (this.tabs.length > 1) {
+          items.push({ label: 'Close others', run: function() { void self.closeOtherTabs(i); } });
+        }
+        if (i < this.tabs.length - 1) {
+          items.push({ label: 'Close to the right', run: function() { void self.closeTabsRight(i); } });
+        }
+        if (this.tabs.length > 1) {
+          items.push('divider');
+          items.push({ label: 'Close all', danger: true, run: function() { void self.closeAllTabs(); } });
+        }
+        var target = e.currentTarget || e.target;
+        __hyloCardMenu.toggle(target, items, e, { align: 'start' });
+      },
+
+      openTabsOverviewMenu(btn, e) {
+        if (!window.__hyloCardMenu || !this.tabs.length) return;
+        var self = this;
+        var kindIcons = { note: 'note', shorts: 'shorts', knowledge: 'knowledge', memory: 'memory' };
+        var items = this.tabs.map(function(t, i) {
+          return {
+            icon: t.path ? (kindIcons[self.tabKind(t)] || 'note') : 'draft',
+            label: t.title || 'Untitled',
+            meta: self.tabHint(t),
+            sel: i === self.activeTab,
+            run: function() { self.selectTab(i); },
+          };
+        });
+        if (this.tabs.length > 1) {
+          items.push('divider');
+          items.push({ label: 'Close other tabs', run: function() { void self.closeOtherTabs(self.activeTab); } });
+          items.push({ label: 'Close all tabs', danger: true, run: function() { void self.closeAllTabs(); } });
+        }
+        __hyloCardMenu.toggle(btn, items, e);
+      },
+
+      async closeOtherTabs(keepIdx) {
+        if (keepIdx < 0 || keepIdx >= this.tabs.length || this.agentWriting) return;
+        var keep = this.tabs[keepIdx];
+        if (this.activeTab !== keepIdx) await this.contentPaneSwitchTab(keepIdx);
+        for (var j = this.tabs.length - 1; j >= 0; j--) {
+          if (this.tabs[j] !== keep) this._removeTab(j);
+        }
+      },
+
+      async closeTabsRight(fromIdx) {
+        if (fromIdx < 0 || fromIdx >= this.tabs.length - 1 || this.agentWriting) return;
+        if (this.activeTab > fromIdx) await this.contentPaneSwitchTab(fromIdx);
+        for (var j = this.tabs.length - 1; j > fromIdx; j--) {
+          this._removeTab(j);
+        }
+      },
+
+      async closeAllTabs() {
+        if (!this.tabs.length || this.agentWriting) return;
+        for (var j = this.tabs.length - 1; j >= 0; j--) {
+          await this.contentPaneCloseTab(j);
+        }
       },
 
       _restore() {
@@ -289,7 +403,6 @@
             var remove = new Set(byAge.slice(0, tabs.length-cap).map(function(t){return t.id;}));
             tabs = tabs.filter(function(t){return !remove.has(t.id);});
           }
-          this._sideReflow();
           this.tabs = tabs.map(function(t) {
             var path = t.path || '';
             if (!path && t.fragmentUrl) { try { path = new URL(t.fragmentUrl, location.origin).searchParams.get('path') || ''; } catch(_){} }
@@ -310,22 +423,14 @@
         window.__hyloContentPane = this;
         try { this._storeKey += ':' + JSON.parse(document.getElementById('home-boot').textContent).vault; } catch(_) {}
         this._restore();
-        this._sideLive = true;
         try {
-          var savedRatio = parseFloat(localStorage.getItem('hylo.splitRatio'));
-          if (!isNaN(savedRatio) && savedRatio >= 0 && savedRatio <= 1) {
-            var mainEl = document.querySelector('.home-main');
-            var avail = mainEl ? mainEl.clientWidth + __hyloSplitGap(mainEl) : 0;
-            this.splitRatio = __hyloClampSplitRatio(savedRatio, avail, false);
-          }
+          var savedW = parseFloat(localStorage.getItem('hylo.listWidth'));
+          if (!isNaN(savedW)) this.listWidth = __hyloClampListWidth(savedW);
+          this.listCollapsed = localStorage.getItem('hylo.listCollapsed') === '1';
         } catch(_) {}
-        this.layoutRatio = this.splitRatio;
         this._initPreviewPanel();
 
         var self = this;
-        // Esc still closes whatever's layered on top of the editor (the
-        // more menu, CodeMirror's search panel) — it just no
-        // longer closes the editor itself once those are all closed.
         var _paneEscClose = function() {
           var moreMenu = document.querySelector('.content-pane-more-menu');
           if (moreMenu && moreMenu.style.display !== 'none') {
@@ -339,78 +444,30 @@
             return;
           }
         };
-        // Built while idle, so the first open doesn't import CodeMirror mid-slide.
-        var warmEditor = function() { void __hyloEnsureContentPaneEditor(); };
-        if (window.requestIdleCallback) requestIdleCallback(warmEditor, { timeout: 2000 });
-        else setTimeout(warmEditor, 300);
-        // Every split change is one width transition on .content-pane
-        // (home.css), or a drag. As the state changes, is-pane-moving goes on
-        // and hylo:split-moving lets the list prepare (with its width at both
-        // ends); the layout follows in the next frame, so the transition's
-        // clock starts after that frame is painted, however long it took.
-        // hylo:split-settled marks the end.
-        var paneEl = document.querySelector('.content-pane');
-        var shellEl = document.querySelector('.home-shell');
-        if (paneEl && shellEl) {
-          // getAnimations() flushes style, so a transition just started counts.
-          this._settleSplit = function() {
-            if (self.isPaneResizing || paneEl.getAnimations().length || !shellEl.classList.contains('is-pane-moving')) return;
-            shellEl.classList.remove('is-pane-moving');
-            window.dispatchEvent(new CustomEvent('hylo:split-settled'));
-          };
-          this._beginSplitMotion = function(detail) {
-            shellEl.classList.add('is-pane-moving');
-            window.dispatchEvent(new CustomEvent('hylo:split-moving', { detail: detail || {} }));
-          };
-          var commitLayout = function() {
-            self.layoutOpen = self.contentPaneOpen;
-            self.layoutRatio = self.splitRatio;
-            // Settles now if the width didn't change (a drag's commit); otherwise transitionend does.
-            self.$nextTick(self._settleSplit);
-          };
-          this.$watch(function() { return self.contentPaneOpen + ':' + self.splitRatio; }, function() {
-            if (self.isPaneResizing) return;
-            var list = document.getElementById('home-list-pane');
-            var main = list && list.closest('.home-main');
-            var mainW = main ? main.clientWidth : 0;
-            self._beginSplitMotion(list ? {
-              listFrom: list.getBoundingClientRect().width,
-              listTo: self.contentPaneOpen ? __hyloSplitListWidth(mainW, __hyloSplitGap(main), self.splitRatio) : mainW,
-            } : null);
-            requestAnimationFrame(commitLayout);
-          });
-          paneEl.addEventListener('transitionend', function(e) { if (e.target === paneEl) self._settleSplit(); });
-          paneEl.addEventListener('transitioncancel', function(e) { if (e.target === paneEl) self._settleSplit(); });
-        }
-        this.$watch('contentPaneOpen', function(isOpen) {
-          if (!isOpen) {
-            if (window.__hyloEscPop) window.__hyloEscPop('content-pane');
-            // Save state BEFORE blur — blur can trigger scrollIntoView which resets scrollTop
-            var currentTab = self.tabs[self.activeTab];
-            if (currentTab) __hyloEditorSaveTabState(currentTab.id);
-            __hyloBlurActive();
-            return;
+        if (window.__hyloEscPush) window.__hyloEscPush('content-pane', _paneEscClose, document.querySelector('.content-pane'));
+
+        if (this.tabs.length > 0 && this.activeTab >= 0) {
+          var initialTab = this.tabs[this.activeTab];
+          if (initialTab && initialTab.path) {
+            void __hyloContentPaneLoadNote(initialTab.path, initialTab.id, __hyloEditorRestoreTabState(initialTab.id));
           }
-          if (window.__hyloEscPush) window.__hyloEscPush('content-pane', _paneEscClose, document.querySelector('.content-pane'));
-          if (self.activeTab >= 0 && !__hyloFocusInsideEditor()) __hyloFocusEditor();
-        });
-        this.$watch('tabs', function(){ self._persist(); });
-        this.$watch('activeTab', function(i) { self._persist(); });
-        // Watches the note itself, not the index: closing, renaming or first
-        // saving a tab changes it while activeTab stays put.
+        } else {
+          var warmEditor = function() { void __hyloEnsureContentPaneEditor(); };
+          if (window.requestIdleCallback) requestIdleCallback(warmEditor, { timeout: 2000 });
+          else setTimeout(warmEditor, 300);
+        }
+
+        this.$watch('tabs', function(){ self._persist(); self.scrollActiveTabIntoView(); });
+        this.$watch('activeTab', function() { self._persist(); self.scrollActiveTabIntoView(); });
+        this.$watch('listWidth', function() { self.syncTabOverflow(); });
+        this.$watch('listCollapsed', function() { setTimeout(function() { self.syncTabOverflow(); }, 340); });
+        window.addEventListener('resize', function() { self.syncTabOverflow(); });
+        this.$nextTick(function() { self.scrollActiveTabIntoView(true); });
         this.$watch(function() {
-          var t = self.contentPaneOpen ? self.tabs[self.activeTab] : null;
+          var t = self.tabs[self.activeTab];
           return t && t.path ? t.path + '\n' + (t.title || '') : '';
         }, function() { window.dispatchEvent(new CustomEvent('hylo:active-note')); });
 
-        // Sync pane state from other section views (each section is a separate
-        // WebContentsView with its own JS context; storage events cross view boundaries).
-        window.addEventListener('storage', function(e) {
-          if (e.key !== self._storeKey || !e.newValue || self.contentPaneOpen) return;
-          self._restore();
-        });
-        // Notes change from anywhere (CLI, bots, disk, other views), not just
-        // this pane's own actions, so tabs follow the feed.
         if (window.__hyloLive) __hyloLive.on('notes', function(changes) {
           changes.forEach(function(c) {
             if (c.op === 'rename') self.noteRenamed(c.oldPath, c.path);
@@ -427,13 +484,13 @@
 
       async openNoteInContentPane(path, title, isKnowledge, pinned, isIndex, canCompile, isShort, isMemory) {
         if (!path || this.agentWriting) return;
-        this.cancelRenameActiveNote(); // opening any note (even re-opening the active one) always discards an in-progress rename on whatever tab was showing
+        this.cancelRenameActiveNote();
+        if (this.isCanvasSection && this.isCanvasSection()) this.canvasViewingNote = true;
+        if (this.aiPaneExpanded) this.aiPaneExpanded = false;
         var prevTab = this.tabs[this.activeTab];
-        if (this.contentPaneOpen && prevTab) __hyloEditorSaveTabState(prevTab.id);
+        if (prevTab) __hyloEditorSaveTabState(prevTab.id);
         this.upsertTab(path, title, isKnowledge, pinned, isIndex, canCompile, isShort, isMemory);
         __hyloEditorResetCompileBtn();
-        // Already loaded with unsaved edits — don't clobber with a server fetch;
-        // a heading asked for is still where it goes.
         if (__hyloEditor.currentPath === path && __hyloEditor.dirty) {
           this.contentPaneOpen = true;
           var heading = __hyloEditor.pendingHeading;
@@ -446,22 +503,19 @@
         await this._openWith(__hyloContentPaneLoadNote(path, tab ? tab.id : null, savedState));
       },
 
-      // Open the pane on a brand-new, empty tab. Nothing is created
-      // server-side yet — the first real edit materializes it (see
-      // __hyloEditorMaterializeTab) with an auto-generated name; there's
-      // no filename to ask for up front and no draft/publish step.
       async openNewInContentPane() {
         if (this.agentWriting) return;
-        this.cancelRenameActiveNote(); // see openNoteInContentPane
+        this.cancelRenameActiveNote();
+        if (this.isCanvasSection && this.isCanvasSection()) this.canvasViewingNote = true;
+        if (this.aiPaneExpanded) this.aiPaneExpanded = false;
         var s = __hyloEditor;
         var prevTab = this.tabs[this.activeTab];
-        if (this.contentPaneOpen && prevTab) __hyloEditorSaveTabState(prevTab.id);
+        if (prevTab) __hyloEditorSaveTabState(prevTab.id);
         if (s.dirty && s.currentPath) { clearTimeout(s.saveTimer); s.saveTimer = null; await __hyloEditorDoSave(); }
         else { clearTimeout(s.saveTimer); s.saveTimer = null; }
         __hyloEditorSaveStatus('');
 
         var newTab = {id:__hyloEditorNewTabId(), title:'Untitled', path:'', isKnowledge:false, pinned:false, kind:'note'};
-        this._sideReflow();
         this.tabs.push(newTab);
         var idx = this.tabs.length - 1;
 
@@ -494,7 +548,6 @@
           else if (canCompile !== undefined) this.tabs[idx].canCompile = !!canCompile;
           this.tabs[idx].kind = __hyloTabKind(path, this.tabs[idx].isKnowledge, this.tabs[idx].isIndex, isShort, isMemory);
         } else {
-          this._sideReflow();
           this.tabs.push({id:__hyloEditorNewTabId(), title:title||'Note', path:path, isKnowledge:resolvedKnowledge, pinned:!!pinned, isIndex:resolvedIndex, canCompile:!resolvedKnowledge && !resolvedIndex && !!canCompile, kind:__hyloTabKind(path, resolvedKnowledge, resolvedIndex, isShort, isMemory)});
           idx = this.tabs.length - 1;
           if (this.tabs.length > CONTENT_PANE_MAX_TABS) {
@@ -510,42 +563,9 @@
         this.activeTab = idx;
       },
 
-      closeContentPane() {
-        if (!this.agentWriting) this.contentPaneOpen = false;
-      },
-
-      // The closed editor is still laid out at its open width, so a note
-      // loaded first slides in already painted. A slow load doesn't hold the
-      // slide past CONTENT_PANE_OPEN_WAIT_MS; it lands in the open pane instead.
       async _openWith(load) {
-        if (this.contentPaneOpen) return load;
-        var waited = new Promise(function(r) { setTimeout(r, CONTENT_PANE_OPEN_WAIT_MS); });
-        // A failed load still opens, as before; the caller sees the failure.
-        await Promise.race([load, waited]).catch(function() {});
         this.contentPaneOpen = true;
         return load;
-      },
-
-      // Reopen on the active tab, or on tabId. A note other than the one the
-      // editor holds loads first; the one it holds slides in at once and
-      // re-reads behind it.
-      async showContentPane(tabId) {
-        if (this.contentPaneOpen) return;
-        // Other views of this vault may have changed the tabs since.
-        this._restore();
-        var picked = this.tabs.findIndex(function(t) { return t.id === tabId; });
-        if (picked >= 0) this.activeTab = picked;
-        var tab = this.tabs[this.activeTab];
-        if (!tab) { this.contentPaneOpen = true; return; }
-        var savedState = __hyloEditorRestoreTabState(tab.id);
-        if (!tab.path) return this._openWith(this._openUntitledTab(tab, savedState));
-        if (__hyloEditor.currentPath === tab.path) {
-          if (savedState) __hyloEditorRestoreScroll(savedState);
-          this.contentPaneOpen = true;
-          if (!__hyloEditor.dirty) void __hyloContentPaneRefreshNote(tab.path, tab.id);
-          return;
-        }
-        return this._openWith(__hyloContentPaneLoadNote(tab.path, tab.id, savedState));
       },
 
       markTabCompiled(path) {
@@ -554,20 +574,14 @@
         }
       },
 
-      // Re-open a not-yet-materialized tab: nothing to load from the server
-      // (it doesn't exist there yet) — just restore whatever was typed
-      // before the user switched away (see __hyloEditorHandleContentChange's
-      // tab._pendingContent) and focus the editor.
       async _openUntitledTab(tab, savedState) {
         await __hyloContentPaneSetContent(tab._pendingContent || '', tab.id, savedState);
       },
 
-      // A sidebar row works with the pane closed too: it opens on that tab.
       selectTab(i) {
         var tab = this.tabs[i];
         if (!tab || this.agentWriting) return;
-        if (this.contentPaneOpen) return this.contentPaneSwitchTab(i);
-        return this.showContentPane(tab.id);
+        return this.contentPaneSwitchTab(i);
       },
 
       activeTabDir() {
@@ -631,11 +645,11 @@
       _removeTab(i) {
         var wasActive = (i === this.activeTab);
         __hyloEditorClearTabState(this.tabs[i].id);
-        this._sideReflow();
         this.tabs.splice(i, 1);
 
         if (this.tabs.length === 0) {
-          this.contentPaneOpen = false; this.activeTab = -1;
+          this.activeTab = -1;
+          if (this.isCanvasSection && this.isCanvasSection()) this.canvasViewingNote = false;
           clearTimeout(__hyloEditor.saveTimer); __hyloEditor.saveTimer = null;
           __hyloEditor.currentPath = ''; __hyloEditor.currentMd = ''; __hyloEditor.dirty = false;
           __hyloEditorSaveStatus('');
@@ -1214,19 +1228,13 @@
     } catch(_) { return '/home'; }
   };
 
-  window.__hyloHotkeys.register('toggle-editor', 'o', function() {
-    var pane = window.__hyloContentPane;
-    if (!pane) return;
-    if (pane.contentPaneOpen) pane.closeContentPane(); else void pane.showContentPane();
-  });
-
   window.__hyloHotkeys.register('new-note', 'n', function() {
     if (window.__hyloContentPane) void window.__hyloContentPane.openNewInContentPane();
   });
 
   window.__hyloHotkeys.register('expand-editor', '\\', function() {
-    var _pane = window.__hyloContentPane;
-    if (_pane && _pane.contentPaneOpen) _pane.toggleMaximizeEditor();
+    var pane = window.__hyloContentPane;
+    if (pane && (pane.isEditorVisible() || pane.curType() === 'shorts')) pane.toggleListPane();
   });
 
   window.__hyloHotkeys.registerRaw('content-pane-scroll', function(e, mod) {
@@ -1236,7 +1244,7 @@
     var tag = ae && ae.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     var _pane = window.__hyloContentPane;
-    if (!_pane || !_pane.contentPaneOpen) return;
+    if (!_pane || !_pane.isEditorVisible() || _pane.activeTab < 0) return;
     var _editArea = document.getElementById('content-pane-edit-area');
     if (_editArea && _editArea.contains(ae)) return;
     e.preventDefault();
@@ -1248,9 +1256,22 @@
   // Returning false leaves the event alone so the native close-window still works.
   window.__hyloHotkeys.register('close-tab', 'w', function() {
     var pane = window.__hyloContentPane;
-    if (!pane || !pane.contentPaneOpen || pane.activeTab < 0) return false;
+    if (!pane || !pane.isEditorVisible() || pane.activeTab < 0) return false;
     var at = pane.tabs[pane.activeTab];
     if (at && at.path) pane.contentPaneCloseTab(pane.activeTab);
+  });
+
+  window.__hyloHotkeys.registerRaw('switch-tab-digit', function(e, mod) {
+    if (!mod || e.altKey || e.shiftKey) return false;
+    var m = /^Digit([1-9])$/.exec(e.code || '');
+    if (!m) return false;
+    var pane = window.__hyloContentPane;
+    if (!pane || !pane.isEditorVisible() || pane.agentWriting) return false;
+    var idx = Number(m[1]) - 1;
+    if (idx >= pane.tabs.length) return false;
+    e.preventDefault();
+    pane.selectTab(idx);
+    return true;
   });
 
   // Shared by the Mod-F hotkey below and the editor's "more" menu (Find
@@ -1336,7 +1357,7 @@
   // the Mod-Shift-E it replaced which needed registerRaw's manual check.
   window.__hyloHotkeys.register('reading-mode', 'l', function() {
     var pane = window.__hyloContentPane;
-    if (!pane || !pane.contentPaneOpen || pane.agentWriting || !__hyloEditor.view) return;
+    if (!pane || !pane.isEditorVisible() || pane.agentWriting || !__hyloEditor.view) return;
     var tab = pane.tabs[pane.activeTab];
     if (!tab || !tab.path) return;
     editorMode.toggleReading();
@@ -1344,13 +1365,13 @@
 
   window.__hyloHotkeys.register('preview-panel', 'p', function() {
     var pane = window.__hyloContentPane;
-    if (!pane || !pane.contentPaneOpen || pane.activeTab < 0 || pane.agentWriting) return;
+    if (!pane || !pane.isEditorVisible() || pane.activeTab < 0 || pane.agentWriting) return;
     pane.togglePreviewPanel();
   });
 
   window.__hyloHotkeys.register('find', 'f', function() {
     var _fContentPane = window.__hyloContentPane;
-    if (!_fContentPane || !_fContentPane.contentPaneOpen || _fContentPane.agentWriting) return false;
+    if (!_fContentPane || !_fContentPane.isEditorVisible() || _fContentPane.agentWriting) return false;
     if (!__hyloCM || !__hyloEditor.view) return false;
     __hyloEditorOpenFind();
   });
@@ -1358,7 +1379,7 @@
   // Intercept mouse back/forward buttons (button 3/4) to switch pane tabs.
   window.addEventListener('mousedown', function(e) {
     var _pane = window.__hyloContentPane;
-    if (!_pane || !_pane.contentPaneOpen || _pane.tabs.length <= 1) return;
+    if (!_pane || !_pane.isEditorVisible() || _pane.tabs.length <= 1) return;
     if (e.button === 3) {
       e.preventDefault();
       if (_pane.activeTab > 0) void _pane.contentPaneSwitchTab(_pane.activeTab - 1);

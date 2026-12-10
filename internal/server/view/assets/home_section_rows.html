@@ -1,30 +1,30 @@
 {{define "note-card"}}
 <div class="list-card list-card--clickable home-list-card note-card{{if .Cover}} has-cover{{end}}" @click="__hyloOpenNote($event.currentTarget)"
-     draggable="true"
+     :class="{'is-active': !isCanvasMode() && tabs[activeTab] && tabs[activeTab].path === $el.dataset.notePath}"
      data-note-path="{{.Path}}" data-note-title="{{label .}}"
      data-note-is-knowledge="{{.IsKnowledge}}" data-note-is-index="{{.IsIndex}}"
      data-note-is-short="{{.IsShort}}" data-note-is-memory="{{.IsMemory}}"
      data-note-can-compile="{{.CanCompile}}" data-note-pinned="{{.Pinned}}"{{with .Touch}} data-actors="{{.Actors}}"{{end}}>
-  {{if .Cover}}<div class="note-card-cover" aria-hidden="true"><img src="{{coverURL .Cover}}" alt="" draggable="false" loading="lazy" decoding="async"></div>{{end}}
-  <div class="note-card-head">
-    <span class="note-card-title">{{label .}}</span>
-    {{if .TodoTotal}}<span class="note-badge note-badge--todo{{if eq .TodoDone .TodoTotal}} is-done{{end}}" title="{{.TodoDone}}/{{.TodoTotal}} done"><svg viewBox="0 0 20 20"><circle class="note-badge--todo-track" cx="10" cy="10" r="8"/><circle class="note-badge--todo-fill" cx="10" cy="10" r="8" transform="rotate(-90 10 10)" stroke-dasharray="{{todoRingDash .TodoDone .TodoTotal}}"/></svg></span>{{end}}
-    <span class="note-card-end">
-      {{if .Pinned}}<span class="note-badge note-badge--pin" title="Favorite">{{icon "favorite" `fill="currentColor" stroke="none"`}}</span>{{end}}
-      {{if .IsCompiled}}<span class="note-badge note-badge--compiled" title="Compiled">{{icon "check"}}</span>{{end}}
+  <div class="note-card-main">
+    <div class="note-card-head">
+      <span class="note-card-lead">
+        <span class="note-card-title">{{label .}}</span>
+      </span>
+      {{if or .TodoTotal .Pinned .IsCompiled}}<span class="note-card-end">
+        {{if .TodoTotal}}<span class="note-badge note-badge--todo{{if eq .TodoDone .TodoTotal}} is-done{{end}}" title="{{.TodoDone}}/{{.TodoTotal}} done"><svg viewBox="0 0 20 20"><circle class="note-badge--todo-track" cx="10" cy="10" r="8"/><circle class="note-badge--todo-fill" cx="10" cy="10" r="8" transform="rotate(-90 10 10)" stroke-dasharray="{{todoRingDash .TodoDone .TodoTotal}}"/></svg></span>{{end}}
+        {{if .Pinned}}<span class="note-badge note-badge--pin" title="Favorite">{{icon "favorite" `fill="currentColor" stroke="none"`}}</span>{{end}}
+        {{if .IsCompiled}}<span class="note-badge note-badge--compiled" title="Compiled">{{icon "check"}}</span>{{end}}
+      </span>{{end}}
       <button type="button" class="icon-btn-ghost icon-btn-ghost--sm card-more card-reveal" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false"
               @click.stop="__hyloNoteCardMenu($el, $event)">{{icon "more"}}</button>
-    </span>
+    </div>
+    {{if .Preview}}<p class="note-card-preview">{{.Preview}}</p>{{end}}
+    <div class="note-card-meta">
+      <span class="note-card-time">{{if .Touch}}{{.Touch.Time}}{{else}}{{.UpdatedAt}}{{end}}</span>
+      {{if and .Dir (ne .Dir "/")}}<span class="note-card-dir">{{folderLabel .Dir}}</span>{{end}}
+    </div>
   </div>
-  {{if .Preview}}<p class="note-card-preview">{{.Preview}}</p>{{end}}
-  <div class="note-card-meta">
-    <span class="note-card-dir">{{.Dir}}</span>
-    {{with .Touch}}<span class="note-card-touch">
-      {{range .Bots}}<span class="avatar avatar--xs" title="{{.Title}}" data-bot="{{.Name}}" x-html="agentBotAvatar($el.dataset.bot)"></span>{{end}}
-      {{if .User}}<span class="note-card-touch-user">{{.User}}</span>{{end}}
-      <span class="note-card-time">{{.Time}}</span>
-    </span>{{else}}<span class="note-card-time">{{.UpdatedAt}}</span>{{end}}
-  </div>
+  {{if .Cover}}<div class="note-card-cover" aria-hidden="true"><img src="{{coverURL .Cover}}" alt="" draggable="false" loading="lazy" decoding="async"></div>{{end}}
 </div>{{end}}
 
 {{define "rows"}}{{range .Items}}{{template "note-card" .}}{{end}}{{if .NextURL}}

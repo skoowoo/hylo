@@ -1,3 +1,8 @@
+{{with .Continuation}}
+<hx-partial hx-target="#shorts-stream-groups > .shorts-day[data-day='{{.Day}}']" hx-swap="beforeend">
+{{template "shorts-day-entries" .}}
+</hx-partial>
+{{end}}
 <hx-partial hx-target="#shorts-stream-groups" hx-swap="beforeend">
 {{template "shorts-days" .}}
 </hx-partial>

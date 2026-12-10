@@ -18,14 +18,24 @@ const appTokensShared = `
       /* ═══ Layer 1: primitives ═══ */
       --accent-rgb:94,106,210;
       --inverse-canvas:#ffffff; --inverse-ink:#000000;
-      /* Brand accent — CTA / focus / links only. */
+      /* Accent: links, focus and activity data. */
       --accent:#5e6ad2; --accent-fg:#ffffff;
       /* OKLCH hue of --accent, for neutrals tinted toward it (the home shell). */
       --accent-h:275.2;
+      --contrast-bg:var(--fg); --contrast-fg:var(--bg);
+      --contrast-hov:color-mix(in oklch, var(--fg) 88%, var(--bg));
+      --contrast-press:color-mix(in oklch, var(--fg) 78%, var(--bg));
+      --control-selected-bg:var(--surface-2); --control-selected-fg:var(--fg);
+      --activity-low:color-mix(in srgb, var(--accent) 20%, var(--surface-soft));
+      --activity-mid:color-mix(in srgb, var(--accent) 45%, var(--surface-soft));
+      --data-blue:#819ac2; --data-green:#76aa96; --data-amber:#c2a16b;
+      --data-coral:#c08c7e; --data-rose:#b78ca7; --data-violet:#9e91c1;
+      --data-cyan:#76a8b5; --data-lime:#a1ab76; --data-plum:#ad8fba;
+      --data-olive:#a5a17a; --data-neutral:#9a9fa9;
       /* Home shell tint, a multiple of each theme's shell chroma (Appearance; set on <html> by head.html). */
       --shell-tint:1;
       /* Selected surface: surface-2 + --fg, not accent fill. */
-      --control-active-bg:var(--surface-2); --control-active-fg:var(--fg);
+      --control-active-bg:var(--control-selected-bg); --control-active-fg:var(--control-selected-fg);
       /* Modal scrim — shared by dialogs/settings/search/content pane. Lightbox has its own. */
       --overlay-bg:rgba(0,0,0,0.25);
       /* Hover is an ink wash like nav rows and buttons; an accent tint turns grey surfaces lavender. */
@@ -115,9 +125,9 @@ const appTokensShared = `
       --lh-tight:1.2; --lh-snug:1.3; --lh-normal:1.4; --lh-relaxed:1.5;
       --space-xxs:4px; --space-xs:8px; --space-sm:12px; --space-md:16px; --space-lg:24px;
       --space-xl:32px; --space-xxl:48px;
-      --topbar-h:40px; --toolbar-h:52px; --action-btn-sz:28px;
+      --topbar-h:40px; --toolbar-h:44px; --action-btn-sz:28px;
       /* Sidebar width — the content pane docks flush to this edge. */
-      --home-side-w:248px;
+      --home-side-w:220px;
       /* --btn-h primary; --btn-h-xs compact secondary; --btn-h-sm chrome-bar. */
       --btn-h:32px; --btn-h-sm:36px; --btn-h-xs:28px;
       --card-note-h:96px; --card-note-w-max:210px;`
@@ -132,7 +142,7 @@ const appTokensDark = `
       --muted:oklch(0.68 0.004 var(--accent-h)); --surface-soft:oklch(0.253 0.004 var(--accent-h)); --surface-2:oklch(0.2887 0.004 var(--accent-h));
       /* Extra lift when container already sits on --surface-soft. */
       --control-active-bg-on-soft:oklch(0.3676 0.004 var(--accent-h));
-      --seg-thumb:var(--control-active-bg-on-soft);
+      --seg-thumb:var(--contrast-bg);
       /* Home shell: --surface-soft's lightness. The macOS vibrancy wash is enough to hold a bright wallpaper, thin enough to stay glass. */
       --shell-c:calc(0.010 * var(--shell-tint));
       --shell-bg:oklch(0.253 var(--shell-c) var(--accent-h));
@@ -164,7 +174,7 @@ const appTokensLight = `
       --bg:oklch(0.9854 0.003 var(--accent-h)); --fg:oklch(var(--ink));
       --muted:oklch(0.5295 0.008 var(--accent-h)); --surface-soft:oklch(0.9617 0.003 var(--accent-h)); --surface-2:oklch(0.9253 0.0055 var(--accent-h));
       --control-active-bg-on-soft:var(--surface-2);
-      --seg-thumb:var(--canvas);
+      --seg-thumb:var(--contrast-bg);
       /* Brighter canvas needs a more visible thumb than the shared (dark-tuned) value. */
       --scrollbar-thumb:oklch(var(--ink) / 0.12); --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
       --shell-c:calc(0.009 * var(--shell-tint));

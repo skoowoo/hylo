@@ -8,6 +8,7 @@
 var __hyloDragSourcePath = null;
 var __hyloDragSourceCard = null;
 var __hyloDragOverTarget = null;
+var __hyloDragFlyoutTimer = 0;
 
 function __hyloNoteCanMove(card) {
   return !!(card && card.dataset.notePath &&
@@ -63,6 +64,8 @@ document.addEventListener('dragend', function () {
   // Only clears the *gesture* state — if drop actually kicked off a move,
   // the card keeps is-move-pending (added there) until the request settles,
   // so a second drag can't fire a second move on the same file mid-flight.
+  clearTimeout(__hyloDragFlyoutTimer);
+  if (window._homeData && window._homeData.closeSideFlyout) window._homeData.closeSideFlyout();
   var card = __hyloDragSourceCard;
   if (card && !card.classList.contains('is-move-pending')) card.classList.remove('is-dragging');
   if (__hyloDragOverTarget) { __hyloDragOverTarget.classList.remove('drag-over'); __hyloDragOverTarget = null; }
@@ -81,6 +84,19 @@ document.addEventListener('dragenter', function (e) {
 
 document.addEventListener('dragover', function (e) {
   if (!__hyloDragSourcePath) return;
+  var flyBtn = e.target.closest ? e.target.closest('.home-shell.is-side-collapsed [data-flyout="folders"]') : null;
+  if (flyBtn) {
+    e.preventDefault();
+    if (!__hyloDragFlyoutTimer) {
+      __hyloDragFlyoutTimer = setTimeout(function () {
+        __hyloDragFlyoutTimer = 0;
+        if (__hyloDragSourcePath && window._homeData) window._homeData.openSideFlyout('folders', flyBtn);
+      }, 220);
+    }
+    return;
+  }
+  clearTimeout(__hyloDragFlyoutTimer);
+  __hyloDragFlyoutTimer = 0;
   var target = e.target.closest ? e.target.closest('.home-drop-target') : null;
   if (target !== __hyloDragOverTarget) {
     if (__hyloDragOverTarget) __hyloDragOverTarget.classList.remove('drag-over');
@@ -98,6 +114,8 @@ document.addEventListener('drop', function (e) {
   e.preventDefault();
   var target = e.target.closest ? e.target.closest('.home-drop-target') : null;
   var sourcePath = __hyloDragSourcePath;
+  clearTimeout(__hyloDragFlyoutTimer);
+  if (window._homeData && window._homeData.closeSideFlyout) window._homeData.closeSideFlyout();
   var card = __hyloDragSourceCard;
   var hoverTarget = __hyloDragOverTarget;
   __hyloDragOverTarget = null;

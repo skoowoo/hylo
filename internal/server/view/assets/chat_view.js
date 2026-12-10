@@ -1,6 +1,4 @@
-// Chat pane. Mounted while #chat-root is in the document and discarded on
-// HTMX swap. Message rows come from chat_rows.js; this keeps them in order and
-// owns the scroll model and the composer.
+// Chat pane: message rows, scrolling and composer for the page-lifetime session.
 (function (root) {
   var R = root.__hyloChatReduce;
   var Rows = root.__hyloChatRows;
@@ -150,9 +148,23 @@
     var stopBtn = rootEl.querySelector('#chat-stop');
     var jumpBtn = rootEl.querySelector('#chat-jump');
     var switchBtn = rootEl.querySelector('#chat-switch');
+    var botAvatarEl = rootEl.querySelector('#chat-bot-avatar');
+    var botAvatarKey = '';
     var nameEl = rootEl.querySelector('#chat-bot-name');
     var titleEl = rootEl.querySelector('#chat-title');
     var triggersBtn = rootEl.querySelector('#chat-triggers-btn');
+    var pulseBtn = rootEl.querySelector('#chat-pulse-btn');
+    var pulsePop = rootEl.querySelector('#chat-pulse-pop');
+    var pulseAvatarEl = rootEl.querySelector('#chat-pulse-avatar');
+    var pulseStatEl = rootEl.querySelector('#chat-pulse-stat');
+    var pulseSvgEl = rootEl.querySelector('#chat-pulse-svg');
+    var pulsePointsEl = rootEl.querySelector('#chat-pulse-points');
+    var pulseTicksEl = rootEl.querySelector('#chat-pulse-ticks');
+    var pulseReadoutEl = rootEl.querySelector('#chat-pulse-readout');
+    var pulseTriggersBtn = rootEl.querySelector('#chat-pulse-triggers');
+    var pulseOpen = false;
+    var pulseDefaultRead = '';
+    var pulseFetchSeq = 0;
     var spacer = el('div', 'chat-scroll-spacer');
     spacer.id = 'chat-scroll-spacer';
     spacer.setAttribute('aria-hidden', 'true');
@@ -514,8 +526,8 @@
     }
 
     function syncComposerBox() {
-      if (!panel || !scrollEl || panel.style.display === 'none') return;
-      scrollEl.style.setProperty('--chat-composer-h', panel.offsetHeight + 'px');
+      if (!panel || !rootEl || panel.style.display === 'none') return;
+      rootEl.style.setProperty('--chat-composer-h', panel.offsetHeight + 'px');
       settle();
     }
 
@@ -561,12 +573,22 @@
       var busy = !!snap.busy;
       var live = snap.phase === 'streaming' || snap.phase === 'stopping';
       if (switchBtn) {
+        if (botAvatarEl) {
+          var avKey = mate ? (mate.name + ':' + (snap.mates ? snap.mates.length : 0)) : '';
+          if (avKey !== botAvatarKey) {
+            botAvatarKey = avKey;
+            botAvatarEl.innerHTML = (mate && root.agentBotAvatarSVG) ? root.agentBotAvatarSVG(mate.name, snap.mates) : '';
+          }
+        }
         nameEl.textContent = mate ? mate.name : '';
         titleEl.textContent = chatTitle(snap);
         switchBtn.disabled = busy;
         show(switchBtn, !!mate);
       }
       show(triggersBtn, !!snap.mateId);
+      var isMain = !!(mate && (mate.main || (!(snap.mates || []).some(function (m) { return m.main; }) && snap.mates && snap.mates[0] && snap.mates[0].id === mate.id)));
+      show(pulseBtn, isMain);
+      if (!isMain && pulseOpen) closePulsePop();
       show(panel, !(snap.matesLoaded && !snap.mates.length));
       if (hintName) {
         hintName.textContent = mate ? ('Ask ' + mate.name + '…') : 'Select a bot from the sidebar';
@@ -704,6 +726,99 @@
       window.dispatchEvent(new CustomEvent('hylo:open-settings', { detail: { tab: 'agent-bots' } }));
     }
 
+    function closePulsePop() {
+      if (!pulseOpen) return;
+      pulseOpen = false;
+      if (pulsePop) pulsePop.hidden = true;
+      if (pulseBtn) pulseBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderPulseWave(data, snap) {
+      if (!pulsePop || !data) return;
+      var mate = snap && snap.mate;
+      var botName = data.botName || (mate ? mate.name : 'Hylo');
+      if (pulseAvatarEl && root.agentBotAvatarSVG) {
+        pulseAvatarEl.innerHTML = root.agentBotAvatarSVG(botName, (snap && snap.mates) || []);
+      }
+      if (pulseStatEl) {
+        pulseStatEl.textContent = botName + ' · ' + (data.summaryText || 'Quiet · 24h');
+      }
+      if (pulseSvgEl) {
+        var NS = 'http://www.w3.org/2000/svg';
+        pulseSvgEl.replaceChildren();
+        if (data.basePath) {
+          var base = document.createElementNS(NS, 'path');
+          base.setAttribute('class', 'chat-pulse-base');
+          base.setAttribute('d', data.basePath);
+          base.setAttribute('vector-effect', 'non-scaling-stroke');
+          pulseSvgEl.appendChild(base);
+        }
+        (data.spokePaths || []).forEach(function (d) {
+          var sp = document.createElementNS(NS, 'path');
+          sp.setAttribute('class', 'chat-pulse-spoke');
+          sp.setAttribute('d', d);
+          sp.setAttribute('vector-effect', 'non-scaling-stroke');
+          pulseSvgEl.appendChild(sp);
+        });
+      }
+      pulseDefaultRead = data.defaultRead || '';
+      if (pulseReadoutEl) {
+        pulseReadoutEl.textContent = pulseDefaultRead;
+        pulseReadoutEl.hidden = !pulseDefaultRead;
+      }
+      if (pulsePointsEl) {
+        pulsePointsEl.replaceChildren();
+        (data.points || []).forEach(function (pt) {
+          var hit = el('span', 'chat-pulse-hit chat-pulse-hit--' + (pt.kind || 'silent'));
+          hit.style.left = Number(pt.xPct || 0).toFixed(2) + '%';
+          hit.style.top = Number(pt.yPct || 0).toFixed(2) + '%';
+          if (pt.label) hit.title = pt.label;
+          hit.appendChild(el('span', 'chat-pulse-dot'));
+          hit.addEventListener('mouseenter', function () {
+            if (!pulseReadoutEl || !pt.label) return;
+            pulseReadoutEl.textContent = pt.label;
+            pulseReadoutEl.hidden = false;
+          });
+          hit.addEventListener('mouseleave', function () {
+            if (!pulseReadoutEl) return;
+            pulseReadoutEl.textContent = pulseDefaultRead;
+            pulseReadoutEl.hidden = !pulseDefaultRead;
+          });
+          pulsePointsEl.appendChild(hit);
+        });
+      }
+      if (pulseTicksEl) {
+        pulseTicksEl.replaceChildren();
+        (data.ticks || []).forEach(function (tk) {
+          var s = el('span');
+          s.textContent = tk;
+          pulseTicksEl.appendChild(s);
+        });
+      }
+    }
+
+    function openPulsePop() {
+      if (!pulsePop || !pulseBtn) return;
+      pulseOpen = true;
+      pulsePop.hidden = false;
+      pulseBtn.setAttribute('aria-expanded', 'true');
+      var snap = api.state();
+      if (pulseAvatarEl && snap.mate && root.agentBotAvatarSVG) {
+        pulseAvatarEl.innerHTML = root.agentBotAvatarSVG(snap.mate.name, snap.mates || []);
+      }
+      var seq = ++pulseFetchSeq;
+      fetch('/api/pulse/wave')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (seq !== pulseFetchSeq || !pulseOpen || !data) return;
+          renderPulseWave(data, api.state());
+        })
+        .catch(function () {
+          if (seq !== pulseFetchSeq || !pulseOpen) return;
+          if (pulseStatEl) pulseStatEl.textContent = 'Unavailable';
+        });
+    }
+
     function updateTimes() {
       var snap = api.state();
       var now = Date.now();
@@ -739,7 +854,7 @@
     // stretch of it shows.
     var SEEN_MIN_PX = 48;
     function visibleIds() {
-      if (!scrollEl) return [];
+      if (!scrollEl || !api.isVisible()) return [];
       var box = scrollEl.getBoundingClientRect();
       var top = box.top;
       var bottom = panel && panel.offsetParent ? Math.min(box.bottom, panel.getBoundingClientRect().top) : box.bottom;
@@ -978,8 +1093,7 @@
       api.setDraft(before + insert + after);
       refreshContext();
     }
-    // Offers the text selected in the open note as one click. Read on demand:
-    // nothing here watches the editor.
+    // Offers the active note (and any editor selection) as one-click context chips.
     var usedSelection = '';
     function paneContext() {
       var pane = root.__hyloContentPane;
@@ -991,8 +1105,8 @@
         var sel = ed.view.state.selection.main;
         text = ed.view.state.sliceDoc(sel.from, sel.to).trim();
       }
-      if (!text) return null;
-      return { stem: noteStem(tab.path), selection: text };
+      var stem = noteStem(tab.path);
+      return { stem: stem, title: tab.title || stem, selection: text };
     }
     function contextChip(label, onClick) {
       var b = el('button', 'chat-context-chip');
@@ -1007,13 +1121,18 @@
       if (!ctxRow || !ta) return;
       var c = ta.disabled ? null : paneContext();
       var chips = [];
-      if (c && c.selection !== usedSelection) {
+      if (c && c.selection && c.selection !== usedSelection) {
         var lines = c.selection.split('\n').filter(function (l) { return l.trim(); }).length;
         chips.push({ key: 's:' + c.selection, label: 'Selection · ' + lines + (lines === 1 ? ' line' : ' lines'), run: function () {
           usedSelection = c.selection;
           var quote = c.selection.split('\n').map(function (l) { return '> ' + l; }).join('\n');
           var lead = ta.value.slice(0, ta.selectionStart);
           insertAtCaret((lead && !/\n$/.test(lead) ? '\n' : '') + '[[' + c.stem + ']]\n' + quote + '\n\n');
+        } });
+      } else if (c && c.stem && ta.value.indexOf('[[' + c.stem + ']]') === -1) {
+        chips.push({ key: 'n:' + c.stem, label: c.title, run: function () {
+          insertAtCaret('[[' + c.stem + ']]', true);
+          ta.focus({ preventScroll: true });
         } });
       }
       var key = chips.map(function (x) { return x.key; }).join('|');
@@ -1046,7 +1165,7 @@
       takeFocus();
     }
     function takeFocus() {
-      if (!wantFocus || !ta || ta.disabled || !rootEl.isConnected || !ta.getClientRects().length) return;
+      if (!api.isVisible() || !wantFocus || !ta || ta.disabled || !rootEl.isConnected || !ta.getClientRects().length) return;
       wantFocus = false;
       if (document.activeElement !== ta) ta.focus({ preventScroll: true });
     }
@@ -1109,6 +1228,27 @@
       __hyloCardMenu.toggle(switchBtn, list, e, { align: 'start', cls: 'chat-switch-menu' });
     });
     on(triggersBtn, 'click', openTriggerSettings);
+    on(pulseBtn, 'click', function (e) {
+      e.stopPropagation();
+      if (pulseOpen) closePulsePop();
+      else openPulsePop();
+    });
+    on(pulseTriggersBtn, 'click', function () {
+      closePulsePop();
+      openTriggerSettings();
+    });
+    on(document, 'mousedown', function (e) {
+      if (!pulseOpen) return;
+      if (pulsePop && pulsePop.contains(e.target)) return;
+      if (pulseBtn && pulseBtn.contains(e.target)) return;
+      closePulsePop();
+    });
+    on(document, 'keydown', function (e) {
+      if (pulseOpen && e.key === 'Escape') {
+        e.stopPropagation();
+        closePulsePop();
+      }
+    });
     on(jumpBtn, 'click', jumpToBottom);
 
     if (ta) {

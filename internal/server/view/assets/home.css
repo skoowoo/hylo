@@ -29,72 +29,104 @@
     ::-webkit-scrollbar { display: none; }
 
     /* ── Sidebar + list shell ──────────────────────────────────── */
-    /* .home-side (fixed width) + .home-main. --split-ratio is the list's
-       share of .home-main; a live drag writes it straight to this element's
-       inline style (startPaneResize), bypassing Alpine. Carries the sidebar's
-       background too, so .home-side stays transparent. */
     .home-shell {
       flex: 1;
       display: flex;
       min-height: 0;
       overflow: hidden;
-      --split-ratio: 0.5;
-      --split-ratio-inv: 0.5;
-      /* One clock for every split change: open, close, maximize, restore.
-         Eased in as well as out: ease-out's full-speed start covers a fifth
-         of the way in the first frame and reads as a jump, not a slide. */
+      --list-w: 280px;
       --pane-motion: var(--motion-view) var(--ease-standard);
-      /* Around the content cards (sheet) and between them (split). */
       --sheet-gap: 6px; --split-gap: 4px;
-      /* The sidebar fill, tinted toward the accent (shared_tokens.go). */
       background: var(--shell-bg);
     }
     html.macos .home-shell {
       background: var(--shell-glass-bg);
     }
-    /* Everything right of the sidebar: #home-list-pane → .home-pane-resizer
-       → .content-pane. Holds the list and editor cards over the shell's
-       sidebar fill: flush with the sidebar on the left, inset on the other
-       three sides. A query container for the split's target width.
-       flex-end: maximized, the pane is one gap wider than this box, and the
-       overflow (its leading gap) falls off the left edge. */
     .home-main {
-      flex: 1;
-      display: flex; justify-content: flex-end;
+      flex: 1 1 0;
+      display: flex;
       min-width: 0; min-height: 0;
       margin: var(--sheet-gap) var(--sheet-gap) var(--sheet-gap) 0;
+      background: var(--bg);
+      border-radius: var(--r-md);
+      box-shadow: var(--sheet-shadow);
+      overflow: hidden;
       container-type: inline-size;
     }
-    /* The split is one real width transition on .content-pane; the list
-       takes what is left, so the divider, the list's reflow and the editor
-       all move on the same frame by construction. */
-    /* The pane's width includes the gap before its card, so the gap moves with
-       the same transition. Ratio splits box + gap, so 0.5 gives equal cards.
-       Round the target width to whole pixels. */
-    .home-shell.content-pane-open .content-pane {
-      width: round(down, (100cqw + var(--split-gap)) * var(--split-ratio-inv), 1px);
-      overflow: visible;
-      contain: layout style;
-    }
-    .home-shell.is-pane-maximized .home-list-pane { box-shadow: none; }
-    .home-shell.is-resizing .content-pane { transition: none; }
-    .home-shell.is-resizing.is-split-snapping .content-pane { transition: width var(--motion-slow) var(--ease-out); }
+    .home-shell.ai-pane-open:not(.ai-pane-expanded) .home-main { margin-right: var(--split-gap); }
+    .home-shell.ai-pane-expanded .home-main { display: none; }
+    .home-shell.is-resizing .home-list-pane,
+    .home-shell.is-resizing .ai-pane { transition: none; }
 
     /* ── Pane resizer ─────────────────────────────────────────── */
-    /* Only the grab target: zero-width in flow at the list card's edge, so
-       the gap lies just after it. ::before covers the gap plus 4px either
-       side (still 4px inside the box when maximized pushes the gap out).
-       The gap itself is the divider; only the cursor marks it. */
     .home-pane-resizer {
       flex: none; width: 0;
       cursor: col-resize;
       position: relative; z-index: 5;
     }
-    .home-shell:not(.content-pane-open) .home-pane-resizer { display: none; }
+    .home-shell.is-canvas-mode .home-pane-resizer,
+    .home-shell.is-list-collapsed .home-pane-resizer { display: none; }
     .home-pane-resizer::before {
-      content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: calc(-4px - var(--split-gap));
+      content: ""; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px;
       cursor: col-resize;
     }
+    .home-pane-resizer::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 1px;
+      background: var(--line-hair);
+      pointer-events: none;
+      transition: background-color var(--motion-fast);
+    }
+    .home-pane-resizer:hover::after,
+    .home-shell.is-resizing .home-pane-resizer::after {
+      background: var(--line-edge);
+    }
+
+    /* ── AI Companion pane ────────────────────────────────────── */
+    .home-ai-resizer {
+      display: none;
+      flex: none; width: 0;
+      position: relative; z-index: 6;
+      cursor: col-resize;
+    }
+    .home-shell.ai-pane-open:not(.ai-pane-expanded) .home-ai-resizer { display: block; }
+    .home-ai-resizer::before {
+      content: ""; position: absolute;
+      top: var(--sheet-gap); bottom: var(--sheet-gap); left: -8px; right: -4px;
+      cursor: col-resize;
+    }
+    .home-ai-resizer::after {
+      content: ""; position: absolute;
+      top: 50%; left: calc(-1 * var(--split-gap) / 2 - 1px);
+      width: 2px; height: 28px; margin-top: -14px;
+      border-radius: var(--r-full);
+      background: transparent;
+      pointer-events: none;
+      transition: background-color var(--motion-fast), height var(--motion-fast), margin-top var(--motion-fast);
+    }
+    .home-ai-resizer:hover::after,
+    .home-shell.is-ai-resizing .home-ai-resizer::after {
+      background: var(--line-edge);
+      height: 44px; margin-top: -22px;
+    }
+
+    .ai-pane {
+      position: relative;
+      flex: none; width: 0; min-width: 0;
+      overflow: clip;
+      transition: width var(--pane-motion);
+      contain: layout paint style;
+    }
+    .home-shell.ai-pane-open .ai-pane { width: var(--ai-w, 396px); }
+    .home-shell.ai-pane-expanded .ai-pane { flex: 1 1 0; width: auto; }
+    .ai-pane-panel {
+      position: absolute;
+      top: var(--sheet-gap); bottom: var(--sheet-gap); left: 0; right: var(--sheet-gap);
+      background: var(--bg);
+      border-radius: var(--r-md);
+      box-shadow: var(--sheet-shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .ai-pane-head { padding: 0 10px 0 14px; gap: 4px; }
 
     /* ── Sidebar ──────────────────────────────────────────────── */
     /* No own background — .home-shell paints it now (above), so the aside
@@ -106,6 +138,10 @@
       display: flex; flex-direction: column;
       min-height: 0; overflow: hidden;
       padding: 0;
+      transition: flex-basis var(--pane-motion), max-width var(--pane-motion);
+    }
+    .home-shell.is-side-collapsed .home-side {
+      flex-basis: 64px; max-width: 64px;
     }
     /* Top row holds New note + Search, right-aligned — shares the window's
        top edge with the macOS traffic lights, which need horizontal clearance
@@ -116,19 +152,162 @@
       padding: 0 14px;
     }
     .home-side-bottom {
-      flex-shrink: 0; display: flex; align-items: center;
+      flex-shrink: 0; display: flex; align-items: center; gap: 4px;
       height: var(--topbar-h); padding: 0 14px;
     }
-    /* Pinned right, so the server switcher appearing after load can't move it. */
-    .home-side-bottom > .home-side-bottom-btn { margin-left: auto; }
+    /* Pinned right, so the server switcher appearing after load can't move them. */
+    .home-side-bottom > .home-side-collapse-btn { margin-left: auto; }
+    html.macos .home-side { -webkit-app-region: drag; }
+    html.macos .home-side button,
+    html.macos .home-side [role="button"] { -webkit-app-region: no-drag; }
     html.macos .home-side-top {
-      padding-left: 76px;
-      -webkit-app-region: drag;
+      padding-left: 62px;
       cursor: default;
     }
-    html.macos .home-side-top button { -webkit-app-region: no-drag; }
     /* One size step up from .icon-btn-ghost's default 14px for Settings. */
     .home-side-bottom-btn svg { width: 16px; height: 16px; }
+
+    /* ── Collapsed sidebar ── */
+    .home-shell.is-side-collapsed .home-side-top {
+      position: relative;
+      height: auto; flex-direction: column; justify-content: center; gap: 4px;
+      padding: 8px 0 10px;
+    }
+    html.macos .home-shell.is-side-collapsed .home-side-top { padding: 40px 0 10px; }
+    .home-shell.is-side-collapsed .home-side-top::after {
+      content: ""; position: absolute; left: 50%; bottom: 2px;
+      width: 20px; height: 1px; margin-left: -10px;
+      background: var(--line-hair);
+    }
+    .home-shell.is-side-collapsed .home-side-top .icon-btn-ghost,
+    .home-shell.is-side-collapsed .home-side-bottom .icon-btn-ghost {
+      width: 36px; height: 36px;
+    }
+    .home-shell.is-side-collapsed .home-side-top .icon-btn-ghost svg,
+    .home-shell.is-side-collapsed .home-side-bottom .icon-btn-ghost svg,
+    .home-shell.is-side-collapsed .side-nav-icon {
+      width: 18px; height: 18px;
+    }
+    .home-shell.is-side-collapsed .home-side-nav {
+      padding: 8px 0 10px; align-items: center; gap: 4px;
+    }
+    .home-shell.is-side-collapsed .home-side-heading {
+      width: 100%; height: var(--space-sm); padding: 0; margin: 0;
+      font-size: 0; line-height: 0; overflow: hidden;
+    }
+    .home-shell.is-side-collapsed .home-side-heading--ai { display: none; }
+    .home-shell.is-side-collapsed .home-side-group { align-items: center; }
+    .home-shell.is-side-collapsed .side-nav-icon { color: inherit; }
+    .home-shell.is-side-collapsed .home-side-item,
+    .home-shell.is-side-collapsed .home-side-top .icon-btn-ghost,
+    .home-shell.is-side-collapsed .home-side-bottom .icon-btn-ghost,
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn {
+      color: color-mix(in srgb, var(--fg) 76%, transparent);
+    }
+    .home-shell.is-side-collapsed .home-side-item:hover,
+    .home-shell.is-side-collapsed .home-side-child:hover,
+    .home-shell.is-side-collapsed .home-side-top .icon-btn-ghost:hover,
+    .home-shell.is-side-collapsed .home-side-bottom .icon-btn-ghost:hover,
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn:hover {
+      background: oklch(var(--ink) / 0.045); color: var(--fg);
+    }
+    .home-shell.is-side-collapsed .home-side button:focus-visible {
+      outline: 2px solid var(--accent-focus); outline-offset: 2px;
+    }
+    .home-shell.is-side-collapsed .home-side-item {
+      position: relative;
+      width: 36px; height: 36px; padding: 0; gap: 0; justify-content: center;
+    }
+    .home-shell.is-side-collapsed .home-side-item.is-active:not([data-flyout="bots"]) {
+      background: var(--contrast-bg); color: var(--contrast-fg);
+    }
+    .home-shell.is-side-collapsed .home-side-item.is-active[data-flyout="bots"],
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn.open {
+      background: oklch(var(--ink) / 0.065); color: var(--fg);
+    }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-child.is-active {
+      background: transparent;
+    }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-child.is-active::after {
+      content: ""; position: absolute; inset: 4px;
+      border: 1px solid var(--muted); border-radius: var(--r-full); pointer-events: none;
+    }
+    .home-shell.is-side-collapsed .home-side-label,
+    .home-shell.is-side-collapsed .home-side-count--plain { display: none; }
+    .home-shell.is-side-collapsed .home-side-item > .home-side-count:not(.home-side-count--plain) {
+      position: absolute; top: 2px; right: 2px;
+      min-width: 14px; height: 14px; padding: 0 3px; font-size: 9px;
+    }
+    .home-shell.is-side-collapsed .home-side-chevron { display: none; }
+    .home-shell.is-side-collapsed .home-side-item.has-flyout:hover .home-side-chevron,
+    .home-shell.is-side-collapsed .home-side-item.has-flyout:focus-visible .home-side-chevron {
+      display: block; position: absolute; right: 2px; bottom: 3px;
+      width: 7px; height: 7px; transform: none; color: inherit;
+    }
+    .home-shell.is-side-collapsed .home-side-group:not(.is-rail-avatars) .home-side-children { display: none; }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars > .home-side-item--parent { display: none; }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-children-inner {
+      padding-left: 0; align-items: center; gap: 4px;
+    }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-children-inner::before,
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-children-inner::after { display: none; }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-child {
+      position: relative;
+      width: 36px; height: 36px; padding: 0; gap: 0; justify-content: center;
+    }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-child-lead { width: 20px; height: 20px; }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-child-name { display: none; }
+    .home-shell.is-side-collapsed .home-side-group.is-rail-avatars .home-side-count--unread {
+      position: absolute; top: 1px; right: 1px;
+      min-width: 14px; height: 14px; padding: 0 3px; font-size: 9px;
+    }
+    .home-shell.is-side-collapsed .home-side-bottom {
+      height: auto; flex-direction: column; justify-content: center; gap: 4px;
+      padding: 6px 0 10px;
+    }
+    .home-shell.is-side-collapsed .home-side-bottom > .home-side-collapse-btn { margin-left: 0; }
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn {
+      position: relative; width: 36px; height: 36px; padding: 0; justify-content: center;
+    }
+    .srv-rail-icon { display: none; }
+    .home-shell.is-side-collapsed .srv-rail-icon { display: flex; }
+    .home-shell.is-side-collapsed .server-switcher .srv-rail-icon svg { display: block; width: 18px; height: 18px; color: inherit; }
+    .home-shell.is-side-collapsed .server-switcher .srv-dot {
+      position: absolute; right: 4px; bottom: 4px; width: 5px; height: 5px;
+      box-shadow: 0 0 0 2px var(--shell-bg);
+    }
+    .home-shell.is-side-collapsed .server-switcher .srv-dot.is-online {
+      background: var(--muted);
+    }
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn-text,
+    .home-shell.is-side-collapsed .server-switcher .cselect-btn > svg { display: none; }
+
+    /* ── Icon-rail flyout popover (Folders / Knowledge / Bots) & tooltip ── */
+    .side-flyout {
+      position: fixed; inset: auto; margin: 0;
+      min-width: 184px; max-width: 248px; max-height: 60vh; overflow-y: auto;
+      padding: 6px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+      border: var(--bd-w) solid var(--float-bd);
+      border-radius: var(--r-lg);
+      box-shadow: var(--float-shadow);
+    }
+    .side-flyout-head {
+      padding: 4px 8px 6px;
+      font-size: var(--text-2xs); font-weight: var(--fw-semibold);
+      color: var(--muted); user-select: none;
+    }
+    .side-flyout-list { display: flex; flex-direction: column; gap: 2px; }
+    .side-tip {
+      position: fixed; inset: auto; margin: 0;
+      padding: 4px 8px;
+      background: var(--contrast-bg); color: var(--contrast-fg);
+      border: none; border-radius: var(--r-sm);
+      font-size: var(--text-2xs); font-weight: var(--fw-medium);
+      white-space: nowrap; pointer-events: none;
+      box-shadow: var(--float-shadow);
+    }
     .home-side-nav {
       flex: 1; min-height: 0; overflow-y: auto;
       display: flex; flex-direction: column; gap: 2px;
@@ -144,7 +323,6 @@
       color: var(--muted);
       cursor: default; user-select: none;
     }
-    .home-side-heading:first-child { padding-top: 0; }
     .home-side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .home-side-count {
       flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
@@ -189,12 +367,6 @@
     .home-side-children-inner::before { content: ""; flex: none; height: 0; }
     .home-side-children-inner::after { content: ""; flex: none; height: 2px; }
     .home-side-children.is-open > .home-side-children-inner { opacity: 1; }
-    /* Rows that render after first paint (open tabs from localStorage, bots
-       before Alpine) hold their final height until they arrive. 32px is a
-       30px row plus the 2px gap; 4px is the ::before/::after spacing. */
-    .home-side-children[data-reserve] > .home-side-children-inner {
-      min-height: calc(var(--reserve-rows) * 32px + 4px);
-    }
     /* One leading column for every child row (tab status, avatar, icon), so all titles line up. */
     .home-side-child-lead {
       flex-shrink: 0; width: 20px; height: 20px;
@@ -211,58 +383,6 @@
     .home-side-child.is-active .home-side-count:not(.home-side-count--unread) { color: inherit; }
     .home-side-count--plain { background: transparent; padding: 0; color: var(--muted); font-weight: var(--fw-medium); }
 
-    /* ── Open tabs ───────────────────────────────────────────── */
-    /* Holds the first tab's slot, text on the child-title column (padding + lead + gap); a label, not a control. */
-    .home-side-open-none {
-      color: var(--muted); cursor: default; padding-left: 39px;
-    }
-    .home-side-open-none:hover { background: transparent; color: var(--muted); }
-    /* Every slot is always laid out — hover and activation only change
-       colour and opacity — so a title never re-truncates under the pointer. */
-    .home-side-tab { transition: background var(--motion-fast) ease, color var(--motion-base) ease; }
-    /* The wash marks where you are (a section); the tab in the editor is marked by ink alone. */
-    .home-side-tab:not(.is-active) { color: var(--muted); }
-    .home-side-tab:not(.is-active):hover { color: var(--fg); }
-    .home-side-tab.is-active:not(:hover) { background: transparent; }
-    .home-side-tab .note-draft-icon { width: 14px; height: 14px; }
-    /* Resting icons pull toward --muted so notes and typed tabs share one lightness band. */
-    .home-side-tab .home-side-tab-kind--note      { --tab-kind-color: color-mix(in srgb, var(--accent-text) 24%, var(--muted)); }
-    .home-side-tab .home-side-tab-kind--shorts    { --tab-kind-color: var(--p3); }
-    .home-side-tab .home-side-tab-kind--knowledge { --tab-kind-color: var(--p0); }
-    .home-side-tab .home-side-tab-kind--memory    { --tab-kind-color: var(--p2); }
-    .home-side-tab .home-side-child-icon {
-      color: color-mix(in srgb, var(--tab-kind-color) 68%, var(--muted));
-      transition: color var(--motion-fast) ease;
-    }
-    .home-side-tab .home-side-tab-kind--note .home-side-child-icon { color: var(--tab-kind-color); }
-    .home-side-tab:hover .home-side-child-icon,
-    .home-side-tab.is-active .home-side-child-icon { color: var(--tab-kind-color); }
-    .home-side-tab:hover .home-side-tab-kind--note .home-side-child-icon,
-    .home-side-tab.is-active .home-side-tab-kind--note .home-side-child-icon {
-      color: color-mix(in srgb, var(--accent-text) 34%, var(--fg));
-    }
-    .home-side-tab-hint {
-      flex-shrink: 1; min-width: 0; max-width: 40%;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      font-size: var(--text-xs); font-weight: 400; color: var(--muted-soft);
-    }
-    .home-side-tab-pending { flex: none; color: var(--accent-text); }
-    .home-side-tab-close {
-      flex-shrink: 0; width: 18px; height: 18px; margin-right: -4px;
-      display: flex; align-items: center; justify-content: center;
-      border: none; background: transparent; padding: 0;
-      color: color-mix(in srgb, currentColor 60%, transparent);
-      border-radius: var(--r-xs); cursor: pointer;
-      /* Shown without a fade, dimmed by colour: an opacity fade redraws it a pixel off. */
-      opacity: 0; pointer-events: none;
-      transition: color var(--motion-fast) ease, background var(--motion-fast) ease;
-    }
-    .home-side-tab:hover .home-side-tab-close,
-    .home-side-tab.is-active .home-side-tab-close { opacity: 1; pointer-events: auto; }
-    .home-side-tab .home-side-tab-close:hover { color: inherit; background: var(--icon-hov); }
-    .home-side-tab-close svg { width: 10px; height: 10px; }
-    .home-side-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--bd-w) var(--accent); }
-    .home-side-open [inert] .home-side-tab:not(.is-active) { color: color-mix(in srgb, var(--nav-fg) 45%, transparent); }
     /* Drag-to-move drop target (home.js toggles .drag-over on dragenter/leave).
        Static, not a breathing/looping glow — an ambient animation here would
        be exactly the kind of "motion for its own sake" the app's restrained
@@ -290,66 +410,43 @@
     /* ── List pane ────────────────────────────────────────────── */
     .home-list-pane {
       position: relative;
-      flex: 1 1 0; min-width: 0;
+      flex: 0 0 var(--list-w); width: var(--list-w); min-width: 0;
       display: flex; flex-direction: column;
       min-height: 0; overflow: hidden;
-      /* Reflows every frame of a split change; keep that pass local. */
       contain: layout paint style;
-      background: var(--bg);
-      border-radius: var(--r-md);
-      box-shadow: var(--sheet-shadow);
+      transition: width var(--pane-motion), flex-basis var(--pane-motion);
+    }
+    .home-list-pane::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
+      background: linear-gradient(to top, var(--bg), transparent);
+      pointer-events: none; z-index: 2;
+    }
+    .home-shell.is-canvas-mode .home-list-pane::after,
+    .home-shell.is-graph-split .home-list-pane::after { display: none; }
+    .home-shell.is-graph-split:not(.is-list-collapsed) .home-list-pane {
+      flex: 0 0 var(--graph-w, 50%); width: var(--graph-w, 50%);
+    }
+    .home-shell.is-list-collapsed .home-list-pane {
+      flex-basis: 0; width: 0;
+    }
+    .home-shell.is-canvas-mode .home-list-pane {
+      flex: 1 1 0; width: auto;
     }
     .home-list-slot {
       flex: 1; min-height: 0;
       display: flex; flex-direction: column;
       overflow: hidden;
     }
-    /* Pinned outside #home-list-pane so section swaps never remount it.
-       right: 12px mirrors the editor toolbar's left padding across the split gap. */
-    .home-pane-toggle {
-      position: absolute;
-      top: calc((var(--toolbar-h) - var(--action-btn-sz)) / 2);
-      right: 12px;
-      z-index: 2;
-    }
-    .home-pane-toggle::before {
-      content: "";
-      position: absolute;
-      top: 50%; left: -9px;
-      width: 1px; height: 14px;
-      transform: translateY(-50%);
-      background: var(--line-hair);
-      pointer-events: none;
-      opacity: 0;
-    }
-    .home-list-pane:has(.home-list-head-spacer ~ :not([style*="display: none"]):not([style*="display:none"])) .home-pane-toggle::before {
-      opacity: 1;
-    }
-    html.macos .home-pane-toggle { -webkit-app-region: no-drag; }
-    /* The shared header row for sections that need one (Favorites, a folder,
-       Knowledge, Images, Agents, Shorts) — same height/padding/no-border
-       everywhere instead of each inventing its own toolbar. It carries no
-       title (the sidebar selection already says where you are): only a
-       quiet count ("133 notes") where a section has a number worth showing, plus
-       the section's own controls right-aligned via .home-list-head-spacer.
-       Knowledge's graph view sits below this row too (its seg control lives
-       here), so the graph is just the section's .sec-body below it.
-
-       Height is --toolbar-h, the same constant the editor tool bar uses, so
-       controls on both sides of the pane divider sit on one line; align-items
-       centers whatever the row holds (28px controls, a 20px pill).
-
-       No borders at all: this row sits flush against the true window top
-       (the standalone .lib-topbar that used to own that edge is gone), and
-       the list scrolls under it with a plain edge, no divider or fade. */
     .home-list-head {
-      flex-shrink: 0; display: flex; align-items: center; gap: 8px;
-      min-height: var(--toolbar-h);
-      padding: 8px 24px;
+      flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+      height: var(--toolbar-h);
+      padding: 0 14px;
     }
-    .home-list-pane .home-list-head {
-      padding-right: calc(12px + var(--action-btn-sz) + 17px);
+    .home-list-title {
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: var(--text-sm); font-weight: var(--fw-semibold); line-height: 18px; color: var(--fg);
     }
+    .home-list-head .seg-btn { padding: 0 7px; }
     /* macOS: this row sits at the true window top now (no more full-width
        .lib-topbar drag strip), so its own blank space (.home-list-head-spacer
        and the gaps) needs to pick up dragging itself —
@@ -360,7 +457,7 @@
     html.macos .home-list-head a { -webkit-app-region: no-drag; }
     .home-list-count {
       flex-shrink: 0;
-      font-size: var(--text-xs); line-height: 1;
+      font-size: var(--text-xs); line-height: 18px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
@@ -483,9 +580,6 @@
       user-select: none;
     }
     .act-map + .act-day-head { margin-top: 0; }
-    .home-list-body.is-grid .act-map { margin-bottom: var(--space-xs); }
-    .home-list-body.is-grid .act-day-head { margin: var(--space-sm) 0 0; }
-    .home-list-body.is-grid .act-map + .act-day-head { margin-top: 0; }
     /* Under the map, in the body: the section-wide spot falls inside the map on short panes. */
     .act-map ~ .empty-state--page { position: static; grid-column: 1 / -1; padding: var(--space-xxl) 1rem 0; }
 
@@ -505,138 +599,121 @@
       display: flex; flex-direction: column;
     }
     .sec-body--flush { padding: 0; overflow: hidden; }
-    /* ── Note card ──────────────────────────────────────────────
-       One card for every note list (rows template, home_section_rows.html)
-       and the chat's touched-notes strip (chat_rows.js). Layers, bottom up:
-       the card's surface, its cover, the text, the ⋯ trigger; the ⋯ menu
-       itself is in the top layer (card_menu.js). The cover only tints on
-       hover: a transform/filter animation composites it, and WebKit then
-       draws what overlaps it a pixel off (shorts_css_test.go guards this). */
-    .home-list-card {
-      margin-bottom: 0.5rem;
-      flex-shrink: 0; /* a has-cover card's overflow:hidden zeroes its flex min-height */
+    /* ── Note card ────────────────────────────────────────────── */
+    .home-list-card { flex-shrink: 0; }
+    .note-card { position: relative; }
+    .note-card-head {
+      position: relative;
+      display: flex; align-items: center; gap: 6px;
+      height: 20px; min-width: 0;
     }
-    .note-card { position: relative; background: var(--card-rest); }
-    .note-card.has-cover { isolation: isolate; }
-    .note-card-cover {
-      display: block; position: absolute; z-index: -1;
-      border-radius: inherit; overflow: hidden; pointer-events: none;
+    .note-card-lead {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center; gap: 6px;
     }
-    .note-card-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .note-card-cover::after {
-      content: ""; position: absolute; inset: 0;
-      transition: background-color var(--motion-base);
-    }
-    .note-card.has-cover:hover .note-card-cover::after { background-color: rgba(255, 255, 255, 0.08); }
-
-    .note-card-head { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
     .note-card-title {
-      flex: 0 1 auto; min-width: 0; /* hugs the text, so the todo ring sits right after it */
+      flex: 0 1 auto; min-width: 0;
       font-size: var(--text-base); font-weight: var(--fw-medium); color: var(--fg);
-      line-height: var(--lh-normal);
+      line-height: 20px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .note-card-end { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; gap: 0.3rem; }
-    /* Kept inside the title's line box, so revealing it never changes the card's height. */
-    .note-card-end .card-more { margin-block: -0.25rem; margin-right: -0.35rem; }
-    .note-card-preview,
+    .note-card-end { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+    /* Positioned out of flow on whole pixels so hovering never shifts titles, badges or card height. */
+    .note-card-head > .card-more {
+      position: absolute; top: -2px; right: -4px;
+      background: var(--card-bg, var(--bg));
+      pointer-events: none;
+    }
+    .note-card-head > .card-more::before {
+      content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 14px;
+      background: linear-gradient(to right, transparent, var(--card-bg, var(--bg)));
+      pointer-events: none;
+    }
+    .note-card-head > .card-more:hover:not(:disabled),
+    .note-card-head > .card-more[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--fg) 8%, var(--card-bg, var(--bg)));
+    }
+    .note-card.has-cover .note-card-head > .card-more { right: 0; }
+    .note-card:hover .note-card-head > .card-more,
+    .note-card:focus-within .note-card-head > .card-more,
+    .note-card.is-menu-open .note-card-head > .card-more { pointer-events: auto; }
+    .note-card:hover .note-card-end,
+    .note-card:focus-within .note-card-end,
+    .note-card.is-menu-open .note-card-end { opacity: 0; }
+    .note-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .note-card-preview {
+      min-width: 0; margin: 0;
+      color: var(--fg-2); font-size: var(--text-xs); line-height: 17px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .note-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; line-height: 16px; }
+    .note-card-time { flex-shrink: 0; font-size: var(--text-2xs); color: var(--muted); font-variant-numeric: tabular-nums; }
     .note-card-dir {
-      min-width: 0; margin: 0; font-size: var(--text-sm);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; margin: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: var(--text-2xs); color: var(--muted-soft);
     }
-    /* The excerpt is the user's own writing, not meta. */
-    .note-card-preview { color: var(--fg-2); }
-    .note-card-dir { color: var(--muted); }
-    .note-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
-    .note-card-dir { flex: 1; }
-    .note-card-time { flex-shrink: 0; font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
-    /* Activity's day list: the bots that touched the note, then the user, then when. */
-    .note-card-touch { flex-shrink: 0; display: flex; align-items: center; gap: var(--space-xxs); }
-    .note-card-touch-user { font-size: var(--text-sm); color: var(--muted); }
-    /* The excerpt says more about a note than its folder does. */
-    .note-card-preview + .note-card-meta .note-card-dir { display: none; }
+    .note-card-time + .note-card-dir::before { content: "·"; margin-right: 6px; }
+    [data-hide-dir] .note-card-dir { display: none; }
 
     .note-badge {
       flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
       width: var(--space-md); height: var(--space-md);
       color: var(--fg); border-radius: var(--r-full);
     }
-    /* Settled states (favorite, compiled, finished checklist) are muted
-       glyphs; only an open checklist keeps the accent. */
-    .note-badge svg { width: 14px; height: 14px; }
+    .note-badge svg { width: 13px; height: 13px; }
     .note-badge--pin,
     .note-badge--compiled { color: var(--muted); }
-    [data-hide-pin] .note-badge--pin { display: none; }
+    [data-hide-pin] .note-badge--pin,
+    [data-hide-pin] .note-card-end:not(:has(.note-badge--compiled, .note-badge--todo)) { display: none; }
     .note-badge--todo svg { width: 100%; height: 100%; }
-    .note-badge--todo-track { fill: none; stroke: rgba(var(--accent-rgb), 0.22); stroke-width: 2.5; }
-    .note-badge--todo-fill { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+    .note-badge--todo-track { fill: none; stroke: oklch(var(--ink) / 0.14); stroke-width: 2.4; }
+    .note-badge--todo-fill { fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; }
     .note-badge--todo.is-done .note-badge--todo-fill { stroke: var(--muted-soft); }
 
-    /* List: title line, then excerpt (or folder) and time on one line; the
-       cover is a masked strip along the right edge. */
-    .home-list-body:not(.is-grid) .note-card {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 0.5rem; row-gap: 0.125rem;
-      margin-bottom: var(--space-xxs); padding-block: 0.625rem;
+    /* Compact 3-line card for the note index column. */
+    .home-list-body {
+      padding: 2px 6px 20px; gap: 1px;
+      contain: layout style paint;
+      overscroll-behavior: contain;
     }
-    .home-list-body:not(.is-grid) .note-card-head,
-    .home-list-body:not(.is-grid) .note-card-meta { grid-column: 1 / -1; }
-    .home-list-body:not(.is-grid) .note-card-preview + .note-card-meta { grid-column: 2; }
-    .home-list-body:not(.is-grid) .note-card.has-cover { overflow: hidden; }
-    .home-list-body:not(.is-grid) .note-card-cover {
-      top: 0; right: 0; bottom: 0; width: min(42%, 13rem);
-      border-top-left-radius: 0; border-bottom-left-radius: 0; /* grows out of the card, not a tile on it */
-      -webkit-mask-image: linear-gradient(to right, transparent, #000 42%);
-      mask-image: linear-gradient(to right, transparent, #000 42%);
+    .home-list-body .note-card {
+      --card-bg: var(--bg);
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 8px;
+      border: none;
+      border-radius: var(--r-md);
+      background: transparent;
+      contain: layout style;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 78px;
     }
-    .home-list-body:not(.is-grid) .note-card-cover img { object-position: center 30%; }
-    /* The title row's end sits on the photo, so its controls get a solid backing. */
-    .home-list-body:not(.is-grid) .has-cover .card-more { background: var(--surface-soft); color: var(--fg); }
-    .home-list-body:not(.is-grid) .has-cover :is(.note-badge--pin, .note-badge--compiled) { background: var(--surface-soft); }
-    .home-list-body:not(.is-grid) .has-cover .card-more:hover,
-    .home-list-body:not(.is-grid) .has-cover .card-more[aria-expanded="true"] {
-      background: color-mix(in srgb, var(--fg) 8%, var(--surface-soft));
+    .home-list-body .note-card::before {
+      content: ""; position: absolute; top: -1px; left: 8px; right: 8px; height: 1px;
+      background: color-mix(in srgb, var(--line-hair) 60%, transparent);
+      pointer-events: none;
     }
-    @media (max-width: 520px) {
-      .home-list-body:not(.is-grid) .note-card-cover { display: none; }
+    .home-list-body .note-card:first-child::before,
+    .home-list-body .note-card:hover::before,
+    .home-list-body .note-card.is-active::before,
+    .home-list-body .note-card:hover + .note-card::before,
+    .home-list-body .note-card.is-active + .note-card::before { opacity: 0; }
+    .home-list-body .note-card:hover { --card-bg: color-mix(in srgb, var(--fg) 3.5%, var(--bg)); background: var(--card-bg); }
+    .home-list-body .note-card:active { --card-bg: color-mix(in srgb, var(--fg) 9%, var(--bg)); opacity: 1; background: var(--card-bg); }
+    .home-list-body .note-card.is-active { --card-bg: color-mix(in srgb, var(--fg) 6%, var(--bg)); background: var(--card-bg); }
+    .home-list-body .note-card-cover {
+      position: relative; flex-shrink: 0;
+      width: 52px; height: 52px; margin-top: 2px;
+      border-radius: var(--r-sm); overflow: hidden;
+      background: var(--surface-soft); pointer-events: none;
     }
-
-    /* Grid (Favorites/Folder/Knowledge/Memory/Tags): two-line title, three-line
-       excerpt, meta at the bottom; the cover fills the card under a scrim. */
-    .home-list-body.is-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      align-content: start;
-      gap: 0.85rem;
+    .home-list-body .note-card-cover::after {
+      content: ""; position: absolute; inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--line-hair);
     }
-    .home-list-body.is-grid .home-load-sentinel { grid-column: 1 / -1; }
-    .home-list-body.is-grid .note-card { margin-bottom: 0; display: flex; flex-direction: column; padding: 1rem 1.35rem; }
-    .home-list-body.is-grid .note-card-head { align-items: flex-start; }
-    .home-list-body.is-grid .note-card-title {
-      white-space: normal; display: -webkit-box;
-      -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    }
-    .home-list-body.is-grid .note-card-end { min-height: calc(var(--text-base) * var(--lh-normal)); }
-    .home-list-body.is-grid .note-card-preview {
-      margin-top: 0.25rem; white-space: normal; line-height: var(--lh-normal);
-      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-    }
-    .home-list-body.is-grid .note-card-meta { margin-top: auto; padding-top: 0.5rem; }
-    .home-list-body.is-grid .note-card-cover { inset: 0; background: #26262a; }
-    .home-list-body.is-grid .note-card-cover::after {
-      background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.66));
-    }
-    .home-list-body.is-grid .has-cover :is(.note-card-title, .note-card-preview, .note-card-dir, .note-card-time, .note-card-touch-user) {
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-    }
-    .home-list-body.is-grid .has-cover .note-card-title,
-    .home-list-body.is-grid .has-cover .note-badge,
-    .home-list-body.is-grid .has-cover .card-more { color: #fff; }
-    .home-list-body.is-grid .has-cover :is(.note-card-preview, .note-card-dir, .note-card-time, .note-card-touch-user) { color: rgba(255, 255, 255, 0.78); }
-    .home-list-body.is-grid .has-cover .card-more:hover,
-    .home-list-body.is-grid .has-cover .card-more[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); }
-    .home-list-body.is-grid .has-cover .note-badge--todo-track { stroke: rgba(255, 255, 255, 0.4); }
-    .home-list-body.is-grid .has-cover .note-badge--todo-fill { stroke: #fff; }
+    .home-list-body .note-card-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
     /* Drag-to-move (home.js) — draggable is toggled on/off per card by
        __hyloUpdateDraggableCards() (folder view only; every section shares
@@ -719,87 +796,75 @@
     /* ── Sentinel ─────────────────────────────────────── */
     .home-load-sentinel { height: 1px; }
 
-    /* ── Tags: word-cloud wall + tag picker (home.go's homeTagsSectionHTML) ──
-       Two states of one section, not two pages: with no tag picked,
-       .tag-cloud fills the whole list-body with a d3-cloud-packed word cloud
-       (tag is the subject); with one picked, .home-list-head shrinks to just
-       that tag's own pill + count + a single dropdown trigger for switching
-       (see .tag-picker below) instead of listing every tag in the header —
-       a vault's tag count isn't bounded the way a handful of view-toggle
-       buttons is. */
-    /* __hyloRenderTagCloud (home.js) sets this element's own height (the
-       word cloud needs a fixed box to lay out into) and fills it with
-       absolutely-positioned .tag-cloud-word buttons at the x/y d3-cloud
-       computed — position:relative is all this container itself needs. */
-    .tag-cloud { position: relative; width: 100%; flex-shrink: 0; margin-block: auto; }
-    /* Centers a short cloud; auto margins drop to 0 once it overflows, so nothing is cut. */
-    .home-list-body:has(> .tag-cloud) { display: flex; flex-direction: column; }
-    /* Plain sized text, not a pill — d3-cloud's tight interlocking packing
-       is computed from each word's own glyph shape (rendered to a hidden
-       canvas to measure it); wrapping that in a padded/bordered box would
-       make the measured shape wrong and reopen gaps the layout just closed.
-       Use shows twice: size, and ink from --muted up to --fg (--ink 0–1).
-       transform: translate(-50%,-50%) because d3-cloud's x/y are each
-       word's center, not its top-left corner. */
-    .tag-cloud-word {
-      position: absolute; transform: translate(-50%, -50%);
-      border: none; background: none; padding: 0; margin: 0;
-      color: color-mix(in srgb, var(--fg) calc(var(--ink, 1) * 100%), var(--muted)); cursor: pointer;
-      font-family: inherit; line-height: 1; white-space: nowrap;
-      transition: color var(--motion-fast) ease;
-    }
-    .tag-cloud-word:hover { color: var(--fg); }
-    .tag-cloud-word:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+    /* ── Tags: searchable narrow list & drilldown ─────────────── */
+    .tag-drill-head { padding: 0 8px; }
+    .tag-back-btn { flex-shrink: 0; margin-right: -4px; }
+    .tag-current::before { content: "#"; color: var(--muted-soft); font-weight: var(--fw-regular); margin-right: 2px; }
 
-    /* Filtered-state head: current tag + count on the left, the picker
-       pinned right via the usual .home-list-head-spacer. */
-    .tag-current {
-      display: inline-flex; align-items: center;
-      font-size: var(--text-base); font-weight: var(--fw-semibold); color: var(--fg);
+    .tag-filter-wrap {
+      position: relative; flex-shrink: 0;
+      margin: 4px 6px 6px;
+      display: flex; align-items: center;
     }
-    .tag-current-name::before { content: "#"; color: var(--muted); font-weight: var(--fw-regular); }
+    .tag-filter-icon {
+      position: absolute; left: 8px; pointer-events: none;
+      display: flex; align-items: center; color: var(--muted-soft);
+    }
+    .tag-filter-icon svg { width: 13px; height: 13px; }
+    input.tag-filter-input {
+      height: 30px; padding: 0 28px;
+      background: var(--surface-soft);
+      font-size: var(--text-xs);
+    }
+    .tag-filter-input::placeholder { font-style: normal; }
+    .tag-filter-clear { position: absolute; right: 4px; }
+    .tag-filter-empty {
+      padding: var(--space-lg) var(--space-md);
+      text-align: center;
+      font-size: var(--text-sm); color: var(--muted);
+    }
 
-    /* Tag picker: the app's shared inline/ghost .cselect (cselect.css),
-       with a search input pinned above the option list — plain .cselect has
-       no such input since none of its other uses (Shorts' month picker,
-       Settings dropdowns) need to filter hundreds of rows. The dropdown's
-       own overflow-y:auto (cselect.css) would otherwise scroll the input
-       away with the options, so this switches it to a column flex layout
-       and moves the scrolling + max-height onto .tag-picker-options alone.
-       Search input / "All tags" / the scrollable list are separated by
-       .cselect-divider (cselect.css) — an inset hairline, not a
-       border-bottom on each section, which used to sit flush against the
-       dropdown's rounded corners and read as arced at both ends once this
-       block's own overflow:visible experiment (since reverted, see below)
-       stopped .cselect-dropdown's rounding from cleanly clipping it. */
-    /* .tag-picker (ancestor) prefix matches .cselect--inline .cselect-dropdown's
-       specificity so this actually overrides its width:max-content instead
-       of losing the tie despite coming later in the sheet. overflow stays
-       hidden (not visible) so the dropdown's own rounded corners still
-       cleanly clip its content, same as the base component — only
-       .tag-picker-options scrolls, via its own overflow-y. */
-    .tag-picker .tag-picker-dropdown {
-      display: flex; flex-direction: column;
-      max-height: 320px; overflow: hidden;
-      width: 220px;
+    .tag-list {
+      display: flex; flex-direction: column; gap: 1px;
+      padding: 0 6px 16px;
     }
-    .tag-picker-search { flex-shrink: 0; padding: 0.15rem 0.15rem 0.4rem; }
-    .tag-picker-search input {
-      width: 100%; height: 28px; padding: 0 0.55rem;
-      border: var(--bd-w) solid var(--line-edge); border-radius: var(--r-sm);
-      background: var(--btn-bg); color: var(--fg);
-      font-family: inherit; font-size: var(--text-sm);
+    .tag-list-row {
+      flex-shrink: 0;
+      display: flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 8px;
+      border-radius: var(--r-md);
+      color: var(--nav-fg); font-size: var(--text-sm); font-weight: var(--fw-regular);
+      cursor: pointer; user-select: none;
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 30px;
     }
-    .tag-picker-search input:focus { outline: none; border-color: var(--accent); }
-    .tag-picker-alltags { flex-shrink: 0; }
-    .tag-picker-alltags svg { width: 13px; height: 13px; color: var(--muted); }
-    .tag-picker-options { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    /* min-width:0 lets this flex item actually shrink below its text's
-       intrinsic width instead of wrapping/pushing the count off — same
-       truncation recipe as .cselect-btn-text above. */
-    .tag-picker-option-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tag-picker-option-count { flex-shrink: 0; margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .cselect-option.sel .tag-picker-option-count { color: inherit; opacity: 0.7; }
+    .tag-list-row:hover { background: var(--nav-hov); color: var(--fg); }
+    .tag-list-row:active { background: var(--btn-bg-hov); }
+    .tag-list-row.is-active { background: var(--nav-act); color: var(--fg); }
+    .tag-list-hash {
+      flex-shrink: 0; width: 14px; text-align: center;
+      color: var(--muted-soft); font-weight: var(--fw-regular);
+    }
+    .tag-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Single fixed-width cell: count and "..." swap in place with zero reflow. */
+    .tag-list-end {
+      flex-shrink: 0; width: 24px;
+      display: grid; align-items: center; justify-items: end;
+    }
+    .tag-list-count,
+    .tag-list-more { grid-area: 1 / 1; }
+    .tag-list-count {
+      font-size: var(--text-2xs); font-weight: var(--fw-regular); color: var(--muted-soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .tag-list-more { opacity: 0; pointer-events: none; margin-right: -4px; }
+    .tag-list-row:hover .tag-list-more,
+    .tag-list-row:focus-within .tag-list-more,
+    .tag-list-more[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
+    .tag-list-row:hover .tag-list-count,
+    .tag-list-row:focus-within .tag-list-count,
+    .tag-list-row:has(.tag-list-more[aria-expanded="true"]) .tag-list-count { opacity: 0; }
 
     /* Shared right-alignment spacer for every .home-list-head-style header
        (images, chat, shorts, graph) — one flex-grow slot so a section's own

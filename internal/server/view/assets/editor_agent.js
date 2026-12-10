@@ -37,12 +37,12 @@
     if (!pane) throw new Error('editor is not available on this page');
     var tab = __hyloEditorActiveTab();
     if (!op.path) {
-      if (!(pane.contentPaneOpen && tab && /\.md$/i.test(tab.path || ''))) {
+      if (!(pane.isEditorVisible() && tab && /\.md$/i.test(tab.path || ''))) {
         throw new Error('no note is open in the editor; ask the user which note, then pass its path');
       }
       op.path = tab.path;
     }
-    if (!(pane.contentPaneOpen && tab && tab.path === op.path && s.currentPath === op.path)) {
+    if (!(pane.isEditorVisible() && tab && tab.path === op.path && s.currentPath === op.path)) {
       await pane.openNoteInContentPane(op.path, __hyloStripMdExt(op.path.split('/').pop()));
     }
     await __hyloEnsureContentPaneEditor();

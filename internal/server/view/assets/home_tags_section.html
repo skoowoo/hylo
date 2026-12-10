@@ -1,58 +1,49 @@
-{{define "tags"}}<div class="sec">
-{{if .Selected}}<div class="home-list-head">
-  <span class="tag-current"><span class="tag-current-name">{{.Selected}}</span></span>
-  <span class="home-list-count" id="home-list-count">{{plural .Count "note"}}</span>
+{{define "tags"}}<div class="sec" x-data="{q: '', empty: false}" x-effect="empty = filterTagList($refs.tagList, q)">
+{{if .Selected}}<div class="home-list-head tag-drill-head">
+  <button type="button" class="icon-btn-ghost tag-back-btn" title="All tags" aria-label="Back to all tags"
+          @click="go('/home/section?type=tags'); $el.blur()">{{icon "chevron-left"}}</button>
+  <span class="home-list-title tag-current">{{.Selected}}</span>
+  <span class="home-list-count" id="home-list-count">{{.Count}}</span>
   <div class="home-list-head-spacer"></div>
-  <div class="cselect cselect--inline tag-picker" x-data="{tpOpen:false,tpQuery:''}" @click.outside="tpOpen=false">
-    <button type="button" class="cselect-btn cselect-btn--ghost" :class="{open:tpOpen}"
-            @click="tpOpen=!tpOpen; tpQuery=''; $nextTick(function(){$refs.tpInput && $refs.tpInput.focus()})"
-            @keydown.escape="tpOpen=false" aria-label="Switch tag">
-      <span class="cselect-btn-text">Switch tag</span>
-      {{icon "chevron-down"}}
-    </button>
-    <div class="cselect-dropdown tag-picker-dropdown" x-show="tpOpen" x-cloak>
-      <div class="tag-picker-search">
-        <input x-ref="tpInput" type="text" x-model="tpQuery" placeholder="Filter tags…" @keydown.escape="tpOpen=false">
-      </div>
-      <div class="cselect-divider"></div>
-      <button type="button" class="cselect-option tag-picker-alltags" @click="go('/home/section?type=tags'); tpOpen=false">
-        {{icon "grid"}}
-        <span>All tags</span>
-      </button>
-      <div class="cselect-divider"></div>
-      <div class="tag-picker-options">
-        {{$sel := .Selected}}
-        {{range .Tags}}
-        <button type="button" class="cselect-option{{if eq .Name $sel}} sel{{end}}"
-                x-show="tpQuery === '' || '{{.Name}}'.toLowerCase().includes(tpQuery.toLowerCase())"
-                @click="selectTag('{{.Name}}'); tpOpen=false">
-          <span class="dot dot--fg cselect-option-dot"></span>
-          <span class="tag-picker-option-name">{{.Name}}</span><span class="tag-picker-option-count">{{.Count}}</span>
-        </button>
-        {{end}}
-      </div>
-    </div>
-  </div>
-  <div class="seg">
-    <button type="button" class="seg-btn" :class="currentListView() === 'list' ? 'active' : ''"
-            @click="setListView('list')" title="List view">
-      {{icon "list"}}
-    </button>
-    <button type="button" class="seg-btn" :class="currentListView() === 'grid' ? 'active' : ''"
-            @click="setListView('grid')" title="Grid view">
-      {{icon "grid"}}
-    </button>
-  </div>
   <button type="button" class="icon-btn-ghost" title="More" aria-label="Tag actions" aria-haspopup="menu" aria-expanded="false"
           data-tag="{{.Selected}}" @click="tagMenu($el, $el.dataset.tag, $event)">{{icon "more"}}</button>
 </div>
-<div class="sec-body overlay-scroll home-list-body" id="home-list-body" :class="{'is-grid': currentListView() === 'grid'}">{{template "rows" .}}</div>
+<div class="sec-body overlay-scroll home-list-body" id="home-list-body">{{template "rows" .}}</div>
 {{if and (not .Items) .Empty.Title}}{{template "empty-state" .Empty}}{{end}}
 {{else}}<div class="home-list-head">
-  <span class="home-list-count" id="home-list-count">{{plural (len .Tags) "tag"}}</span>
+  <span class="home-list-title">Tags</span>
+  <span class="home-list-count" id="home-list-count">{{len .Tags}}</span>
+  <div class="home-list-head-spacer"></div>
 </div>
-<div class="sec-body overlay-scroll home-list-body" id="home-list-body">{{if .Tags}}
-  <div class="tag-cloud" id="tag-cloud" data-tags="{{tagsJSON .Tags}}"></div>
-{{end}}</div>
-{{if not .Tags}}{{template "empty-state" .WallEmpty}}{{end}}
+{{if .Tags}}
+<div class="tag-filter-wrap">
+  <span class="tag-filter-icon" aria-hidden="true">{{icon "search"}}</span>
+  <input type="text" class="field-input tag-filter-input" x-ref="tagFilter" x-model="q" placeholder="Filter tags…" aria-label="Filter tags"
+         @keydown.escape="q = ''; $el.blur()">
+  <button type="button" class="icon-btn-ghost icon-btn-ghost--sm tag-filter-clear" x-show="q" x-cloak
+          title="Clear" aria-label="Clear filter" @click="q = ''; $refs.tagFilter && $refs.tagFilter.focus()">{{icon "close"}}</button>
+</div>
+<div class="sec-body overlay-scroll home-list-body tag-list" id="home-list-body" x-ref="tagList"
+     @click="tagListClick($event)"
+     @keydown.enter.prevent="tagListKey($event)"
+     @keydown.space.prevent="tagListKey($event)">
+  {{range .Tags}}
+  <div class="tag-list-row" role="button" tabindex="0" data-tag="{{.Name}}">
+    <span class="tag-list-hash" aria-hidden="true">#</span>
+    <span class="tag-list-name">{{.Name}}</span>
+    <span class="tag-list-end">
+      <span class="tag-list-count">{{.Count}}</span>
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm tag-list-more" title="More" aria-label="Tag actions" aria-haspopup="menu" aria-expanded="false"
+              data-tag="{{.Name}}">{{icon "more"}}</button>
+    </span>
+  </div>
+  {{end}}
+  <div class="tag-filter-empty" x-cloak x-show="empty">
+    No matching tags
+  </div>
+</div>
+{{else}}
+<div class="sec-body overlay-scroll home-list-body" id="home-list-body"></div>
+{{template "empty-state" .WallEmpty}}
+{{end}}
 {{end}}</div>{{end}}

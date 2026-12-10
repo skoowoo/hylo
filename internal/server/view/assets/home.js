@@ -133,11 +133,11 @@ document.addEventListener('pointerover', function(e) {
 // drilldown shares the single 'tags' bucket — rather than one per selection).
 // Knowledge's value can also be 'graph' — see setListView()/listViewKey().
 function loadListViewModes() {
-  var defaults = { overview: 'list', knowledge: 'list', memory: 'list', pinned: 'list', activity: 'list', folder: 'list', tags: 'list', shorts: 'list' };
   try {
-    return Object.assign(defaults, JSON.parse(localStorage.getItem('hylo-list-view') || '{}'));
+    var saved = JSON.parse(localStorage.getItem('hylo-list-view') || '{}');
+    return { knowledge: saved && saved.knowledge === 'graph' ? 'graph' : 'list' };
   } catch (_) {
-    return defaults;
+    return { knowledge: 'list' };
   }
 }
 
@@ -237,18 +237,27 @@ function homeCtrl() {
     listViewModes: loadListViewModes(),
     // Whose activity the Activity map shows; a view filter, so refresh drops it.
     activityActor: 'all',
-    foldersOpen: false,
+    foldersOpen: true,
     knowledgeOpen: false,
-    openTabsOpen: true,
-    chatsOpen: true,
-    // Chat transcript lives on this._chat (chat_kernel.js). These fields are
-    // what the sidebar and the run-completion toast still bind to.
-    // Seeded from the server so the rows render with the page; /api/mates refreshes them.
+    chatsOpen: false,
+    sideCollapsed: (function () {
+      try { return localStorage.getItem('hylo.sideCollapsed') === '1'; } catch (_) { return false; }
+    })(),
+    aiPaneOpen: false,
+    aiPaneExpanded: false,
+    aiWidth: (function () {
+      try {
+        var v = parseInt(localStorage.getItem('hylo.aiWidth'), 10);
+        return isFinite(v) ? Math.min(580, Math.max(320, v)) : 396;
+      } catch (_) { return 396; }
+    })(),
+    isAiResizing: false,
+    viewportWidth: window.innerWidth,
+    sidebarWidth: 220,
+    canvasViewingNote: false,
     agentBots: boot.bots || [],
     agentBotsLoaded: !!boot.bots,
-    // A group with nothing in it has no chevron and opens its section instead.
     sideEmpty: { folders: false, knowledge: false },
-    // Shown beside a collapsed group's label.
     sideCount: { folders: 0, knowledge: 0 },
     selectedAgentBotId: '',
     isMac: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
@@ -261,13 +270,17 @@ function homeCtrl() {
       this.initContentPane();
       this.initImages();
       this.initGraph();
+      this.initShorts();
       window._homeData = this;
       this.syncSideGroups();
       window.__hyloHotkeys.register('refresh', 'r', doHomeRefresh);
-      // Bot list lives in the sidebar, so it loads even when Chats is closed.
-      // The kernel keeps a run alive if the pane is swapped away.
       var self = this;
+      window.__hyloHotkeys.register('toggle-ai', 'j', function () { self.toggleAiPane(); });
+      window.__hyloHotkeys.register('toggle-sidebar', 'Shift+\\', function () { self.toggleSidebar(); });
+      this.sidebarWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--home-side-w')) || 220;
+      window.addEventListener('resize', function () { self.viewportWidth = window.innerWidth; });
       this._chat = window.__hyloChatCreate({
+        isVisible: function () { return self.aiPaneOpen; },
         onMates: function (mates) { self.agentBots = mates; self.agentBotsLoaded = true; },
         onMate: function (id) {
           self.selectedAgentBotId = id;
@@ -275,11 +288,255 @@ function homeCtrl() {
         onToast: function (text, kind) { self.showToast(text, kind); },
       });
       this._chat.start();
+      var chatRoot = document.querySelector('#ai-pane #chat-root');
+      if (chatRoot) {
+        this._chat.attach(chatRoot);
+        void this._chat.bootstrap();
+      }
       // The first render isn't an htmx swap, but arrives like one.
       __hyloSectionArrived(__hyloInitialSectionURL(), null);
     },
     botsEmpty() { return this.agentBotsLoaded && this.agentBots.length === 0; },
     botsUnread() { return this.agentBots.reduce(function (n, m) { return n + (m.unread || 0); }, 0); },
+
+    toggleSidebar() {
+      this.sideCollapsed = !this.sideCollapsed;
+      try { localStorage.setItem('hylo.sideCollapsed', this.sideCollapsed ? '1' : '0'); } catch (_) {}
+      this.closeSideFlyout();
+      this._hideRailTip();
+      this._railTarget = null;
+      setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+    },
+
+    _railTipEl: null,
+    _railTipTimer: 0,
+    _railTarget: null,
+    _railTipAnchor: null,
+    _railFlyoutAnchor: null,
+    _railFlyoutEl: null,
+    _railFlyoutKind: '',
+    _railFlyoutCloseTimer: 0,
+
+    _ensureRailTip() {
+      if (this._railTipEl) return this._railTipEl;
+      var el = document.createElement('div');
+      el.className = 'side-tip';
+      el.id = 'home-side-tip';
+      el.setAttribute('popover', 'manual');
+      el.setAttribute('role', 'tooltip');
+      document.body.appendChild(el);
+      this._railTipEl = el;
+      return el;
+    },
+
+    _showRailTip(anchor, text) {
+      if (!anchor || !text) return;
+      var tip = this._ensureRailTip();
+      if (this._railTipAnchor && this._railTipAnchor !== anchor) this._railTipAnchor.removeAttribute('aria-describedby');
+      tip.textContent = text;
+      anchor.setAttribute('aria-describedby', tip.id);
+      this._railTipAnchor = anchor;
+      if (!tip.matches(':popover-open')) tip.showPopover();
+      var r = anchor.getBoundingClientRect();
+      tip.style.left = Math.round(r.right + 10) + 'px';
+      tip.style.top = Math.round(r.top + (r.height - tip.offsetHeight) / 2) + 'px';
+    },
+
+    _hideRailTip() {
+      clearTimeout(this._railTipTimer);
+      if (this._railTipAnchor) this._railTipAnchor.removeAttribute('aria-describedby');
+      this._railTipAnchor = null;
+      if (this._railTipEl && this._railTipEl.matches(':popover-open')) this._railTipEl.hidePopover();
+    },
+
+    _ensureSideFlyout() {
+      if (this._railFlyoutEl) return this._railFlyoutEl;
+      var self = this;
+      var el = document.createElement('div');
+      el.className = 'side-flyout';
+      el.setAttribute('popover', 'manual');
+      el.addEventListener('pointerenter', function () { clearTimeout(self._railFlyoutCloseTimer); });
+      el.addEventListener('pointerleave', function () { self._scheduleFlyoutClose(); });
+      el.addEventListener('focusin', function () { clearTimeout(self._railFlyoutCloseTimer); });
+      el.addEventListener('focusout', function (e) { if (!el.contains(e.relatedTarget)) self._scheduleFlyoutClose(); });
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        e.preventDefault(); e.stopPropagation();
+        var anchor = self._railFlyoutAnchor;
+        self.closeSideFlyout();
+        if (anchor && anchor.isConnected) anchor.focus();
+      });
+      document.addEventListener('pointerdown', function (e) {
+        if (self._railFlyoutKind && !el.contains(e.target) && !(e.target.closest && e.target.closest('[data-flyout]'))) {
+          self._hideRailTip();
+          self._railTarget = null;
+          self.closeSideFlyout();
+        }
+      }, true);
+      document.body.appendChild(el);
+      this._railFlyoutEl = el;
+      return el;
+    },
+
+    _scheduleFlyoutClose() {
+      var self = this;
+      clearTimeout(this._railFlyoutCloseTimer);
+      this._railFlyoutCloseTimer = setTimeout(function () { self.closeSideFlyout(); }, 150);
+    },
+
+    closeSideFlyout() {
+      clearTimeout(this._railFlyoutCloseTimer);
+      this._railFlyoutKind = '';
+      if (this._railFlyoutEl && this._railFlyoutEl.matches(':popover-open')) {
+        this._railFlyoutEl.hidePopover();
+      }
+    },
+
+    openSideFlyout(kind, anchor) {
+      if (!this.sideCollapsed || !anchor) return;
+      var self = this;
+      this._hideRailTip();
+      clearTimeout(this._railFlyoutCloseTimer);
+
+      var fly = this._ensureSideFlyout();
+      fly.textContent = '';
+
+      var head = document.createElement('div');
+      head.className = 'side-flyout-head';
+      head.textContent = kind === 'folders' ? 'Folders' : kind === 'knowledge' ? 'Knowledge' : 'Bots';
+      fly.appendChild(head);
+
+      var list = document.createElement('div');
+      list.className = 'side-flyout-list';
+
+      if (kind === 'folders') {
+        var srcF = document.querySelectorAll('#home-side-folders-body .home-side-child');
+        if (!srcF.length) return;
+        srcF.forEach(function (orig) {
+          var dir = orig.dataset.dropDir || '/';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'side-nav-item home-side-child home-drop-target' + (self.curType() === 'folder' && self.curParam('path') === dir ? ' is-active' : '');
+          btn.dataset.dropDir = dir;
+          btn.innerHTML = orig.innerHTML;
+          btn.addEventListener('click', function () {
+            self.closeSideFlyout();
+            self.go('/home/section?type=folder&path=' + encodeURIComponent(dir));
+          });
+          list.appendChild(btn);
+        });
+      } else if (kind === 'knowledge') {
+        var srcK = document.querySelectorAll('#home-side-knowledge-body .home-side-child');
+        if (!srcK.length) return;
+        srcK.forEach(function (orig) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'side-nav-item home-side-child' + (orig.classList.contains('is-active') ? ' is-active' : '');
+          btn.innerHTML = orig.innerHTML;
+          btn.addEventListener('click', function () {
+            self.closeSideFlyout();
+            orig.click();
+          });
+          list.appendChild(btn);
+        });
+      } else if (kind === 'bots') {
+        if (!this.agentBots.length) return;
+        this.agentBots.forEach(function (m) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'side-nav-item home-side-child' + (self.aiPaneOpen && self.selectedAgentBotId === m.id ? ' is-active' : '');
+          var av = document.createElement('span');
+          av.className = 'avatar avatar--sm home-side-child-lead' + (m.working ? ' is-working' : '');
+          if (window.agentBotAvatarSVG) av.innerHTML = window.agentBotAvatarSVG(m.name, self.agentBots);
+          var name = document.createElement('span');
+          name.className = 'home-side-child-name';
+          name.textContent = m.name;
+          btn.appendChild(av);
+          btn.appendChild(name);
+          if (m.unread > 0) {
+            var cnt = document.createElement('span');
+            cnt.className = 'home-side-count home-side-count--unread';
+            cnt.textContent = String(m.unread);
+            btn.appendChild(cnt);
+          }
+          btn.addEventListener('click', function () {
+            self.closeSideFlyout();
+            self.selectChatAgentBot(m.id);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      fly.appendChild(list);
+      if (!fly.matches(':popover-open')) fly.showPopover();
+      var r = anchor.getBoundingClientRect();
+      var top = Math.min(Math.max(8, r.top - 6), window.innerHeight - fly.offsetHeight - 8);
+      fly.style.left = Math.round(r.right + 12) + 'px';
+      fly.style.top = Math.round(Math.max(8, top)) + 'px';
+      this._railFlyoutKind = kind;
+      this._railFlyoutAnchor = anchor;
+    },
+
+    railHasFlyout(kind) {
+      return (kind === 'folders' && !this.sideEmpty.folders) ||
+        (kind === 'knowledge' && !this.sideEmpty.knowledge) ||
+        (kind === 'bots' && this.agentBots.length > 3);
+    },
+    railServerLabel() {
+      var servers = this.$store.servers;
+      var active = servers.active();
+      if (!active) return 'Server';
+      var state = servers.state(servers.activeId);
+      var label = {online: 'Connected', offline: 'Offline', auth_required: 'Sign-in required'}[state] || 'Connecting';
+      return active.name + ' · ' + label;
+    },
+    railTipText(target) {
+      var text = target.dataset.railTip || '';
+      var key = target.dataset.railShortcut;
+      return key ? text + '  ' + (this.isMac ? '⌘' : 'Ctrl+') + key : text;
+    },
+    sideRailOver(e) {
+      if (!this.sideCollapsed) return;
+      var target = e.target && e.target.closest ? e.target.closest('[data-rail-tip]') : null;
+      if (target === this._railTarget) return;
+      this._hideRailTip();
+      this._railTarget = target;
+      if (this._railFlyoutKind) {
+        if (target === this._railFlyoutAnchor) { clearTimeout(this._railFlyoutCloseTimer); return; }
+        this._scheduleFlyoutClose();
+      }
+      if (!target) return;
+      var self = this;
+      this._railTipTimer = setTimeout(function () {
+        if (!self.sideCollapsed || self._railTarget !== target || !target.isConnected) return;
+        var kind = target.dataset.flyout;
+        if (self.railHasFlyout(kind)) self.openSideFlyout(kind, target);
+        else self._showRailTip(target, self.railTipText(target));
+      }, 220);
+    },
+    sideRailFocus(e) {
+      if (!this.sideCollapsed) return;
+      var target = e.target.closest('[data-rail-tip]');
+      if (!target) return;
+      this.closeSideFlyout();
+      this._hideRailTip();
+      this._showRailTip(target, this.railTipText(target));
+    },
+    sideRailKey(e) {
+      if (!this.sideCollapsed) return;
+      if (e.key === 'Escape') { this.closeSideFlyout(); this._hideRailTip(); return; }
+      if (e.key !== 'ArrowRight') return;
+      var target = e.target.closest('[data-flyout]');
+      if (!target || !this.railHasFlyout(target.dataset.flyout)) return;
+      e.preventDefault();
+      this.openSideFlyout(target.dataset.flyout, target);
+      this._railFlyoutEl.querySelector('button')?.focus();
+    },
+    sideRailLeave() {
+      this._hideRailTip();
+      this._railTarget = null;
+      if (this._railFlyoutKind) this._scheduleFlyoutClose();
+    },
 
     // The groups' bodies are server-rendered and morphed by /home/refresh;
     // each carries a .home-side-meta with its count and emptiness.
@@ -296,14 +553,12 @@ function homeCtrl() {
     curParams() { return __hyloSectionParams(this.curKey); },
     curType() { return this.curParams().get('type') || ''; },
     curParam(name) { return this.curParams().get(name) || ''; },
-    currentListView() { return this.listViewModes[this.listViewKey()] || 'list'; },
+    currentListView() { return this.listViewKey() === 'knowledge' ? (this.listViewModes.knowledge || 'list') : 'list'; },
     setListView(mode) {
-      var key = this.listViewKey();
-      this.listViewModes[key] = mode;
+      if (this.listViewKey() !== 'knowledge') return;
+      this.listViewModes.knowledge = mode === 'graph' ? 'graph' : 'list';
       try { localStorage.setItem('hylo-list-view', JSON.stringify(this.listViewModes)); } catch (_) { /* ignore */ }
-      // Unlike list<->grid (same rows, CSS-only), graph is a different
-      // markup shape entirely and has to come from the server.
-      if (key === 'knowledge') this.go(this._knowledgeURL(this.curParam('index')));
+      this.go(this._knowledgeURL(this.curParam('index')));
     },
     _knowledgeURL(index) {
       var url = '/home/section?type=knowledge&view=' + (this.listViewModes.knowledge || 'list');
@@ -315,6 +570,40 @@ function homeCtrl() {
 
     // Switching tag from the filtered list's picker skips the tag wall.
     selectTag(tag) { this.go('/home/section?type=tags&tag=' + encodeURIComponent(tag)); },
+
+    tagListClick(e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var more = t.closest('.tag-list-more');
+      if (more) {
+        e.stopPropagation();
+        this.tagMenu(more, more.dataset.tag, e);
+        return;
+      }
+      var row = t.closest('.tag-list-row');
+      if (row) this.selectTag(row.dataset.tag);
+    },
+
+    tagListKey(e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('tag-list-row')) this.selectTag(t.dataset.tag);
+    },
+
+    filterTagList(list, q) {
+      if (!list) return false;
+      var s = (q || '').trim().toLowerCase();
+      var rows = list.children, shown = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r.classList.contains('tag-list-row')) continue;
+        var hasTag = r.dataset.tag != null;
+        var tl = hasTag ? (r._tl || (r._tl = r.dataset.tag.toLowerCase())) : '';
+        var ok = !s || (hasTag && tl.indexOf(s) !== -1);
+        if (r.hidden === ok) r.hidden = !ok;
+        if (ok && hasTag) shown++;
+      }
+      return !!s && shown === 0;
+    },
 
     tagMenu(btn, tag, e) {
       var self = this;
@@ -362,27 +651,89 @@ function homeCtrl() {
       this.go('/home/section?type=tags' + (tag ? '&tag=' + encodeURIComponent(tag) : ''));
     },
 
+    isCanvasSection() {
+      var t = this.curType();
+      return t === 'shorts' || t === 'images' || t === 'overview' || t === 'activity';
+    },
+    isGraphSplit() {
+      return this.curType() === 'knowledge' && this.curParam('view') === 'graph';
+    },
+    isCanvasMode() {
+      return this.isCanvasSection() && !this.canvasViewingNote;
+    },
+    isEditorVisible() {
+      return !this.isCanvasMode() && !(this.aiPaneOpen && this.aiPaneExpanded);
+    },
+    aiPaneWidth() {
+      var side = this.sideCollapsed ? 64 : this.sidebarWidth;
+      return Math.min(this.aiWidth, Math.max(320, this.viewportWidth - side - 430));
+    },
+    isListAutoCollapsed() {
+      if (!this.aiPaneOpen || this.aiPaneExpanded || (this.isCanvasSection() && this.curType() !== 'shorts')) return false;
+      var side = this.sideCollapsed ? 64 : this.sidebarWidth;
+      return this.viewportWidth < side + this.aiPaneWidth() + this.listWidth + 430;
+    },
+    isListCollapsed() {
+      return this.listCollapsed || this.isListAutoCollapsed();
+    },
+    isListHidden() {
+      return this.isCanvasMode() ? false : (this.isListCollapsed() || (this.isCanvasSection() && this.canvasViewingNote));
+    },
+
+    _shortsEnterFrom: '',
     go(url) {
-      // A maximized editor would cover the section the user just asked for.
-      this.revealListPane();
+      var prevType = this.curType();
+      var prevGraph = this.isGraphSplit();
+      var prevCollapsed = this.isListCollapsed();
+      this.canvasViewingNote = false;
+      this.aiPaneExpanded = false;
       this.curKey = __hyloSectionKey(url);
-      // Lightbox and image select-mode point at the section being left.
-      // The pane itself is parked, so coming back reattaches the same nodes.
+      var nextType = this.curType();
+
+      // Match .home-list-pane's slide motion when entering Shorts from a different side width.
+      if (nextType === 'shorts') {
+        if (prevType !== 'shorts' && (prevCollapsed || prevType === 'overview' || prevType === 'activity' || prevType === 'images')) {
+          this._shortsEnterFrom = '0px';
+        } else if (prevGraph) {
+          this._shortsEnterFrom = this.graphSplitPct + '%';
+        } else {
+          this._shortsEnterFrom = '';
+        }
+      } else {
+        this._shortsEnterFrom = '';
+      }
+
+      // Leaving Shorts (which lives inside .is-canvas-mode with flex-basis: 0) for a
+      // regular list or Graph: seed .home-list-pane from the visible --list-w so it
+      // doesn't replay a 0 → 280px slide when the side column was already open.
+      if (prevType === 'shorts' && !prevCollapsed && !this.isCanvasSection()) {
+        var listPane = document.querySelector('.home-list-pane');
+        if (listPane) {
+          var w = this.listWidth + 'px';
+          listPane.style.transition = 'none';
+          listPane.style.width = w;
+          listPane.style.flexBasis = w;
+          void listPane.offsetWidth;
+          requestAnimationFrame(function () {
+            listPane.style.transition = '';
+            listPane.style.width = '';
+            listPane.style.flexBasis = '';
+          });
+        }
+      }
+
+      if ((!this.isCanvasSection() || nextType === 'shorts') && this.listCollapsed) {
+        this.listCollapsed = false;
+      }
       this.lightbox = null;
       if (this.selectMode) this.exitSelectMode();
       if (!__hyloSectionTryRestore(url)) __hyloSectionFetch(url);
     },
 
     reloadActiveSection() {
-      // Explicit refresh: drop every parked section, then refetch what's on screen.
       __hyloSectionCacheInvalidate();
-      // It also drops every filter (__hyloSectionFilterParams) but keeps where you are.
       this.activityActor = 'all';
-      // The chat's DOM is the kernel's, so it refetches the conversation instead.
-      if (this._chat && document.getElementById('chat-root')) {
-        this._chat.reload();
-        return;
-      }
+      if (this._chat && this.aiPaneOpen) this._chat.reload();
       var unfiltered = __hyloSectionUnfiltered(this.curKey);
       if (unfiltered !== this.curKey) {
         this.go(unfiltered);
@@ -391,24 +742,88 @@ function homeCtrl() {
       __hyloSectionFetch(this.curKey);
     },
 
+    openAiPane(agentBotId) {
+      if (this._chat && agentBotId) this._chat.tryOpen(agentBotId);
+      this.aiPaneOpen = true;
+      this.$nextTick(() => {
+        if (!this.aiPaneOpen) return;
+        if (this._chat) this._chat.visibilityChanged();
+        var ta = document.querySelector('#ai-pane #chat-textarea');
+        if (ta) ta.focus({ preventScroll: true });
+      });
+    },
+
+    closeAiPane() {
+      this.aiPaneOpen = false;
+      this.aiPaneExpanded = false;
+      var pane = document.getElementById('ai-pane');
+      if (pane && pane.contains(document.activeElement)) {
+        document.activeElement.blur();
+        if (this.isEditorVisible() && this.activeTab >= 0) __hyloFocusEditor();
+      }
+    },
+
+    toggleAiPane() {
+      if (this.aiPaneOpen) this.closeAiPane();
+      else this.openAiPane();
+    },
+
+    startAiResize(e) {
+      e.preventDefault();
+      var self = this;
+      var AI_MIN = 320, AI_DEFAULT = 396, AI_MAX = 580, MAIN_FLOOR = 430;
+      if (e.detail === 2) {
+        this.aiWidth = AI_DEFAULT;
+        try { localStorage.setItem('hylo.aiWidth', String(AI_DEFAULT)); } catch (_) {}
+        setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+        return;
+      }
+      var shell = document.querySelector('.home-shell');
+      var side = shell && shell.querySelector('.home-side');
+      if (!shell) return;
+      var shellRect = shell.getBoundingClientRect();
+      var sideW = side ? side.getBoundingClientRect().width : 0;
+
+      self.isAiResizing = true;
+      var prevCursor = document.body.style.cursor;
+      var prevUserSelect = document.body.style.userSelect;
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+
+      var capture = document.createElement('div');
+      capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:col-resize;';
+      document.body.appendChild(capture);
+
+      var latestW = self.aiPaneWidth();
+      var rafId = null;
+      function applyWidth() {
+        rafId = null;
+        shell.style.setProperty('--ai-w', latestW + 'px');
+      }
+      function onMove(ev) {
+        var availMax = Math.max(AI_MIN, Math.min(AI_MAX, Math.floor(shellRect.width - sideW - MAIN_FLOOR)));
+        var raw = Math.round(shellRect.right - ev.clientX);
+        latestW = Math.min(availMax, Math.max(AI_MIN, raw));
+        if (rafId == null) rafId = requestAnimationFrame(applyWidth);
+      }
+      function onUp() {
+        if (rafId != null) { cancelAnimationFrame(rafId); applyWidth(); }
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        capture.remove();
+        document.body.style.cursor = prevCursor;
+        document.body.style.userSelect = prevUserSelect;
+        self.isAiResizing = false;
+        self.aiWidth = latestW;
+        try { localStorage.setItem('hylo.aiWidth', String(latestW)); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('hylo:split-settled'));
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    },
+
     selectChatAgentBot(agentBotId) {
-      if (!this._chat) return;
-      this._chat.tryOpen(agentBotId);
-      this._showChat();
-    },
-
-    _showChat() {
-      var url = '/home/section?type=chat';
-      if (!document.getElementById('chat-root')) return this.go(url);
-      this.revealListPane();
-      this.curKey = __hyloSectionKey(url);
-    },
-
-    initChatSection() {
-      if (!this._chat) return;
-      var root = document.getElementById('chat-root');
-      if (root) this._chat.attach(root);
-      void this._chat.bootstrap();
+      this.openAiPane(agentBotId);
     },
 
     agentBotAvatar(name) {

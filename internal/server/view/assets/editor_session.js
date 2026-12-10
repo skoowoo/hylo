@@ -92,7 +92,7 @@
       if (!previewEl) {
         previewEl = document.createElement('p');
         previewEl.className = 'note-card-preview';
-        row.insertBefore(previewEl, meta);
+        meta.parentNode.insertBefore(previewEl, meta);
       }
       previewEl.textContent = previewText;
     } else if (previewEl) {
@@ -822,7 +822,7 @@
     // has landed the restore or the heading jump.
     requestAnimationFrame(function() {
       var pane = window.__hyloContentPane;
-      if (pane && pane.contentPaneOpen && __hyloEditorIsActiveTabId(expectedTabId) && !__hyloFocusInsideEditor()) __hyloFocusEditor();
+      if (pane && pane.isEditorVisible() && __hyloEditorIsActiveTabId(expectedTabId) && !__hyloFocusInsideEditor()) __hyloFocusEditor();
     });
     return true;
   }

@@ -1,42 +1,91 @@
   <div class="content-pane"
-       :class="{ open: contentPaneOpen }"
-       @close-content-pane.document="closeContentPane()">
+       :class="{ open: contentPaneOpen }" :inert="!isEditorVisible()">
     <div class="content-pane-panel">
 
-      <!-- ① Tool bar: maximize | note title | note actions -->
+      <!-- ① Unified top bar: list/back toggle | open tabs | save status | actions | AI toggle -->
       <div class="content-pane-tool-bar" :inert="agentWriting">
-        <!-- Maximize/restore — unconditional (doesn't depend on create vs
-             edit mode below), same spot/icon the old tab bar's own button
-             used. -->
         <button type="button" class="icon-btn-ghost content-pane-expand-btn"
-                @click.stop="toggleMaximizeEditor(); $el.blur()"
-                :title="(isEditorMaximized() ? 'Restore split' : 'Maximize editor') + ' (' + (isMac ? '⌘\\' : 'Ctrl+\\') + ')'">
-          <!-- maximize: corners pointing outward -->
-          {{icon "maximize" `x-show="!isEditorMaximized()"`}}
-          <!-- restore: corners pointing inward -->
-          {{icon "minimize" `x-show="isEditorMaximized()"`}}
+                @click.stop="toggleListPane(); $el.blur()"
+                :title="isCanvasSection() && canvasViewingNote ? 'Back' : ((isListHidden() ? 'Show note list' : 'Hide note list') + ' (' + (isMac ? '⌘\\' : 'Ctrl+\\') + ')')">
+          {{icon "chevron-left" `x-show="isCanvasSection() && canvasViewingNote" x-cloak`}}
+          {{icon "reading-pane" `x-show="!(isCanvasSection() && canvasViewingNote)"`}}
         </button>
-        <!-- Open tabs live in the sidebar (home.html); the header names the active note. -->
-        <div class="content-pane-title" :title="tabs[activeTab] ? (tabs[activeTab].path || 'Untitled') : ''">
-          <span class="note-draft-icon" x-show="tabs[activeTab] && !tabs[activeTab].path" aria-hidden="true">{{icon "draft"}}</span>
-          <span class="content-pane-title-dir" x-show="!renaming && activeTabDir()" x-text="activeTabDir()"></span>
-          <span class="content-pane-title-sep" x-show="!renaming && activeTabDir()" aria-hidden="true">/</span>
-          <span class="content-pane-title-name" x-show="!renaming"
-                @dblclick="tabs[activeTab] && tabs[activeTab].path && renameActiveNote()"
-                x-text="tabs[activeTab] ? tabs[activeTab].title : ''"></span>
-          <input type="text" id="content-pane-rename-input" class="content-pane-rename-input"
-                 x-show="renaming" x-cloak
-                 @input="checkRenameNameAvailable()"
-                 @keydown.enter="submitRenameActiveNote()"
-                 @keydown.escape="cancelRenameActiveNote()"
-                 @blur="submitRenameActiveNote()" />
-          <span id="content-pane-save-status" class="content-pane-save-status">
-            <svg class="ssi-pending" width="8" height="8" viewBox="0 0 8 8" fill="currentColor">
-              <circle cx="4" cy="4" r="3.5"/>
-            </svg>
-            {{icon "check" `class="ssi-saved" width="13" height="13"`}}
-          </span>
+
+        <div class="content-pane-tabs-wrap" :data-fade-l="tabFadeL ? '' : null" :data-fade-r="tabFadeR ? '' : null">
+          <div class="content-pane-tabs" role="tablist" x-ref="tabStrip"
+               @scroll.passive="syncTabOverflow()"
+               @wheel="if ($event.deltaY && !$event.deltaX && $el.scrollWidth > $el.clientWidth) { $event.preventDefault(); $el.scrollLeft += $event.deltaY; }">
+            <template x-for="(tab, i) in tabs" :key="tab.id">
+              <div class="content-pane-tab" role="tab"
+                   :tabindex="i === activeTab ? 0 : -1"
+                   :aria-selected="i === activeTab"
+                   :class="{
+                     'is-active': i === activeTab,
+                     'is-renaming': renaming && i === activeTab,
+                     'is-dragging': tabDragIdx === i,
+                     'is-drag-over': tabDragOverIdx === i && tabDragIdx !== i
+                   }"
+                   :draggable="!(renaming && i === activeTab) && tabs.length > 1"
+                   :title="tab.path || 'Untitled'"
+                   x-press="selectTab(i)"
+                   @contextmenu.prevent="openTabMenu(i, $event)"
+                   @dragstart="tabDragStart(i, $event)"
+                   @dragover.prevent="tabDragOver(i, $event)"
+                   @drop.prevent="tabDrop(i)"
+                   @dragend="tabDragEnd()"
+                   @keydown.enter.self.prevent="selectTab(i)"
+                   @keydown.space.self.prevent="selectTab(i)"
+                   @mousedown.middle.prevent @auxclick="$event.button === 1 && contentPaneCloseTab(i)">
+                <span class="content-pane-tab-lead"
+                      x-show="!tab.path || tabKind(tab) !== 'note'"
+                      :class="'content-pane-tab-kind--' + tabKind(tab)">
+                  <span class="note-draft-icon" x-show="!tab.path">{{icon "draft"}}</span>
+                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'shorts'">{{icon "shorts"}}</span>
+                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'knowledge'">{{icon "knowledge"}}</span>
+                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'memory'">{{icon "memory"}}</span>
+                </span>
+                <span class="content-pane-tab-title"
+                      x-show="!(renaming && i === activeTab)"
+                      @dblclick.stop="i === activeTab && tab.path && renameActiveNote()"
+                      x-text="tab.title"></span>
+                <template x-if="renaming && i === activeTab">
+                  <input type="text" id="content-pane-rename-input" class="content-pane-rename-input"
+                         @pointerdown.stop @click.stop
+                         @input="checkRenameNameAvailable()"
+                         @keydown.enter="submitRenameActiveNote()"
+                         @keydown.escape="cancelRenameActiveNote()"
+                         @blur="submitRenameActiveNote()" />
+                </template>
+                <span class="content-pane-tab-hint" x-show="!(renaming && i === activeTab) && tabHint(tab)" x-text="tabHint(tab)"></span>
+                <svg class="content-pane-tab-pending" x-show="agentWriting && i === activeTab" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-label="Writing"><circle cx="4" cy="4" r="3.5"/></svg>
+                <button type="button" class="content-pane-tab-close" title="Close tab" tabindex="-1"
+                        x-show="!(renaming && i === activeTab)"
+                        @pointerdown.stop @click.stop="contentPaneCloseTab(i)">
+                  {{icon "close"}}
+                </button>
+              </div>
+            </template>
+          </div>
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm content-pane-tab-add"
+                  x-show="tabs.length > 0"
+                  :title="'New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')'"
+                  @click.stop="openNewInContentPane(); $el.blur()">
+            {{icon "plus"}}
+          </button>
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--sm content-pane-tab-overflow"
+                  x-show="tabOverflow || tabs.length >= 6" x-cloak
+                  title="Open tabs" aria-label="Open tabs" aria-haspopup="menu" aria-expanded="false"
+                  @click.stop="openTabsOverviewMenu($el, $event)">
+            {{icon "chevron-down"}}
+          </button>
         </div>
+
+        <span id="content-pane-save-status" class="content-pane-save-status" x-show="activeTab >= 0">
+          <svg class="ssi-pending" width="8" height="8" viewBox="0 0 8 8" fill="currentColor">
+            <circle cx="4" cy="4" r="3.5"/>
+          </svg>
+          {{icon "check" `class="ssi-saved" width="13" height="13"`}}
+        </span>
         <div class="content-pane-tool-actions" x-show="activeTab >= 0">
           <button type="button" class="icon-btn-ghost content-pane-reading-btn"
                   @click.stop="editorMode.toggleReading()"
@@ -140,17 +189,6 @@
                 {{icon "info"}}
                 <span>Info</span>
               </button>
-              <div class="content-pane-more-divider" role="separator"></div>
-              <!-- Not a feature — mousedown-outside/Esc/picking any row above
-                   already dismisses the menu; this just gives mouse-only
-                   users the same escape hatch, so it's set apart by the
-                   divider and stays visually quiet (content_pane.css). -->
-              <button type="button" class="content-pane-more-item content-pane-more-item-close"
-                      @click.stop="moreOpen = false">
-                {{icon "close"}}
-                <span>Close</span>
-                <span class="content-pane-more-item-kbd">Esc</span>
-              </button>
               </div>
               <div class="content-pane-info" x-show="view === 'info'" x-cloak>
                 <button type="button" class="content-pane-more-item content-pane-info-head"
@@ -203,10 +241,13 @@
             </div>
           </div>
         </div>
-        <button type="button" class="icon-btn-ghost content-pane-close-btn"
-                @click.stop="closeContentPane()"
-                title="Close">
-          {{icon "close"}}
+        <button type="button" class="icon-btn-ghost content-pane-ai-btn"
+                :class="{'active': aiPaneOpen}"
+                @click.stop="toggleAiPane(); $el.blur()"
+                :title="(aiPaneOpen ? 'Close AI' : 'Open AI') + ' (' + (isMac ? '⌘J' : 'Ctrl+J') + ')'"
+                :aria-label="aiPaneOpen ? 'Close AI' : 'Open AI'">
+          {{icon "bot"}}
+          <span class="content-pane-ai-dot" x-show="!aiPaneOpen && botsUnread() > 0" x-cloak></span>
         </button>
       </div>
 

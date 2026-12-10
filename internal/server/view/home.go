@@ -2,6 +2,7 @@ package view
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"math"
@@ -24,6 +25,8 @@ type homePageData struct {
 	KnowledgeCount int // total notes under the knowledge dir — the sidebar's "All" count
 	SectionHTML    template.HTML
 	Boot           homeBoot
+	InitialCanvas     bool
+	InitialGraphSplit bool
 }
 
 // homeBoot is client state the server already knows. The page is rendered
@@ -68,13 +71,12 @@ type homeSectionData struct {
 	Items   []noteItem
 	NextURL string // hx-get URL for the load-more sentinel; empty = no more pages
 	Empty   emptyState
-	// ShowGraphOption/View: Knowledge only. Graph is just a third way to
-	// look at the same knowledge notes (alongside list/grid), picked via the
-	// seg control — see selectKnowledgeIndex/setListView in home.js.
 	ShowGraphOption bool
-	View            string // "list" (default) | "grid" | "graph"
+	View            string // "list" (default) | "graph"
 	// Pinned only: every row is pinned, so the pin badge says nothing there.
 	HidePin bool
+	// Single-folder views already name the folder in the sidebar, so omit per-card dir.
+	HideDir bool
 }
 
 // emptyState is what a section shows when it has nothing yet.
@@ -103,12 +105,18 @@ func (vh *ViewHandler) Home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	secType := r.URL.Query().Get("type")
+	initialGraphSplit := secType == "knowledge" && r.URL.Query().Get("view") == "graph"
+	initialCanvas := secType == "shorts" || secType == "images" || secType == "overview" || secType == "activity"
+
 	data := homePageData{
-		Folders:        folders,
-		IndexNotes:     indexNotes,
-		KnowledgeCount: vh.knowledgeCount(),
-		SectionHTML:    sectionHTML,
-		Boot:           vh.homeBoot(),
+		Folders:           folders,
+		IndexNotes:        indexNotes,
+		KnowledgeCount:    vh.knowledgeCount(),
+		SectionHTML:       sectionHTML,
+		Boot:              vh.homeBoot(),
+		InitialCanvas:     initialCanvas,
+		InitialGraphSplit: initialGraphSplit,
 	}
 
 	var buf bytes.Buffer
@@ -134,6 +142,15 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 	var data homeSectionData
 
 	switch sectionType {
+	case "all":
+		var nextNs int64
+		data.Items, nextNs = vh.listAllNoteItems(beforeNs, homeListPageSize)
+		data.Title = "All Notes"
+		data.Empty = emptyState{Icon: "note", Title: "No notes yet", Desc: "Just write. Hylo learns what matters to you from your notes.", NewNote: true}
+		data.NextURL = homeSectionMoreURL("all", "", nextNs)
+		if !itemsOnly {
+			data.Count = vh.allNotesCount()
+		}
 	case "folder":
 		dirPath := r.URL.Query().Get("path")
 		if dirPath == "" || !strings.HasPrefix(dirPath, "/") {
@@ -146,6 +163,7 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 			label = strings.TrimPrefix(dirPath, "/")
 		}
 		data.Title = label
+		data.HideDir = true
 		data.Empty = emptyState{Icon: "folders", Title: "This folder is empty", Desc: "Drag notes onto it in the sidebar to move them here."}
 		if dirPath == "/" {
 			data.Empty = emptyState{Icon: "folders", Title: "No notes yet", Desc: "Just write. Hylo learns what matters to you from your notes.", NewNote: true}
@@ -159,6 +177,7 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 		var nextNs int64
 		data.Items, nextNs = vh.listDirNoteItems(dirPath, beforeNs, homeListPageSize)
 		data.Title = "Memory"
+		data.HideDir = true
 		data.Empty = emptyState{Icon: "memory", Title: "No memories yet", Desc: "Hylo learns who you are from your notes and conversations and keeps it here."}
 		data.NextURL = homeSectionMoreURL("memory", "", nextNs)
 		if !itemsOnly {
@@ -172,6 +191,7 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 		data.ShowGraphOption = true
 		data.View = view
 		data.Title = "Knowledge"
+		data.HideDir = true
 		data.Empty = emptyState{Icon: "knowledge", Title: "No knowledge yet", Desc: "Hylo compiles your notes into linked knowledge. Compile a note, or clip a page into Web Clips."}
 
 		indexParam := strings.TrimSpace(r.URL.Query().Get("index"))
@@ -223,6 +243,15 @@ func (vh *ViewHandler) homeSectionData(r *http.Request, itemsOnly bool) (homeSec
 	return data, nil
 }
 
+func (vh *ViewHandler) allNotesCount() int {
+	dirs, _ := vh.vault.ListDirs()
+	total := 0
+	for _, d := range dirs {
+		total += d.Count
+	}
+	return total
+}
+
 // knowledgeCount returns the total note count under the knowledge dir — the
 // sidebar's "All" child count, and the same number homeSectionData's
 // unfiltered "knowledge" case uses for its list-head pill.
@@ -258,26 +287,27 @@ func homeSectionMoreURL(typ, path string, nextNs int64) string {
 }
 
 // renderHomeSectionHTML resolves a /home or /home/section request into the
-// #home-list-pane contents for whichever sidebar item is active. This is the
-// dispatch point between the right pane's different "view kinds": the overview
-// dashboard (the default), a generic note list (pinned/folder/memory/knowledge),
-// the rendered Shorts stream, the image gallery grid, the tag cloud/picker,
-// the knowledge graph canvas, or the agent chat panel; more kinds can be added
-// here as new cases without touching the sidebar's swap mechanism (see home.js go()).
+// #home-list-pane contents for whichever sidebar item is active.
 func (vh *ViewHandler) renderHomeSectionHTML(r *http.Request) (template.HTML, error) {
-	switch r.URL.Query().Get("type") {
+	secType := r.URL.Query().Get("type")
+	switch secType {
 	case "shorts":
 		return vh.renderHomeShortsSection(r)
 	case "images":
 		return vh.renderHomeImagesSection(r)
 	case "tags":
 		return vh.renderHomeTagsSection(r)
-	case "overview", "activity", "":
+	case "overview", "activity":
 		return vh.renderHomeOverviewSection(r)
-	case "chat":
-		// Static shell. home.js attaches the chat kernel once #chat-root
-		// lands in the DOM (__hyloSectionArrived); the markup itself never varies.
-		return renderHTML("home_chat_section.html", nil)
+	case "", "chat":
+		// Default landing section is All Notes; legacy ?type=chat falls back here since AI lives in #ai-pane.
+		q := r.URL.Query()
+		q.Set("type", "all")
+		r2 := r.Clone(r.Context())
+		u := *r.URL
+		u.RawQuery = q.Encode()
+		r2.URL = &u
+		r = r2
 	}
 	data, err := vh.homeSectionData(r, false)
 	if err != nil {
@@ -286,27 +316,23 @@ func (vh *ViewHandler) renderHomeSectionHTML(r *http.Request) (template.HTML, er
 	return renderHTML("full", data)
 }
 
-// renderHomeShortsSection renders the Shorts view: a header (title + a
-// "jump to month" select), a composer, and the date-grouped entry feed
-// (shorts.go's loadStreamGroups/loadMonthsWithEntries back both). Pagination
-// ("Load earlier") and the month select both stay in place inside
-// #home-list-pane, rather than navigating anywhere — unlike the
-// note-list view kind, they don't go through /home/section/more: the select
-// re-requests this same endpoint with &from=, and "Load earlier" hits the
-// existing /shorts/stream endpoint directly (its #shorts-stream-groups /
-// #shorts-load-more ids match here too, so the fragment it returns drops in
-// unchanged).
 func (vh *ViewHandler) renderHomeShortsSection(r *http.Request) (template.HTML, error) {
 	now := time.Now()
 	before := now.Add(time.Second)
-	activeYM := now.Format("2006-01")
-	activeMonthLabel := now.Format("Jan 2006")
+	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+	selectedDay := ""
 	if from := r.URL.Query().Get("from"); from != "" {
-		if t, err := time.ParseInLocation("2006-01", from, time.Local); err == nil {
-			before = t.AddDate(0, 1, 0) // first moment of next month = end of selected month
-			activeYM = from
-			activeMonthLabel = t.Format("Jan 2006")
+		if day, err := time.ParseInLocation("2006-01-02", from, time.Local); err == nil {
+			before = day.AddDate(0, 0, 1)
+			month = time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.Local)
+			selectedDay = from
+		} else if t, err := time.ParseInLocation("2006-01", from, time.Local); err == nil {
+			before = t.AddDate(0, 1, 0)
+			month = t
 		}
+	}
+	if t, err := time.ParseInLocation("2006-01", r.URL.Query().Get("calendar"), time.Local); err == nil {
+		month = t
 	}
 
 	tag := util.NormalizeTag(r.URL.Query().Get("tag"))
@@ -315,14 +341,23 @@ func (vh *ViewHandler) renderHomeShortsSection(r *http.Request) (template.HTML, 
 		return "", err
 	}
 
+	calendar, err := vh.loadShortsCalendar(month, tag)
+	if err != nil {
+		return "", err
+	}
+	calendarJSON, err := json.Marshal(calendar)
+	if err != nil {
+		return "", err
+	}
+
 	data := shortsStreamPageData{
-		Groups:           groups,
-		Cursor:           cursor,
-		HasMore:          hasMore,
-		Tag:              tag,
-		Tags:             vh.shortsTagRow(tag),
-		Months:           vh.loadMonthsWithEntries(activeYM),
-		ActiveMonthLabel: activeMonthLabel,
+		Groups:       groups,
+		Cursor:       cursor,
+		HasMore:      hasMore,
+		Tag:          tag,
+		Tags:         vh.shortsTagRow(tag),
+		CalendarJSON: string(calendarJSON),
+		SelectedDay:  selectedDay,
 	}
 
 	return renderHTML("home_shorts_section.html", data)
@@ -375,22 +410,11 @@ const tagWallMaxTags = 2000
 // this high is just a safety valve, not a real page size.
 const tagNotesLimit = 5000
 
-// tagItem is one word in the Tags wall's cloud, or one option in the
-// filterable tag picker dropdown shown above a selected tag's note list (see
-// homeTagsSectionHTML). JSON tags matter: the wall passes the whole slice to
-// the client as JSON (see the "tagsJSON" template func below) for d3-cloud
-// to lay out — see __hyloRenderTagCloud in home.js.
 type tagItem struct {
-	Name  string `json:"name"`
-	Count int    `json:"count"`
+	Name  string
+	Count int
 }
 
-// homeTagsData drives the Tags section. Selected == "" renders the wall (all
-// tags, weighted by use); Selected != "" renders just that tag's own pill +
-// count plus a dropdown for jumping to any other tag, above the filtered
-// note list. NextURL always stays empty — see tagNotesLimit — but "rows"
-// (homeSectionRowsHTML) references .NextURL unconditionally, so the field
-// has to exist here too.
 type homeTagsData struct {
 	Tags      []tagItem
 	Selected  string
@@ -401,12 +425,6 @@ type homeTagsData struct {
 	WallEmpty emptyState
 }
 
-// renderHomeTagsSection renders the Tags wall (no ?tag=) or, once a tag is
-// picked, that tag's filtered note list with a one-line head (current tag +
-// count + a single "switch tag" dropdown) instead of listing every tag —
-// switching never requires returning to the wall first (see selectTag in
-// home.js). Both states share one fetch of the full tag distribution, since
-// the picker dropdown reuses the wall's own tag/count data.
 func (vh *ViewHandler) renderHomeTagsSection(r *http.Request) (template.HTML, error) {
 	data := homeTagsData{
 		Empty:     emptyState{Icon: "tags", Title: "No notes with this tag"},
@@ -453,7 +471,7 @@ func (vh *ViewHandler) renderHomeTagsSection(r *http.Request) (template.HTML, er
 	return renderHTML("tags", data)
 }
 
-// HomeSection handles GET /home/section?type=pinned|folder|shorts|images|tags|knowledge|chat[&path=DIR][&tag=NAME][&index=PATH&view=list|grid|graph]
+// HomeSection handles GET /home/section?type=all|overview|pinned|folder|shorts|images|tags|knowledge|memory[&path=DIR][&tag=NAME][&index=PATH&view=list|graph]
 // Returns the full #home-list-pane contents, used when the sidebar selection changes.
 func (vh *ViewHandler) HomeSection(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {

@@ -17,7 +17,7 @@ function doHomeRefresh() {
 // into a hidden holder that stays inside <body> — Alpine's root — via
 // mutateDom, so the move is invisible to Alpine and its bindings survive.
 // Ids are stripped while parked: getElementById would otherwise hit the
-// hidden copy. Chat is left out; its kernel already detaches and reattaches.
+// hidden copy. Chat lives outside the section cache.
 // A note change from the live feed drops parked sections of the affected
 // kinds (__hyloNotesChanged). Manual refresh drops everything.
 var __hyloSectionCache = new Map(); // insertion order is the LRU order
@@ -29,7 +29,7 @@ var __hyloSectionShownURL = '';
 var __hyloSectionShownAt = Date.now();
 var __hyloSectionShownStale = false;
 var __hyloSectionCacheableTypes = {
-  overview: true, pinned: true, activity: true, folder: true, memory: true, knowledge: true,
+  all: true, overview: true, pinned: true, activity: true, folder: true, memory: true, knowledge: true,
   tags: true, images: true, shorts: true,
 };
 
@@ -53,7 +53,7 @@ function __hyloSectionParams(key) {
 
 // Params that narrow a section rather than say where it is: a refresh, or
 // writing a new short, drops them (folder path, knowledge index and view stay).
-var __hyloSectionFilterParams = ['tag', 'from', 'day'];
+var __hyloSectionFilterParams = ['tag', 'from', 'day', 'calendar'];
 
 function __hyloSectionUnfiltered(key) {
   var params = new URLSearchParams(__hyloSectionParams(key));
@@ -67,7 +67,7 @@ function __hyloSectionType(key) {
 
 function __hyloInitialSectionURL() {
   var u = new URL(window.location.href);
-  var type = u.searchParams.get('type') || 'overview';
+  var type = u.searchParams.get('type') || 'all';
   var q = new URLSearchParams();
   q.set('type', type);
   var path = u.searchParams.get('path');
@@ -81,6 +81,8 @@ function __hyloInitialSectionURL() {
   }
   var from = u.searchParams.get('from');
   if (from) q.set('from', from);
+  var calendar = u.searchParams.get('calendar');
+  if (calendar) q.set('calendar', calendar);
   var day = u.searchParams.get('day');
   if (day) q.set('day', day);
   return '/home/section?' + q.toString();
@@ -104,12 +106,33 @@ function __hyloSectionUnstashIds(root) {
   }
 }
 
+function __hyloCleanupShortsIn(root, destroy) {
+  if (!root) return;
+  root.querySelectorAll('.shorts-calendar-picker:popover-open').forEach(function (menu) { menu.hidePopover(); });
+  var cards = root.querySelectorAll('.shorts-compose-card');
+  for (var i = 0; i < cards.length; i++) {
+    if (!cards[i]._shortAc) continue;
+    if (destroy) {
+      cards[i]._shortAc.destroy();
+      cards[i]._shortAc = null;
+    } else {
+      cards[i]._shortAc.close();
+    }
+  }
+  var hd = window._homeData;
+  if (hd && hd.shortEdit && hd.shortEdit.card && root.contains(hd.shortEdit.card)) {
+    if (!hd._shortEditDirty() && !hd.shortEdit.saving) hd._closeShortEdit();
+    else if (destroy) hd._unmountShortEdit();
+  }
+}
+
 function __hyloSectionCacheDrop(entry) {
   if (entry.cy) {
     try { entry.cy.destroy(); } catch (e) { /* ignore */ }
     entry.cy = null;
   }
   var holder = entry.holder;
+  __hyloCleanupShortsIn(holder, true);
   // Parked via mutateDom, so Alpine never observed the nodes leaving the
   // live tree. Removing the holder alone doesn't list those children in the
   // mutation record — destroy them or their effects keep running detached.
@@ -168,11 +191,6 @@ function __hyloRefreshSidebar() {
 
 function __hyloRefetchShown() {
   if (!__hyloSectionShownURL) return;
-  // The chat's DOM is the kernel's: remounting it would drop its built rows and refocus the composer.
-  if (__hyloSectionType(__hyloSectionShownURL) === 'chat') {
-    if (window._homeData && window._homeData._chat) void window._homeData._chat.reload();
-    return;
-  }
   // Leaving before the refetch lands must not park the outdated copy.
   __hyloSectionShownStale = true;
   __hyloSectionFetch(__hyloSectionShownURL);
@@ -256,22 +274,20 @@ function __hyloSectionApplyScroll(saved) {
 }
 
 // Unhooks whatever the shown section attached outside its own nodes.
-function __hyloSectionTeardown(pane) {
+function __hyloSectionTeardown(pane, destroy) {
   var hd = window._homeData;
-  if (hd && hd._chat && pane.querySelector('#chat-root')) hd._chat.detach();
   if (hd && hd.cy) { hd.cy.destroy(); hd.cy = null; }
-  if (__hyloTagCloudObserver) { __hyloTagCloudObserver.disconnect(); __hyloTagCloudObserver = null; }
-  clearTimeout(__hyloTagCloudResizeTimer);
+  __hyloCleanupShortsIn(pane, !!destroy);
 }
 
 // Move the live pane's nodes into the cache, or throw them away when the
-// section isn't cacheable (chat) or is known to be outdated.
+// section isn't cacheable or is known to be outdated.
 function __hyloSectionPark() {
   var key = __hyloSectionShownURL;
   var pane = document.getElementById('home-list-pane');
   if (!pane || !pane.firstElementChild) return;
   if (!__hyloSectionCacheableTypes[__hyloSectionType(key)] || __hyloSectionShownStale) {
-    __hyloSectionTeardown(pane);
+    __hyloSectionTeardown(pane, true);
     while (pane.firstChild) pane.removeChild(pane.firstChild);
     return;
   }
@@ -336,7 +352,7 @@ function __hyloSectionTryRestore(url) {
 
 // Every way a section reaches the pane — first render, htmx swap, cache
 // restore — ends here. A restored section keeps its initialized nodes, so
-// only what lives outside them (graph, tag cloud layout) is redone.
+// only what lives outside them (graph, detached short edits) is redone.
 function __hyloSectionArrived(url, entry) {
   __hyloSectionShownURL = __hyloSectionKey(url);
   __hyloSectionShownAt = entry ? entry.loadedAt : Date.now();
@@ -344,6 +360,21 @@ function __hyloSectionArrived(url, entry) {
   __hyloUpdateDraggableCards();
   var hd = window._homeData;
   if (hd) {
+    hd.$nextTick(function () { hd.resumeShortEdit(); });
+    if (hd._shortsEnterFrom) {
+      var from = hd._shortsEnterFrom;
+      hd._shortsEnterFrom = '';
+      var side = document.querySelector('#home-list-pane .shorts-side-pane');
+      if (side) {
+        side.style.transition = 'none';
+        side.style.width = from;
+        side.style.flexBasis = from;
+        void side.offsetWidth;
+        side.style.transition = '';
+        side.style.width = '';
+        side.style.flexBasis = '';
+      }
+    }
     if (document.getElementById('graph-canvas')) {
       if (entry && entry.cy) {
         hd.cy = entry.cy;
@@ -352,12 +383,14 @@ function __hyloSectionArrived(url, entry) {
         hd.loadGraph();
       }
     }
-    if (!entry) {
-      if (document.getElementById('chat-root')) hd.initChatSection();
+  }
+  if (entry) {
+    __hyloSectionApplyScroll(entry.scroll);
+    var ta = document.querySelector('#home-list-pane .shorts-compose-input');
+    if (ta && typeof __hyloAutoResize === 'function') {
+      requestAnimationFrame(function () { __hyloAutoResize(ta); });
     }
   }
-  if (entry) __hyloSectionApplyScroll(entry.scroll);
-  if (document.getElementById('tag-cloud')) __hyloRenderTagCloud();
 }
 
 // App-level htmx hooks; the name is whitelisted in page_home.html's htmx-config.
@@ -382,13 +415,18 @@ htmx.registerExtension('hylo', {
     // A refetch of the shown section replaces it; anything else parks it.
     var key = __hyloSectionKey(ctx.request.action);
     if (key && key !== __hyloSectionShownURL) __hyloSectionPark();
-    else __hyloSectionTeardown(pane);
+    else __hyloSectionTeardown(pane, true);
   },
 
   htmx_after_swap: function (elt, detail) {
     var ctx = detail.ctx;
     var pane = document.getElementById('home-list-pane');
-    if (!ctx || !pane || ctx.target !== pane || !ctx.response) return;
+    if (!ctx || !pane || !ctx.response) return;
+    if (ctx.target !== pane) {
+      // Paginated row appends (/home/section/more) swap a sentinel inside the list.
+      __hyloUpdateDraggableCards();
+      return;
+    }
     try {
       var u = new URL(ctx.response.raw.url);
       __hyloSectionArrived(u.pathname + u.search, null);

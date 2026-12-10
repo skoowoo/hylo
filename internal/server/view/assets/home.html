@@ -1,17 +1,33 @@
   <div class="home-container">
   <!-- Sidebar + note list ─────────────────────────────────────────── -->
-  <div class="home-shell"
-       :class="{'content-pane-open': layoutOpen, 'is-resizing': isPaneResizing, 'is-pane-maximized': layoutOpen && layoutRatio === 0}"
-       :style="'--split-ratio:' + layoutRatio + ';--split-ratio-inv:' + (1 - layoutRatio)">
-    <aside class="home-side" id="home-side">
+  <div class="home-shell{{if .InitialCanvas}} is-canvas-mode{{end}}{{if .InitialGraphSplit}} is-graph-split{{end}}"
+       :class="{
+         'is-canvas-mode': isCanvasMode(),
+         'is-graph-split': isGraphSplit(),
+         'is-side-collapsed': sideCollapsed,
+         'is-list-collapsed': isListHidden(),
+         'is-resizing': isPaneResizing || isAiResizing,
+         'is-ai-resizing': isAiResizing,
+         'ai-pane-open': aiPaneOpen,
+         'ai-pane-expanded': aiPaneOpen && aiPaneExpanded
+       }"
+       :style="'--list-w:' + listWidth + 'px;--graph-w:' + graphSplitPct + '%;--ai-w:' + aiPaneWidth() + 'px'">
+    <aside class="home-side" id="home-side"
+           @pointerover="sideRailOver($event)"
+           @pointerleave="sideRailLeave()"
+           @focusin="sideRailFocus($event)"
+           @focusout="if (!$el.contains($event.relatedTarget)) sideRailLeave()"
+           @keydown="sideRailKey($event)">
       <div class="home-side-top">
         <button type="button" class="icon-btn-ghost"
-                :title="'New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')'"
+                :title="sideCollapsed ? '' : ('New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')')"
+                data-rail-tip="New note" data-rail-shortcut="N" aria-label="New note"
                 @click="openNewInContentPane(); $el.blur()">
           {{icon "new-note"}}
         </button>
         <button type="button" class="icon-btn-ghost"
-                :title="'Search (' + (isMac ? '⌘K' : 'Ctrl+K') + ')'"
+                :title="sideCollapsed ? '' : ('Search (' + (isMac ? '⌘K' : 'Ctrl+K') + ')')"
+                data-rail-tip="Search" data-rail-shortcut="K" aria-label="Search"
                 @click="window.dispatchEvent(new CustomEvent('open-search')); $el.blur()">
           {{icon "search"}}
         </button>
@@ -20,30 +36,30 @@
       <nav class="home-side-nav edge-fade" x-init="__hyloEdgeFade($el)">
         <button type="button" class="side-nav-item home-side-item"
                 :class="{'is-active': curType() === 'overview' || curType() === 'activity'}"
+                data-rail-tip="Overview" aria-label="Overview"
                 x-press="go('/home/section?type=overview')">
           {{sideIcon "grid"}}
           <span class="home-side-label">Overview</span>
         </button>
 
-        <div class="home-side-heading">AI</div>
+        <div class="home-side-heading home-side-heading--ai">AI</div>
 
-        <div class="home-side-group">
+        <div class="home-side-group home-side-group--bots" :class="{'is-rail-avatars': sideCollapsed && agentBots.length > 0 && agentBots.length <= 3}">
           <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  :class="{'is-active': botsEmpty() && curType() === 'chat'}"
-                  x-press="botsEmpty() ? go('/home/section?type=chat') : (chatsOpen = !chatsOpen)">
+                  :class="{'is-active': (botsEmpty() || sideCollapsed) && aiPaneOpen, 'has-flyout': railHasFlyout('bots')}"
+                  data-flyout="bots" data-rail-tip="Bots" aria-label="Bots"
+                  x-press="sideCollapsed ? (botsEmpty() ? openAiPane() : openSideFlyout('bots', $el)) : (botsEmpty() ? openAiPane() : (chatsOpen = !chatsOpen))">
             {{sideIcon "bot"}}
             <span class="home-side-label">Bots</span>
             <span class="home-side-count home-side-count--plain" x-show="!chatsOpen && agentBots.length && !botsUnread()" x-cloak x-text="agentBots.length"></span>
-            <span class="home-side-count" x-show="!chatsOpen && botsUnread()" x-cloak x-text="botsUnread()"></span>
-            <span class="home-side-chevron is-open" :class="{'is-open': chatsOpen}" x-show="!botsEmpty()" {{xshow (gt (len .Boot.Bots) 0)}}>{{icon "chevron-right"}}</span>
+            <span class="home-side-count" x-show="(!chatsOpen || sideCollapsed) && botsUnread()" x-cloak x-text="botsUnread()"></span>
+            <span class="home-side-chevron" :class="{'is-open': chatsOpen}" x-show="!botsEmpty()" {{xshow (gt (len .Boot.Bots) 0)}}>{{icon "chevron-right"}}</span>
           </button>
-          {{/* Open with the boot's row count reserved, so nothing below moves when the rows render. */}}
-          <div class="home-side-children{{if .Boot.Bots}} is-open{{end}}" id="home-side-chats-body" :class="{'is-open': chatsOpen && !botsEmpty()}"
-               {{if .Boot.Bots}}data-reserve style="--reserve-rows: {{len .Boot.Bots}}"{{end}}
-               x-init="$nextTick(() => $el.removeAttribute('data-reserve'))">
+          <div class="home-side-children" id="home-side-chats-body" :class="{'is-open': (chatsOpen || (sideCollapsed && agentBots.length <= 3)) && !botsEmpty()}">
             <div class="home-side-children-inner">
               <template x-for="m in agentBots" :key="m.id">
-                <button type="button" class="side-nav-item home-side-child" :class="{'is-active': curType() === 'chat' && selectedAgentBotId === m.id}"
+                <button type="button" class="side-nav-item home-side-child" :class="{'is-active': aiPaneOpen && selectedAgentBotId === m.id}"
+                        :data-rail-tip="m.name" :aria-label="m.name"
                         x-press="selectChatAgentBot(m.id)" data-avatar-hover>
                   <span class="avatar avatar--sm home-side-child-lead" data-blink :class="{'is-working': m.working}"
                         x-effect="paintAvatar($el, m.name)"></span>
@@ -55,105 +71,53 @@
           </div>
         </div>
 
-        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'memory'}"
-                x-press="go('/home/section?type=memory')">
-          {{sideIcon "memory"}}
-          <span class="home-side-label">Memory</span>
-        </button>
-
         <div class="home-side-heading">Notes</div>
 
-        <!-- The editor's open tabs. They come from localStorage, so the script
-             below swaps the placeholder for their reserved height before first
-             paint (data-reserve). The placeholder is one row tall, so the first
-             tab opening or the last closing moves nothing. :hidden, not x-show:
-             x-show applies a frame late, after the reflow motion has measured. -->
-        <div class="home-side-group home-side-open" id="home-side-open">
-          <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  x-press="openTabsOpen = !openTabsOpen">
-            {{sideIcon "open-tabs"}}
-            <span class="home-side-label">Open</span>
-            <span class="home-side-count home-side-count--plain" x-show="!openTabsOpen && tabs.length" x-cloak x-text="tabs.length"></span>
-            <span class="home-side-chevron is-open" :class="{'is-open': openTabsOpen}">{{icon "chevron-right"}}</span>
-          </button>
-          <div class="home-side-children is-open" id="home-side-open-body" :class="{'is-open': openTabsOpen}"
-               x-init="$nextTick(() => $el.removeAttribute('data-reserve'))">
-            <div class="home-side-children-inner" :inert="agentWriting">
-              <div class="side-nav-item home-side-child home-side-open-none" id="home-side-open-none" :hidden="tabs.length > 0">No open notes</div>
-              <template x-for="(tab, i) in tabs" :key="tab.id">
-                <div class="side-nav-item home-side-child home-side-tab" role="button" tabindex="-1"
-                     :class="{'is-active': contentPaneOpen && i === activeTab}"
-                     :title="tab.path || 'Untitled'"
-                     x-press="selectTab(i)"
-                     @mousedown.middle.prevent @auxclick="$event.button === 1 && contentPaneCloseTab(i)">
-                  <span class="home-side-child-lead" :class="'home-side-tab-kind--' + tabKind(tab)">
-                    <span class="note-draft-icon" x-show="!tab.path">{{icon "draft"}}</span>
-                    <span class="home-side-child-icon" x-show="tab.path && tabKind(tab) === 'note'">{{icon "note"}}</span>
-                    <span class="home-side-child-icon" x-show="tabKind(tab) === 'shorts'">{{icon "shorts"}}</span>
-                    <span class="home-side-child-icon" x-show="tabKind(tab) === 'knowledge'">{{icon "knowledge"}}</span>
-                    <span class="home-side-child-icon" x-show="tabKind(tab) === 'memory'">{{icon "memory"}}</span>
-                  </span>
-                  <span class="home-side-child-name" x-text="tab.title"></span>
-                  <span class="home-side-tab-hint" x-show="tabHint(tab)" x-text="tabHint(tab)"></span>
-                  <svg class="home-side-tab-pending" x-show="agentWriting && i === activeTab" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-label="Writing"><circle cx="4" cy="4" r="3.5"/></svg>
-                  <button type="button" class="home-side-tab-close" title="Close tab" tabindex="-1"
-                          @pointerdown.stop @click.stop="contentPaneCloseTab(i)">
-                    {{icon "close"}}
-                  </button>
-                </div>
-              </template>
-            </div>
-          </div>
-        </div>
-        <script>
-          (function () {
-            try {
-              var vault = JSON.parse(document.getElementById('home-boot').textContent).vault;
-              var data = JSON.parse(localStorage.getItem('hylo.content-pane:' + vault) || 'null');
-              var n = Math.min(data && Array.isArray(data.tabs) ? data.tabs.filter(function (t) { return t.path; }).length : 0, 10);
-              if (!n) return;
-              document.getElementById('home-side-open-none').hidden = true;
-              var body = document.getElementById('home-side-open-body');
-              body.setAttribute('data-reserve', '');
-              body.style.setProperty('--reserve-rows', n);
-            } catch (_) {}
-          })();
-        </script>
-
-        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'pinned'}"
-                x-press="go('/home/section?type=pinned')">
-          {{sideIcon "favorite"}}
-          <span class="home-side-label">Favorites</span>
+        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'all'}"
+                data-rail-tip="All Notes" aria-label="All Notes"
+                x-press="go('/home/section?type=all')">
+          {{sideIcon "note"}}
+          <span class="home-side-label">All Notes</span>
         </button>
 
         <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'shorts'}"
+                data-rail-tip="Shorts" aria-label="Shorts"
                 x-press="go('/home/section?type=shorts')">
           {{sideIcon "shorts"}}
           <span class="home-side-label">Shorts</span>
         </button>
 
+        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'pinned'}"
+                data-rail-tip="Favorites" aria-label="Favorites"
+                x-press="go('/home/section?type=pinned')">
+          {{sideIcon "favorite"}}
+          <span class="home-side-label">Favorites</span>
+        </button>
+
         <div class="home-side-group">
           <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  :class="{'is-active': sideEmpty.folders && curType() === 'folder'}"
-                  x-press="sideEmpty.folders ? go('/home/section?type=folder&path=%2F') : (foldersOpen = !foldersOpen)">
+                  :class="{'is-active': (sideEmpty.folders || sideCollapsed) && curType() === 'folder', 'has-flyout': railHasFlyout('folders')}"
+                  data-flyout="folders" data-rail-tip="Folders" aria-label="Folders"
+                  x-press="sideCollapsed ? (sideEmpty.folders ? go('/home/section?type=folder&path=%2F') : openSideFlyout('folders', $el)) : (sideEmpty.folders ? go('/home/section?type=folder&path=%2F') : (foldersOpen = !foldersOpen))">
             {{sideIcon "folders"}}
             <span class="home-side-label">Folders</span>
             <span class="home-side-count home-side-count--plain" x-show="!foldersOpen && sideCount.folders" {{xshow .HasFolders}} x-text="sideCount.folders">{{len .Folders}}</span>
-            <span class="home-side-chevron" :class="{'is-open': foldersOpen}" x-show="!sideEmpty.folders" {{xshow .HasFolders}}>{{icon "chevron-right"}}</span>
+            <span class="home-side-chevron{{if .HasFolders}} is-open{{end}}" :class="{'is-open': foldersOpen}" x-show="!sideEmpty.folders" {{xshow .HasFolders}}>{{icon "chevron-right"}}</span>
           </button>
-          <div class="home-side-children" id="home-side-folders-body" x-bind:class="{'is-open': foldersOpen && !sideEmpty.folders}">
+          <div class="home-side-children{{if .HasFolders}} is-open{{end}}" id="home-side-folders-body" x-bind:class="{'is-open': foldersOpen && !sideEmpty.folders}">
             <div class="home-side-children-inner">
 {{template "home-side-folders-inner" .}}
             </div>
           </div>
         </div>
 
-        <div class="home-side-heading">Library</div>
+        <div class="home-side-heading">Context</div>
 
         <div class="home-side-group">
           <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  :class="{'is-active': sideEmpty.knowledge && curType() === 'knowledge'}"
-                  x-press="sideEmpty.knowledge ? selectKnowledgeIndex('') : (knowledgeOpen = !knowledgeOpen)">
+                  :class="{'is-active': (sideEmpty.knowledge || sideCollapsed) && curType() === 'knowledge', 'has-flyout': railHasFlyout('knowledge')}"
+                  data-flyout="knowledge" data-rail-tip="Knowledge" aria-label="Knowledge"
+                  x-press="sideCollapsed ? selectKnowledgeIndex('') : (sideEmpty.knowledge ? selectKnowledgeIndex('') : (knowledgeOpen = !knowledgeOpen))">
             {{sideIcon "knowledge"}}
             <span class="home-side-label">Knowledge</span>
             <span class="home-side-count home-side-count--plain" x-show="!knowledgeOpen && sideCount.knowledge" {{xshow (gt .KnowledgeCount 0)}} x-text="sideCount.knowledge">{{.KnowledgeCount}}</span>
@@ -166,14 +130,22 @@
           </div>
         </div>
 
-        <button type="button" class="side-nav-item home-side-item"
-                :class="{'is-active': curType() === 'tags'}"
+        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'memory'}"
+                data-rail-tip="Memory" aria-label="Memory"
+                x-press="go('/home/section?type=memory')">
+          {{sideIcon "memory"}}
+          <span class="home-side-label">Memory</span>
+        </button>
+
+        <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'tags'}"
+                data-rail-tip="Tags" aria-label="Tags"
                 x-press="go('/home/section?type=tags')">
           {{sideIcon "tags"}}
           <span class="home-side-label">Tags</span>
         </button>
 
         <button type="button" class="side-nav-item home-side-item" :class="{'is-active': curType() === 'images'}"
+                data-rail-tip="Images" aria-label="Images"
                 x-press="go('/home/section?type=images')">
           {{sideIcon "images"}}
           <span class="home-side-label">Images</span>
@@ -193,7 +165,9 @@
              x-init="$store.servers.load()" x-effect="$refs.menu && (open ? ($refs.menu.showPopover(), $nextTick(() => place())) : ($refs.menu.matches(':popover-open') && $refs.menu.hidePopover()))"
              @click.outside="open=false" @keydown.escape="open=false" @resize.window="open && place()">
           <button type="button" class="cselect-btn cselect-btn--ghost" x-ref="btn" :class="{open:open}" aria-label="Switch server"
+                  :data-rail-tip="railServerLabel()"
                   @click="open = !open; if (open) $store.servers.refresh()">
+            <span class="srv-rail-icon" aria-hidden="true">{{icon "server"}}</span>
             <span class="srv-dot" :class="'is-' + $store.servers.state($store.servers.activeId)"></span>
             <span class="cselect-btn-text" x-text="$store.servers.active() ? $store.servers.active().name : 'Server'"></span>
             {{icon "chevron-down"}}
@@ -215,7 +189,17 @@
             </button>
           </div>
         </div>
-        <button type="button" class="icon-btn-ghost home-side-bottom-btn" title="Settings"
+        <button type="button" class="icon-btn-ghost home-side-collapse-btn"
+                :title="sideCollapsed ? '' : ('Collapse sidebar (' + (isMac ? '⌘⇧\\' : 'Ctrl+Shift+\\') + ')')"
+                :data-rail-tip="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                :aria-label="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                :data-rail-shortcut="isMac ? '⇧\\' : 'Shift+\\'"
+                @click="toggleSidebar(); $el.blur()">
+          {{icon "reading-pane"}}
+        </button>
+        <button type="button" class="icon-btn-ghost home-side-bottom-btn"
+                :title="sideCollapsed ? '' : 'Settings'"
+                data-rail-tip="Settings" aria-label="Settings"
                 @click="$store.settingsModal.open = true; $el.blur()">
           {{icon "settings"}}
         </button>
@@ -229,13 +213,6 @@
         <main class="home-list-slot" id="home-list-pane" hx-sync="this:replace">
           {{.SectionHTML}}
         </main>
-        <button type="button" class="icon-btn-ghost home-pane-toggle"
-                :title="(contentPaneOpen ? 'Close editor' : 'Open editor') + ' (' + (isMac ? '⌘O' : 'Ctrl+O') + ')'"
-                :aria-label="contentPaneOpen ? 'Close editor' : 'Open editor'"
-                @click="contentPaneOpen ? closeContentPane() : showContentPane(); $el.blur()">
-          {{icon "reading-pane" `x-show="!contentPaneOpen"`}}
-          {{icon "reading-pane-close" `x-show="contentPaneOpen" x-cloak`}}
-        </button>
       </div>
 
       <div class="home-pane-resizer" id="home-pane-resizer"
@@ -243,5 +220,15 @@
            title="Drag to resize"></div>
 {{template "content_pane.html" .}}
     </div><!-- /.home-main -->
+
+    <div class="home-ai-resizer" id="home-ai-resizer"
+         @mousedown="startAiResize($event)"
+         title="Drag to resize · Double-click to reset"></div>
+
+    <aside class="ai-pane" id="ai-pane" :class="{'is-open': aiPaneOpen, 'is-expanded': aiPaneOpen && aiPaneExpanded}" :inert="!aiPaneOpen" :aria-hidden="!aiPaneOpen" aria-label="AI Companion">
+      <div class="ai-pane-panel">
+{{template "home_chat_section.html" .}}
+      </div>
+    </aside>
   </div><!-- /.home-shell -->
 </div><!-- /.home-container -->

@@ -1,14 +1,25 @@
-{{define "shorts-days"}}{{range .Groups}}{{$group := .}}
-<div class="shorts-day" data-day="{{.Day}}">
+{{define "shorts-days"}}{{range .Groups}}
+<section class="shorts-day" data-day="{{.Day}}">
+  <h2 class="shorts-day-head">
+    <button type="button" class="shorts-day-title" data-path="{{(index .Entries 0).Path}}" title="Open the daily note"
+            @click="openShortDay($el)">{{if .IsToday}}Today{{else if .IsYesterday}}Yesterday{{else}}{{.DateLabel}}{{end}}</button>
+  </h2>
+  {{template "shorts-day-entries" .}}
+</section>
+{{end}}{{end}}
+
+{{define "shorts-day-entries"}}{{$group := .}}
   {{range .Entries}}
-  <article class="list-card shorts-entry{{if .Images}} shorts-entry--media{{end}}{{if .Quote}} shorts-entry--quote{{end}}"
-           data-id="{{.ID}}" data-hash="{{.Hash}}" data-path="{{.Path}}" data-stamp="{{.Stamp}}" data-tags="{{.Tags}}">
+  <article class="list-card shorts-entry{{if .Quote}} shorts-entry--quote{{end}}"
+           data-id="{{.ID}}" data-hash="{{.Hash}}" data-path="{{.Path}}" data-stamp="{{.Stamp}}" data-tags="{{.Tags}}" data-date="{{if $group.IsToday}}Today{{else if $group.IsYesterday}}Yesterday{{else}}{{$group.DateLabel}}{{end}}">
     <div class="shorts-entry-meta">
-      <button type="button" class="shorts-entry-date" title="Open the daily note"
-              @click="openShortDay($el.closest('.shorts-entry'))">{{if $group.IsToday}}Today{{else if $group.IsYesterday}}Yesterday{{else}}{{$group.DateLabel}}{{end}}</button>
       <span class="shorts-entry-time">{{.Time}}</span>
     </div>
     <div class="shorts-entry-actions card-reveal">
+      {{if .HTML}}
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Copy text" aria-label="Copy text"
+              @click="copyShort($el.closest('.shorts-entry'))">{{icon "copy"}}</button>
+      {{end}}
       <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" title="Edit" aria-label="Edit"
               @click="editShort($el.closest('.shorts-entry'))">{{icon "pencil"}}</button>
       <button type="button" class="icon-btn-ghost icon-btn-ghost--sm card-more" title="More" aria-label="More" aria-haspopup="menu" aria-expanded="false"
@@ -16,28 +27,44 @@
     </div>
     {{if .HTML}}<div class="prose shorts-entry-prose">{{.HTML}}</div>{{end}}
     {{if .Images}}
-    <div class="shorts-img-grid{{if eq (len .Images) 1}} shorts-img-grid--one{{end}}" style="--thumbs: {{.Thumbs}}">
+    <div class="shorts-img-grid{{if eq (len .Images) 1}} shorts-img-grid--one{{end}}">
+      {{range .ImageRows}}
+      <div class="shorts-img-row" style="grid-template-columns: {{.Columns}}">
       {{range .Images}}
-      <div class="shorts-img-cell" style="--ar: {{.Aspect}}" data-img-src="{{.URL}}" data-img-name="{{.Name}}">
+      <div class="shorts-img-cell" style="--short-image-aspect: {{.StreamAspect}}" data-img-src="{{.URL}}" data-img-name="{{.Name}}">
         <img src="{{.URL}}" alt="{{.Name}}" loading="lazy" decoding="async">
-        <div class="shorts-img-actions card-reveal">
+        <div class="shorts-img-actions">
           <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" data-copy-image="{{.URL}}" title="Copy image" aria-label="Copy image">{{icon "copy"}}</button>
         </div>
       </div>
       {{end}}
-      {{if .More}}<span class="shorts-img-more">+{{.More}}</span>{{end}}
+      </div>
+      {{end}}
     </div>
     {{end}}
   </article>
   {{end}}
-</div>
-{{end}}{{end}}
+{{end}}
 
-{{/* The feed's tag row; /shorts/tags re-renders it as shorts change. */}}
-{{define "shorts-tags"}}<nav class="shorts-tags" aria-label="Filter by tag"{{if not .Tags}} hidden{{end}}>
-  {{range .Tags}}{{$on := eq . $.Tag}}
-  <button type="button" class="badge shorts-tag{{if $on}} badge--accent{{end}}" data-tag="{{.}}" aria-pressed="{{$on}}"
-          title="{{if $on}}Clear the tag filter{{else}}Only shorts with #{{.}}{{end}}"
-          @click="filterShorts($el.dataset.tag)">#{{.}}{{if $on}}{{icon "close"}}{{end}}</button>
+{{/* The shorts' second-column tag list; /shorts/tags re-renders its items as shorts change. */}}
+{{define "shorts-tags"}}<div class="sec-body overlay-scroll home-list-body tag-list shorts-tags" id="shorts-tags-list" x-ref="shortsTagList"
+     data-tag-count="{{len .Tags}}"
+     @click="shortsTagListClick($event)"
+     @keydown.enter.prevent="shortsTagListKey($event)"
+     @keydown.space.prevent="shortsTagListKey($event)">
+  {{range .Tags}}{{$on := eq .Name $.Tag}}
+  <div class="tag-list-row{{if $on}} is-active{{end}}" role="button" tabindex="0" data-tag="{{.Name}}" aria-current="{{if $on}}true{{else}}false{{end}}">
+    <span class="tag-list-hash" aria-hidden="true">#</span>
+    <span class="tag-list-name">{{.Name}}</span>
+    <span class="tag-list-end">
+      <span class="tag-list-count">{{.Count}}</span>
+    </span>
+  </div>
   {{end}}
-</nav>{{end}}
+  {{if not .Tags}}
+  <div class="shorts-tags-empty">Add #tags in shorts to filter here.</div>
+  {{end}}
+  <div class="tag-filter-empty" x-cloak x-show="empty">
+    No matching tags
+  </div>
+</div>{{end}}

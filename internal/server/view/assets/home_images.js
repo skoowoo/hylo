@@ -33,7 +33,7 @@ window.openShortViewer = function (card, index) {
       id: card.dataset.id,
       quote: card.classList.contains('shorts-entry--quote'),
       html: prose ? prose.innerHTML : '',
-      date: card.querySelector('.shorts-entry-date').textContent.trim(),
+      date: card.dataset.date || '',
       time: card.querySelector('.shorts-entry-time').textContent.trim(),
     },
     images: Array.from(card.querySelectorAll('.shorts-img-cell'), function (c) {
@@ -170,6 +170,40 @@ function homeImagesMixin() {
       if (!card) return;
       card.scrollIntoView({ block: 'nearest' });
       this.editShort(card);
+    },
+    async lbCopyShort() {
+      var short = this.lbData && this.lbData.short;
+      if (!short) return;
+      if (short.id) {
+        var card = document.querySelector('.shorts-entry[data-id="' + CSS.escape(short.id) + '"]');
+        if (card) { await this.copyShort(card); return; }
+      }
+      var el = document.querySelector('.lb-short-body .shorts-entry-prose');
+      var text = el ? el.innerText.trim() : '';
+      if (!text) return;
+      try {
+        await window.__hyloClipboard.writeText(text);
+        this.showToast('Copied', 'ok');
+      } catch (err) {
+        window.showError('Could not copy: ' + err.message, 'Copy failed');
+      }
+    },
+    lbShortMenu(btn, e) {
+      var short = this.lbData && this.lbData.short;
+      if (!short) return;
+      var items = [
+        { icon: 'external-link', label: 'Show in daily note', run: () => this.lbOpenShortDay() },
+      ];
+      if (short.id) {
+        items.push('divider', {
+          icon: 'trash', label: 'Delete', danger: true,
+          run: () => {
+            var card = this._lbShortCard();
+            if (card) this.deleteShort(card);
+          },
+        });
+      }
+      __hyloCardMenu.toggle(btn, items, e);
     },
     lbOpenShortDay() {
       var short = this.lbData && this.lbData.short;
