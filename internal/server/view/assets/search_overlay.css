@@ -3,6 +3,10 @@
        footer. Nothing outside the list changes size between states. The
        input gets no accent ring (it is always focused, so it would never turn off). */
     .srch-panel {
+      --fg: var(--srch-fg);
+      --fg-2: var(--srch-secondary);
+      --muted: var(--srch-muted);
+      --muted-soft: var(--srch-faint);
       overflow: hidden;
       border-radius: var(--r-lg);
       border: var(--bd-w) solid var(--srch-panel-bd);
@@ -10,11 +14,11 @@
       -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
       box-shadow: var(--float-shadow-lg);
     }
-    /* No seams: the first section label opens the list. The icon lines up
-       with the row tiles and section labels (18px), the typed text with the row names (52px). */
+    /* Input and results share one floating surface. */
     .srch-row {
       display: flex; align-items: center; gap: 16px;
       height: 56px; padding: 0 12px 0 18px;
+      border-bottom: var(--bd-w) solid var(--float-divider);
     }
     .srch-icon { flex: none; color: var(--srch-ic); }
     .srch-input {
@@ -67,12 +71,13 @@
       border-radius: var(--r-md); cursor: pointer;
     }
     .sr-row.is-active { background: var(--srch-av); }
+    .sr-row.is-active .sr-name { color: var(--srch-selected-fg); }
     .sr-tile {
       flex: none; display: grid; place-items: center;
       width: 24px; height: 24px; border-radius: var(--r-sm);
       background: var(--btn-bg); color: var(--fg-2);
     }
-    .sr-row.is-active .sr-tile { background: var(--bg); color: var(--fg); }
+    .sr-row.is-active .sr-tile { background: var(--srch-panel-bg); color: var(--srch-selected-fg); }
     .sr-tile--avatar, .sr-row.is-active .sr-tile--avatar { background: none; }
     .sr-tile--avatar svg { width: 24px; height: 24px; display: block; }
     .sr-name {
@@ -101,9 +106,14 @@
     .sr-empty-title { font-size: var(--text-sm); color: var(--fg-2); }
     .sr-empty-hint { font-size: var(--text-xs); color: var(--muted-soft); }
     .srch-preview {
+      --fg: var(--srch-preview-fg);
+      --prose-body: var(--srch-preview-content);
+      --muted: var(--srch-preview-muted);
+      --sr-dir: var(--srch-preview-muted);
       flex: 1; min-width: 0; margin: var(--space-xs);
       overflow-y: auto;
       background: var(--srch-card-bg); border-radius: var(--r-md);
+      border: var(--bd-w) solid var(--float-divider);
     }
     .srch-bot-card {
       height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -144,7 +154,7 @@
       width: 280px; padding: 4px;
       display: flex; flex-direction: column; gap: 2px;
       border: var(--bd-w) solid var(--float-bd); border-radius: var(--r-lg);
-      background: var(--glass-bg);
+      background: var(--srch-panel-bg);
       -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
       box-shadow: var(--float-shadow);
     }
@@ -154,7 +164,7 @@
       border: none; background: transparent; text-align: left; cursor: pointer;
       color: var(--fg); font-family: var(--font-ui);
     }
-    .srch-mode-item.is-active { background: var(--srch-av); }
+    .srch-mode-item.is-active { background: var(--srch-av); color: var(--srch-selected-fg); }
     .srch-mode-name  { font-size: var(--text-sm); min-width: 4.5rem; }
     .srch-mode-desc  { flex: 1; min-width: 0; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .srch-mode-check { flex: none; display: flex; color: var(--fg); }
@@ -188,6 +198,6 @@
     .srch-leave { transition: opacity 80ms var(--ease-in); }
     .srch-enter-start, .srch-leave-end { opacity: 0; }
     .srch-enter-end, .srch-leave-start { opacity: 1; }
-    /* Lets clicks through to the app except on the window and its catcher. */
+    /* The scrim steps the page back without blurring its content. */
     .srch-root { position: fixed; inset: 0; z-index: 10000; pointer-events: none; outline: none; }
-    .srch-catcher { position: fixed; inset: 0; z-index: -10; pointer-events: auto; }
+    .srch-catcher { position: fixed; inset: 0; z-index: -10; pointer-events: auto; background: var(--float-overlay-bg); }

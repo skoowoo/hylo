@@ -566,6 +566,23 @@ function homeCtrl() {
       return url;
     },
 
+    selectSideGroup(kind) {
+      this._hideRailTip();
+      this.closeSideFlyout();
+      if (kind !== 'folders' && kind !== 'knowledge') return;
+      if (!this.sideCollapsed && !this.sideEmpty[kind]) {
+        var openKey = kind + 'Open';
+        this[openKey] = !this[openKey];
+        if (!this[openKey]) return;
+      }
+      if (kind === 'folders') {
+        var first = document.querySelector('#home-side-folders-body .home-side-child');
+        this.go('/home/section?type=folder&path=' + encodeURIComponent(first?.dataset.dropDir || '/'));
+      } else if (kind === 'knowledge') {
+        this.selectKnowledgeIndex('');
+      }
+    },
+
     selectKnowledgeIndex(path) { this.go(this._knowledgeURL(path)); },
 
     // Switching tag from the filtered list's picker skips the tag wall.

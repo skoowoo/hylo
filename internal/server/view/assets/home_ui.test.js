@@ -248,3 +248,74 @@ test('rail submenu affordances and keyboard opening follow actual contents', () 
   assert.equal(prevented, true);
   assert.equal(home.railTipText({dataset: {railTip: 'Search', railShortcut: 'K'}}), 'Search  ⌘K');
 });
+
+
+test('expanded groups toggle, navigating only when opening', () => {
+  for (const kind of ['folders', 'knowledge']) {
+    const { ctx, home } = environment();
+    home.sideCollapsed = false;
+    home.listViewModes = {knowledge: 'graph'};
+    home[kind + 'Open'] = false;
+    ctx.document.querySelector = () => ({dataset: {dropDir: '/研究 & notes'}});
+    const destinations = [];
+    home.go = (url) => destinations.push(url);
+    const expected = kind === 'folders'
+      ? '/home/section?type=folder&path=' + encodeURIComponent('/研究 & notes')
+      : '/home/section?type=knowledge&view=graph';
+
+    home.selectSideGroup(kind);
+    assert.equal(home[kind + 'Open'], true);
+    assert.deepEqual(destinations, [expected]);
+    home.selectSideGroup(kind);
+    assert.equal(home[kind + 'Open'], false);
+    assert.deepEqual(destinations, [expected], 'closing must preserve the current page');
+    home.selectSideGroup(kind);
+    assert.equal(home[kind + 'Open'], true);
+    assert.deepEqual(destinations, [expected, expected]);
+  }
+});
+
+test('collapsed group clicks navigate without changing expanded sidebar state', () => {
+  const { ctx, home } = environment();
+  home.sideCollapsed = true;
+  home.listViewModes = {knowledge: 'graph'};
+  let firstDir = '/研究 & notes', destination = '';
+  ctx.document.querySelector = () => firstDir ? {dataset: {dropDir: firstDir}} : null;
+  home.go = (url) => { destination = url; };
+  home.foldersOpen = false;
+  home.knowledgeOpen = true;
+  home._railFlyoutKind = 'folders';
+
+  home.selectSideGroup('folders');
+  assert.equal(destination, '/home/section?type=folder&path=' + encodeURIComponent(firstDir));
+  assert.equal(home.foldersOpen, false);
+  assert.equal(home._railFlyoutKind, '');
+  firstDir = '/new-first';
+  home.selectSideGroup('folders');
+  assert.equal(destination, '/home/section?type=folder&path=%2Fnew-first');
+  firstDir = '';
+  home.selectSideGroup('folders');
+  assert.equal(destination, '/home/section?type=folder&path=%2F');
+  home.selectSideGroup('knowledge');
+  assert.equal(destination, '/home/section?type=knowledge&view=graph');
+  assert.equal(home.knowledgeOpen, true);
+});
+
+test('empty expanded groups remain navigation targets without toggling hidden children', () => {
+  const { home } = environment();
+  home.sideCollapsed = false;
+  home.sideEmpty = {folders: true, knowledge: true};
+  home.foldersOpen = false;
+  home.knowledgeOpen = false;
+  const destinations = [];
+  home.go = (url) => destinations.push(url);
+  for (const kind of ['folders', 'knowledge']) {
+    home.selectSideGroup(kind);
+    home.selectSideGroup(kind);
+    assert.equal(home[kind + 'Open'], false);
+  }
+  assert.deepEqual(destinations, [
+    '/home/section?type=folder&path=%2F', '/home/section?type=folder&path=%2F',
+    '/home/section?type=knowledge&view=list', '/home/section?type=knowledge&view=list',
+  ]);
+});

@@ -33,7 +33,7 @@ func init() {
 		"info_dialog.css", "base.css", "cselect.css", "home.css", "overview.css", "images.css", "graph.css", "agent_chat.css",
 		"content_pane.css", "note_shared_prose.css", "shorts.css", "search_overlay.css",
 		"confirm_dialog.css",
-		"settings_modal.css", "settings_appearance.css", "settings_server.css", "settings_chatlink.css",
+		"settings_modal.css", "settings_server.css", "settings_chatlink.css",
 		"settings_agentcli.css", "settings_notifications.css", "settings_shortcuts.css", "settings_agentbots.css",
 		"settings_skills.css", "settings_apps.css",
 		"servers.css",

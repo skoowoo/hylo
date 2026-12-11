@@ -33,21 +33,6 @@
     }
     .content-pane-tool-bar[inert]::after { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 
-    :root {
-      --tab-act-bg: var(--surface-2);
-      --tab-act-shadow: inset 0 1px 0 oklch(var(--ink) / 0.06), 0 1px 3px rgba(0, 0, 0, 0.28);
-    }
-    :root[data-theme="light"] {
-      --tab-act-bg: var(--canvas);
-      --tab-act-shadow: 0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
-    }
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) {
-        --tab-act-bg: var(--canvas);
-        --tab-act-shadow: 0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
-      }
-    }
-
     .content-pane-expand-btn { margin-right: 4px; }
 
     .content-pane-tabs-wrap {

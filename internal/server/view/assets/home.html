@@ -96,9 +96,11 @@
 
         <div class="home-side-group">
           <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  :class="{'is-active': (sideEmpty.folders || sideCollapsed) && curType() === 'folder', 'has-flyout': railHasFlyout('folders')}"
+                  :class="{'is-active': (sideEmpty.folders || sideCollapsed || !foldersOpen) && curType() === 'folder', 'has-flyout': railHasFlyout('folders')}"
                   data-flyout="folders" data-rail-tip="Folders" aria-label="Folders"
-                  x-press="sideCollapsed ? (sideEmpty.folders ? go('/home/section?type=folder&path=%2F') : openSideFlyout('folders', $el)) : (sideEmpty.folders ? go('/home/section?type=folder&path=%2F') : (foldersOpen = !foldersOpen))">
+                  :aria-expanded="sideCollapsed ? null : (foldersOpen && !sideEmpty.folders)"
+                  :aria-controls="sideCollapsed ? null : 'home-side-folders-body'"
+                  x-press="selectSideGroup('folders')">
             {{sideIcon "folders"}}
             <span class="home-side-label">Folders</span>
             <span class="home-side-count home-side-count--plain" x-show="!foldersOpen && sideCount.folders" {{xshow .HasFolders}} x-text="sideCount.folders">{{len .Folders}}</span>
@@ -115,9 +117,11 @@
 
         <div class="home-side-group">
           <button type="button" class="side-nav-item home-side-item home-side-item--parent"
-                  :class="{'is-active': (sideEmpty.knowledge || sideCollapsed) && curType() === 'knowledge', 'has-flyout': railHasFlyout('knowledge')}"
+                  :class="{'is-active': (sideEmpty.knowledge || sideCollapsed || !knowledgeOpen) && curType() === 'knowledge', 'has-flyout': railHasFlyout('knowledge')}"
                   data-flyout="knowledge" data-rail-tip="Knowledge" aria-label="Knowledge"
-                  x-press="sideCollapsed ? selectKnowledgeIndex('') : (sideEmpty.knowledge ? selectKnowledgeIndex('') : (knowledgeOpen = !knowledgeOpen))">
+                  :aria-expanded="sideCollapsed ? null : (knowledgeOpen && !sideEmpty.knowledge)"
+                  :aria-controls="sideCollapsed ? null : 'home-side-knowledge-body'"
+                  x-press="selectSideGroup('knowledge')">
             {{sideIcon "knowledge"}}
             <span class="home-side-label">Knowledge</span>
             <span class="home-side-count home-side-count--plain" x-show="!knowledgeOpen && sideCount.knowledge" {{xshow (gt .KnowledgeCount 0)}} x-text="sideCount.knowledge">{{.KnowledgeCount}}</span>

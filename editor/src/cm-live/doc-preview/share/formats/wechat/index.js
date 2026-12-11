@@ -134,7 +134,7 @@ export function mount(el, markdown, ctx = {}) {
     const next = resolveCurrentAccentHex();
     if (next !== lastAccent) render(currentMd);
   });
-  themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+  themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme', 'data-skin'] });
 
   render(currentMd);
 

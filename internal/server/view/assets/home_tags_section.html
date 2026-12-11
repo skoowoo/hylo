@@ -1,4 +1,4 @@
-{{define "tags"}}<div class="sec" x-data="{q: '', empty: false}" x-effect="empty = filterTagList($refs.tagList, q)">
+{{define "tags"}}<div class="sec surface-list" x-data="{q: '', empty: false}" x-effect="empty = filterTagList($refs.tagList, q)">
 {{if .Selected}}<div class="home-list-head tag-drill-head">
   <button type="button" class="icon-btn-ghost tag-back-btn" title="All tags" aria-label="Back to all tags"
           @click="go('/home/section?type=tags'); $el.blur()">{{icon "chevron-left"}}</button>

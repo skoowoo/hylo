@@ -72,7 +72,7 @@ const CSS = `
   --share-muted:#696b75;
   --share-line:rgba(23,24,27,0.11);
   --share-accent:var(--accent,#5e6ad2);
-  --share-mark-bg:var(--highlight-bg-light,rgba(250,204,21,0.34));
+  --share-mark-bg:rgba(250,204,21,0.34);
   --share-border:1px solid rgba(23,24,27,0.09);
   --share-radius:0px;
   --share-shadow:none;

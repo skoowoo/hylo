@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/hardhacker/hylo/internal/server/static"
+	"github.com/hardhacker/hylo/internal/ui/theme"
 )
 
 // views holds every page and fragment template; each assets/*.html file is
@@ -32,12 +33,9 @@ var viewFuncs = template.FuncMap{
 		}
 		return m
 	},
-	"settingsTabs":   func() []settingsTab { return settingsTabs },
-	"settingsGroups": func() []settingsGroup { return settingsGroups },
-	"accentPresets":    func() []accentPreset { return accentPresets },
-	"accentDefault":    func() string { return accentDefaultID },
-	"highlightPresets": func() []highlightPreset { return highlightPresets },
-	"highlightDefault": func() string { return highlightDefaultID },
+	"settingsTabs":        func() []settingsTab { return settingsTabs },
+	"settingsGroups":      func() []settingsGroup { return settingsGroups },
+	"appearanceBootstrap": func() template.JS { return template.JS(theme.Bootstrap()) },
 	"label": func(item noteItem) string {
 		if item.Title != "" {
 			return item.Title

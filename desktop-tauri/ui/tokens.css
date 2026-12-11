@@ -1,269 +1,592 @@
-/* Generated from internal/server/view/shared_tokens.go by `make desktop-ui`. Do not edit. */
-    :root {
-      /* ═══ Layer 1: primitives ═══ */
-      --accent-rgb:94,106,210;
-      --inverse-canvas:#ffffff; --inverse-ink:#000000;
-      /* Accent: links, focus and activity data. */
-      --accent:#5e6ad2; --accent-fg:#ffffff;
-      /* OKLCH hue of --accent, for neutrals tinted toward it (the home shell). */
-      --accent-h:275.2;
-      --contrast-bg:var(--fg); --contrast-fg:var(--bg);
-      --contrast-hov:color-mix(in oklch, var(--fg) 88%, var(--bg));
-      --contrast-press:color-mix(in oklch, var(--fg) 78%, var(--bg));
-      --control-selected-bg:var(--surface-2); --control-selected-fg:var(--fg);
-      --activity-low:color-mix(in srgb, var(--accent) 20%, var(--surface-soft));
-      --activity-mid:color-mix(in srgb, var(--accent) 45%, var(--surface-soft));
-      --data-blue:#819ac2; --data-green:#76aa96; --data-amber:#c2a16b;
-      --data-coral:#c08c7e; --data-rose:#b78ca7; --data-violet:#9e91c1;
-      --data-cyan:#76a8b5; --data-lime:#a1ab76; --data-plum:#ad8fba;
-      --data-olive:#a5a17a; --data-neutral:#9a9fa9;
-      /* Home shell tint, a multiple of each theme's shell chroma (Appearance; set on <html> by head.html). */
-      --shell-tint:1;
-      /* Selected surface: surface-2 + --fg, not accent fill. */
-      --control-active-bg:var(--control-selected-bg); --control-active-fg:var(--control-selected-fg);
-      /* Modal scrim — shared by dialogs/settings/search/content pane. Lightbox has its own. */
-      --overlay-bg:rgba(0,0,0,0.25);
-      /* Hover is an ink wash like nav rows and buttons; an accent tint turns grey surfaces lavender. */
-      --card-hov:oklch(var(--ink) / 0.05);
-      /* Note cards at rest: half the hover step, so a page of them isn't a wall of grey tiles. */
-      --card-rest:oklch(var(--ink) / 0.025);
-      --icon-hov:oklch(var(--ink) / 0.08);
-      --tint-soft:rgba(var(--accent-rgb),0.06);
-      --tint-md:rgba(var(--accent-rgb),0.10);
-      --tint-strong:rgba(var(--accent-rgb),0.14);
-      /* Borderless neutral buttons: rest / hover+press / selected. Ink-based so one ladder serves both themes. */
-      --btn-bg:oklch(var(--ink) / 0.06);
-      --btn-bg-hov:oklch(var(--ink) / 0.10);
-      --btn-bg-on:oklch(var(--ink) / 0.15);
-      --input-focus-ring:rgba(var(--accent-rgb),0.16);
-      --selection-bg:rgba(var(--accent-rgb),0.30);
-      /* --line-hair: structural seam between regions (sidebar/content, list rows).
-         --line-edge: outer edge of an input or control. Floating surfaces use --float-bd.
-         Prefer a bg step or whitespace over either. */
-      --line-hair:oklch(var(--ink) / 0.09);
-      --line-edge:oklch(var(--ink) / 0.12);
-      --nav-fg:oklch(var(--ink) / 0.82);
-      /* Nav rows: translucent ink, so hover/selected read the same on any surface or glass. */
-      --nav-hov:oklch(var(--ink) / 0.03);
-      --cm-active-line:oklch(var(--ink) / 0.04);
-      --cnt-bg:oklch(var(--ink) / 0.07);
-      --scrollbar-thumb:oklch(var(--ink) / 0.10); --scrollbar-thumb-hov:oklch(var(--ink) / 0.20);
-      --nav-act:oklch(var(--ink) / 0.06);
-      /* Content-identity chips — theme-invariant. */
-      --p0:#22d3ee; --p1:#f472b6; --p2:#a78bfa; --p3:#34d399;
-      --entity-type-bg:var(--p2);
-      /* Agent-bot avatar palette — theme-invariant, own token set (not --accent,
-         not --p0..--p3) so retuning it never moves other surfaces. home.js
-         hashes a bot's name into --bot0..--bot7 (each slot has its own face). Each is the matching
-         accentPresets hue (shared_accent.go: indigo/blue/teal/green/amber/
-         coral/rose/violet, in that order) lifted to a fixed 82% sat / 78%
-         light so a bot's face (drawn in --inverse-ink, i.e. always
-         black) stays readable — Accent itself is too dark for that. */
-      --bot0:#99a2f5; --bot1:#99c1f5; --bot2:#99f5f1; --bot3:#99f5c6;
-      --bot4:#f5d099; --bot5:#f5a999; --bot6:#f599bc; --bot7:#c199f5;
-
-      /* ═══ Layer 3: visual-regime ═══ */
-      --shadow-xs:0 1px 2px; --shadow-sm:0 2px 5px; --shadow-md:0 5px 14px; --shadow-lg:0 14px 34px;
-      --accent-focus:var(--accent);
-      --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:999px;
-      /* fast=hover, base=small toggle, slow=panel/scrim, view=a bigger
-         spatial change (view switch, shared-element motion) — reserved,
-         nothing uses it yet. */
-      --motion-fast:100ms; --motion-base:160ms; --motion-slow:220ms; --motion-view:320ms;
-      /* Named curves, paired with --motion-* above. --ease-standard just
-         gives a name to the plain "ease" this app already defaults to
-         everywhere; --ease-out/--ease-in are the enter/leave curves for
-         transitions and Alpine x-transition classes alike.
-         --ease-spring is the one deliberate exception to that restrained
-         default — an overshoot, reserved for a receipt/confirmation instant
-         (e.g. a drop landing), never for ambient or enter/exit motion. */
-      --ease-standard:ease;
-      --ease-out:cubic-bezier(0,0,.2,1);
-      --ease-in:cubic-bezier(.4,0,1,1);
-      --ease-spring:cubic-bezier(.34,1.56,.64,1);
-      --bd-w:1px; /* whole px — fractional breaks AA at radius arcs */
-      --glass-scrim-filter:blur(3px);
-      /* Glass for what floats over moving content (menus, toasts, panels): a thin tint (--glass-bg) plus a blur
-         wide enough that text behind it stays texture, never a second line to read. */
-      --glass-filter:blur(24px) saturate(1.6);
-
-      /* ═══ Layer 4: component-scoped ═══ */
-      --srch-ic:var(--muted); --srch-ph:var(--muted-soft); --srch-av:oklch(var(--ink) / 0.08);
-      --sr-dir:var(--cover-dir); --sr-ic:var(--muted); --sr-em:var(--muted);
-      /* The whole search panel is glass; the preview is an ink step on it, not a solid card. */
-      --srch-panel-bd:var(--float-bd); --srch-panel-bg:var(--glass-bg); --srch-card-bg:oklch(var(--ink) / 0.05);
-
-      /* Lightbox/images — fixed veil over arbitrary photos. */
-      --lightbox-overlay-bg:rgba(0,0,0,0.4); --lightbox-viewer-bg:#0c0c0c;
-      --img-chip-bg:rgba(17,17,17,0.72);
-      --img-select-border:rgba(255,255,255,0.72); --img-select-bg:rgba(0,0,0,0.28);
-      --img-busy-bg:rgba(0,0,0,0.25); --img-control-bg:rgba(0,0,0,0.55); --img-control-fg:#fff;
-      --img-glass-bg:rgba(0,0,0,0.32);
-
-      --font-ui:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      --font-sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      --font-mono:"JetBrains Mono",ui-monospace,monospace;
-      --text-xs:0.75rem; --text-sm:0.8125rem; --text-base:0.875rem; --text-md:0.9375rem; --text-body:1rem; --text-lg:1.125rem;
-      --text-title-sm:1rem; --text-title-lg:1.375rem;
-      --text-2xs:0.6875rem; --text-3xs:0.625rem;
-      --fw-regular:400; --fw-medium:500; --fw-semibold:600;
-      --lh-tight:1.2; --lh-snug:1.3; --lh-normal:1.4; --lh-relaxed:1.5;
-      --space-xxs:4px; --space-xs:8px; --space-sm:12px; --space-md:16px; --space-lg:24px;
-      --space-xl:32px; --space-xxl:48px;
-      --topbar-h:40px; --toolbar-h:44px; --action-btn-sz:28px;
-      /* Sidebar width — the content pane docks flush to this edge. */
-      --home-side-w:220px;
-      /* --btn-h primary; --btn-h-xs compact secondary; --btn-h-sm chrome-bar. */
-      --btn-h:32px; --btn-h-sm:36px; --btn-h-xs:28px;
-      --card-note-h:96px; --card-note-w-max:210px;
-      /* Every neutral sits on the accent's hue; steps differ by lightness only. Warm and green hues read as
-         colour far sooner than blue, so chroma stays where every preset still reads grey: .004 here, the shell glass .010. */
-      /* Ink: --fg's OKLCH components, for every ink wash and hairline (oklch(var(--ink) / α)). */
-      --ink:0.965 0.004 var(--accent-h);
-      --bg:oklch(0.2146 0.004 var(--accent-h)); --fg:oklch(var(--ink));
-      --muted:oklch(0.68 0.004 var(--accent-h)); --surface-soft:oklch(0.253 0.004 var(--accent-h)); --surface-2:oklch(0.2887 0.004 var(--accent-h));
-      /* Extra lift when container already sits on --surface-soft. */
-      --control-active-bg-on-soft:oklch(0.3676 0.004 var(--accent-h));
-      --seg-thumb:var(--contrast-bg);
-      /* Home shell: --surface-soft's lightness. The macOS vibrancy wash is enough to hold a bright wallpaper, thin enough to stay glass. */
-      --shell-c:calc(0.010 * var(--shell-tint));
-      --shell-bg:oklch(0.253 var(--shell-c) var(--accent-h));
-      --shell-glass-bg:oklch(0.253 var(--shell-c) var(--accent-h) / 0.45);
-      --glass-bg:oklch(0.253 0.004 var(--accent-h) / 0.62);
-      --canvas:#ffffff; --muted-soft:oklch(0.54 0.004 var(--accent-h));
-      /* Secondary content (excerpts, table heads) — between --fg and --muted, ~8:1. */
-      --fg-2:oklch(0.805 0.004 var(--accent-h));
-            --accent-hov:#7b86e8;
-      /* Accent as text on the canvas (links, active labels): lifted for dark; fills keep --accent. */
-      --accent-text:#707ad7;
-      --cover-dir:var(--muted);
-      --cnt-tx:var(--muted);
-      --s-ok:#34c481; --s-ok-bg:rgba(39,166,68,0.16); --s-ok-bd:rgba(39,166,68,0.4);
-      --s-err:#f87171; --s-err-bg:rgba(248,113,113,0.14); --s-err-bd:rgba(248,113,113,0.35);
-      --s-warn:#eeae3a; --s-warn-bg:rgba(251,191,36,0.14); --s-warn-bd:rgba(251,191,36,0.36);
-      /* Solid status fills need dark ink (these hues are too light for white text). */
-      --s-ok-fg:var(--inverse-ink); --s-err-fg:var(--inverse-ink); --s-warn-fg:var(--inverse-ink);
-      --shadow-color:rgba(0,0,0,0.55);
-      /* Floating surfaces (menus, popovers, dialogs). Shadows vanish on dark, so the edge is a lit line. */
-      --float-bd:var(--line-edge);
-      --float-shadow:var(--shadow-sm) var(--shadow-color);
-      --float-shadow-lg:var(--shadow-lg) var(--shadow-color);
-      --sheet-shadow:0 1px 4px rgba(0,0,0,0.30);
-      --bq-bd:rgba(var(--accent-rgb),0.55);
-      --ul-mk:var(--prose-body); --ol-mk:var(--prose-body);
-      --code-bg:oklch(var(--ink) / 0.055);
-      --th-bg:oklch(var(--ink) / 0.04); --tbl-bd:oklch(var(--ink) / 0.12);
-      --th-tx:var(--fg-2);
-      --highlight-bg-light:rgba(250,204,21,0.34);
-      --highlight-bg-dark:rgba(250,204,21,0.24);
-      --link:var(--fg);
-      --link-ul:var(--accent); --link-ul-hov:var(--accent-hov);
-      /* Headings step down by size, never below the body's ink; only the tiny h6 goes muted. */
-      --h1:var(--fg); --h2:var(--fg); --h3:var(--fg); --h4:var(--fg); --h5:var(--prose-body); --h6:var(--muted);
-      --prose-body:oklch(0.888 0.004 var(--accent-h));
-      --prose-strong:var(--fg); --prose-em:var(--prose-body);
-      --highlight-bg:var(--highlight-bg-dark);
-      --pre-tx:oklch(0.945 0.004 var(--accent-h));
-      --code-tx:var(--prose-body);
-      --bq-tx:oklch(0.888 0.004 var(--accent-h) / 0.85);
-      --td-tx:var(--prose-body);
-      --cm-md-muted:var(--muted);
-      /* Code-fence syntax highlighting — Tokyo Night. */
-      --syn-keyword:#bb9af7; --syn-const:#ff9e64; --syn-string:#9ece6a;
-      --syn-escape:#b4f9f8; --syn-def:#7aa2f7; --syn-param:#e0af68;
-      --syn-type:#2ac3de; --syn-class:#73daca; --syn-builtin:#f7768e;
-      --syn-property:#73daca; --syn-comment:#565f89; --syn-invalid:#db4b4b;
-    }
-    :root[data-theme="light"] {
-      --ink:0.2092 0.0061 var(--accent-h);
-      --bg:oklch(0.9854 0.003 var(--accent-h)); --fg:oklch(var(--ink));
-      --muted:oklch(0.5295 0.008 var(--accent-h)); --surface-soft:oklch(0.9617 0.003 var(--accent-h)); --surface-2:oklch(0.9253 0.0055 var(--accent-h));
-      --control-active-bg-on-soft:var(--surface-2);
-      --seg-thumb:var(--contrast-bg);
-      /* Brighter canvas needs a more visible thumb than the shared (dark-tuned) value. */
-      --scrollbar-thumb:oklch(var(--ink) / 0.12); --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
-      --shell-c:calc(0.009 * var(--shell-tint));
-      --shell-bg:oklch(0.962 var(--shell-c) var(--accent-h));
-      --shell-glass-bg:oklch(0.985 var(--shell-c) var(--accent-h) / 0.5);
-      --glass-bg:oklch(0.9913 0.003 var(--accent-h) / 0.62);
-      --canvas:#ffffff; --muted-soft:oklch(0.7005 0.008 var(--accent-h)); --fg-2:oklch(0.4291 0.008 var(--accent-h));
-            --accent-hov:#4c56c8;
-      --accent-text:var(--accent);
-      --cover-dir:var(--muted);
-      --cnt-tx:var(--muted);
-      --s-ok:#059669; --s-ok-bg:rgba(16,185,129,0.08); --s-ok-bd:rgba(16,185,129,0.35);
-      --s-err:#dc2626; --s-err-bg:rgba(239,68,68,0.06); --s-err-bd:rgba(239,68,68,0.25);
-      --s-warn:#d97706; --s-warn-bg:rgba(217,119,6,0.07); --s-warn-bd:rgba(217,119,6,0.26);
-      --s-ok-fg:var(--canvas); --s-err-fg:var(--canvas); --s-warn-fg:var(--canvas);
-      --shadow-color:oklch(var(--ink) / 0.10);
-      /* On light the shadow alone draws the edge; a dark line over glass muddies with what's behind. */
-      --float-bd:transparent;
-      --float-shadow:0 1px 3px oklch(var(--ink) / 0.08), 0 10px 32px oklch(var(--ink) / 0.14);
-      --float-shadow-lg:0 2px 6px oklch(var(--ink) / 0.08), 0 24px 64px oklch(var(--ink) / 0.18);
-      --sheet-shadow:0 1px 4px oklch(var(--ink) / 0.08);
-      --link:var(--fg);
-      --link-ul:var(--accent); --link-ul-hov:var(--accent-hov);
-      --h1:var(--fg); --h2:var(--fg); --h3:var(--fg); --h4:var(--fg); --h5:var(--prose-body); --h6:var(--muted);
-      --prose-body:oklch(0.3694 0.008 var(--accent-h));
-      --prose-strong:var(--fg); --prose-em:var(--prose-body);
-      --highlight-bg:var(--highlight-bg-light);
-      --pre-tx:var(--fg);
-      --code-tx:var(--prose-body);
-      --bq-tx:oklch(0.3694 0.008 var(--accent-h) / 0.88);
-      --td-tx:var(--prose-body);
-      --cm-md-muted:var(--muted-soft);
-      /* Code-fence syntax highlighting — Tokyo Night Light. */
-      --syn-keyword:#5a4a78; --syn-const:#965027; --syn-string:#385f0d;
-      --syn-escape:#0f4b6e; --syn-def:#34548a; --syn-param:#8f5e15;
-      --syn-type:#166775; --syn-class:#33635c; --syn-builtin:#8c4351;
-      --syn-property:#33635c; --syn-comment:#848cb1; --syn-invalid:#c53b53;
-    }
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) {
-      --ink:0.2092 0.0061 var(--accent-h);
-      --bg:oklch(0.9854 0.003 var(--accent-h)); --fg:oklch(var(--ink));
-      --muted:oklch(0.5295 0.008 var(--accent-h)); --surface-soft:oklch(0.9617 0.003 var(--accent-h)); --surface-2:oklch(0.9253 0.0055 var(--accent-h));
-      --control-active-bg-on-soft:var(--surface-2);
-      --seg-thumb:var(--contrast-bg);
-      /* Brighter canvas needs a more visible thumb than the shared (dark-tuned) value. */
-      --scrollbar-thumb:oklch(var(--ink) / 0.12); --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
-      --shell-c:calc(0.009 * var(--shell-tint));
-      --shell-bg:oklch(0.962 var(--shell-c) var(--accent-h));
-      --shell-glass-bg:oklch(0.985 var(--shell-c) var(--accent-h) / 0.5);
-      --glass-bg:oklch(0.9913 0.003 var(--accent-h) / 0.62);
-      --canvas:#ffffff; --muted-soft:oklch(0.7005 0.008 var(--accent-h)); --fg-2:oklch(0.4291 0.008 var(--accent-h));
-            --accent-hov:#4c56c8;
-      --accent-text:var(--accent);
-      --cover-dir:var(--muted);
-      --cnt-tx:var(--muted);
-      --s-ok:#059669; --s-ok-bg:rgba(16,185,129,0.08); --s-ok-bd:rgba(16,185,129,0.35);
-      --s-err:#dc2626; --s-err-bg:rgba(239,68,68,0.06); --s-err-bd:rgba(239,68,68,0.25);
-      --s-warn:#d97706; --s-warn-bg:rgba(217,119,6,0.07); --s-warn-bd:rgba(217,119,6,0.26);
-      --s-ok-fg:var(--canvas); --s-err-fg:var(--canvas); --s-warn-fg:var(--canvas);
-      --shadow-color:oklch(var(--ink) / 0.10);
-      /* On light the shadow alone draws the edge; a dark line over glass muddies with what's behind. */
-      --float-bd:transparent;
-      --float-shadow:0 1px 3px oklch(var(--ink) / 0.08), 0 10px 32px oklch(var(--ink) / 0.14);
-      --float-shadow-lg:0 2px 6px oklch(var(--ink) / 0.08), 0 24px 64px oklch(var(--ink) / 0.18);
-      --sheet-shadow:0 1px 4px oklch(var(--ink) / 0.08);
-      --link:var(--fg);
-      --link-ul:var(--accent); --link-ul-hov:var(--accent-hov);
-      --h1:var(--fg); --h2:var(--fg); --h3:var(--fg); --h4:var(--fg); --h5:var(--prose-body); --h6:var(--muted);
-      --prose-body:oklch(0.3694 0.008 var(--accent-h));
-      --prose-strong:var(--fg); --prose-em:var(--prose-body);
-      --highlight-bg:var(--highlight-bg-light);
-      --pre-tx:var(--fg);
-      --code-tx:var(--prose-body);
-      --bq-tx:oklch(0.3694 0.008 var(--accent-h) / 0.88);
-      --td-tx:var(--prose-body);
-      --cm-md-muted:var(--muted-soft);
-      /* Code-fence syntax highlighting — Tokyo Night Light. */
-      --syn-keyword:#5a4a78; --syn-const:#965027; --syn-string:#385f0d;
-      --syn-escape:#0f4b6e; --syn-def:#34548a; --syn-param:#8f5e15;
-      --syn-type:#166775; --syn-class:#33635c; --syn-builtin:#8c4351;
-      --syn-property:#33635c; --syn-comment:#848cb1; --syn-invalid:#c53b53;
-      }
-    }
+/* Generated from internal/ui/theme by `make desktop-ui`. Do not edit. */
+:root {
+  --accent-focus:var(--accent);
+  --action-btn-sz:28px;
+  --activity-low:color-mix(in srgb, var(--accent) 20%, var(--surface-soft));
+  --activity-mid:color-mix(in srgb, var(--accent) 45%, var(--surface-soft));
+  --bd-w:1px;
+  --bot0:#99a2f5;
+  --bot1:#99c1f5;
+  --bot2:#99f5f1;
+  --bot3:#99f5c6;
+  --bot4:#f5d099;
+  --bot5:#f5a999;
+  --bot6:#f599bc;
+  --bot7:#c199f5;
+  --bq-bd:rgba(var(--accent-rgb),0.55);
+  --btn-bg:oklch(var(--ink) / 0.06);
+  --btn-bg-hov:oklch(var(--ink) / 0.10);
+  --btn-bg-on:oklch(var(--ink) / 0.15);
+  --btn-h:32px;
+  --btn-h-sm:36px;
+  --btn-h-xs:28px;
+  --card-hov:oklch(var(--ink) / 0.05);
+  --card-note-h:96px;
+  --card-note-w-max:210px;
+  --card-rest:oklch(var(--ink) / 0.025);
+  --cm-active-line:oklch(var(--ink) / 0.04);
+  --cnt-bg:oklch(var(--ink) / 0.07);
+  --code-bg:oklch(var(--ink) / 0.055);
+  --contrast-bg:var(--fg);
+  --contrast-fg:var(--bg);
+  --contrast-hov:color-mix(in oklch, var(--fg) 88%, var(--bg));
+  --contrast-press:color-mix(in oklch, var(--fg) 78%, var(--bg));
+  --control-active-bg:var(--control-selected-bg);
+  --control-active-fg:var(--control-selected-fg);
+  --control-selected-bg:var(--surface-2);
+  --control-selected-fg:var(--fg);
+  --data-amber:#c2a16b;
+  --data-blue:#819ac2;
+  --data-coral:#c08c7e;
+  --data-cyan:#76a8b5;
+  --data-green:#76aa96;
+  --data-lime:#a1ab76;
+  --data-neutral:#9a9fa9;
+  --data-olive:#a5a17a;
+  --data-plum:#ad8fba;
+  --data-rose:#b78ca7;
+  --data-violet:#9e91c1;
+  --ease-in:cubic-bezier(.4,0,1,1);
+  --ease-out:cubic-bezier(0,0,.2,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-standard:ease;
+  --entity-type-bg:var(--p2);
+  --float-bg:var(--glass-bg);
+  --float-divider:var(--line-hair);
+  --float-faint:var(--muted-soft);
+  --float-fg:var(--fg);
+  --float-muted:var(--muted);
+  --float-overlay-bg:rgba(0,0,0,0.12);
+  --float-preview-bg:var(--surface-soft);
+  --float-preview-content:var(--prose-body);
+  --float-preview-fg:var(--fg);
+  --float-preview-muted:var(--muted);
+  --float-secondary:var(--fg-2);
+  --float-selected-bg:oklch(var(--ink) / 0.06);
+  --float-selected-fg:var(--fg);
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  --font-sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-ui:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --fw-medium:500;
+  --fw-regular:400;
+  --fw-semibold:600;
+  --glass-filter:blur(24px) saturate(1.6);
+  --glass-scrim-filter:blur(3px);
+  --home-side-w:220px;
+  --icon-hov:oklch(var(--ink) / 0.08);
+  --img-busy-bg:rgba(0,0,0,0.25);
+  --img-chip-bg:rgba(17,17,17,0.72);
+  --img-control-bg:rgba(0,0,0,0.55);
+  --img-control-fg:#fff;
+  --img-glass-bg:rgba(0,0,0,0.32);
+  --img-select-bg:rgba(0,0,0,0.28);
+  --img-select-border:rgba(255,255,255,0.72);
+  --input-focus-ring:rgba(var(--accent-rgb),0.16);
+  --inverse-canvas:#ffffff;
+  --inverse-ink:#000000;
+  --lh-normal:1.4;
+  --lh-relaxed:1.5;
+  --lh-snug:1.3;
+  --lh-tight:1.2;
+  --lightbox-overlay-bg:rgba(0,0,0,0.4);
+  --lightbox-viewer-bg:#0c0c0c;
+  --line-edge:oklch(var(--ink) / 0.12);
+  --line-hair:oklch(var(--ink) / 0.09);
+  --list-bg:var(--bg);
+  --list-faint:var(--muted-soft);
+  --list-fg:var(--fg);
+  --list-fg-2:var(--fg-2);
+  --list-item-hover-bg:color-mix(in srgb, var(--fg) 3.5%, var(--list-bg));
+  --list-item-press-bg:color-mix(in srgb, var(--fg) 9%, var(--list-bg));
+  --list-item-selected-bg:color-mix(in srgb, var(--fg) 6%, var(--list-bg));
+  --list-item-selected-fg:var(--list-fg);
+  --list-muted:var(--muted);
+  --motion-base:160ms;
+  --motion-fast:100ms;
+  --motion-slow:220ms;
+  --motion-view:320ms;
+  --nav-act:oklch(var(--ink) / 0.06);
+  --nav-child-icon:color-mix(in srgb, currentColor 72%, transparent);
+  --nav-fg:oklch(var(--ink) / 0.82);
+  --nav-hov:oklch(var(--ink) / 0.03);
+  --ol-mk:var(--prose-body);
+  --overlay-bg:rgba(0,0,0,0.25);
+  --p0:#22d3ee;
+  --p1:#f472b6;
+  --p2:#a78bfa;
+  --p3:#34d399;
+  --r-full:999px;
+  --r-lg:12px;
+  --r-md:8px;
+  --r-sm:6px;
+  --r-xl:16px;
+  --r-xs:4px;
+  --scrollbar-thumb:oklch(var(--ink) / 0.10);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.20);
+  --selection-bg:rgba(var(--accent-rgb),0.30);
+  --shadow-lg:0 14px 34px;
+  --shadow-md:0 5px 14px;
+  --shadow-sm:0 2px 5px;
+  --shadow-xs:0 1px 2px;
+  --shell-faint:var(--muted-soft);
+  --shell-fg:var(--fg);
+  --shell-icon:color-mix(in srgb, currentColor 76%, transparent);
+  --shell-muted:var(--muted);
+  --shell-secondary:var(--fg-2);
+  --shell-selected-bd:transparent;
+  --shell-selected-bg:var(--nav-act);
+  --space-lg:24px;
+  --space-md:16px;
+  --space-sm:12px;
+  --space-xl:32px;
+  --space-xs:8px;
+  --space-xxl:48px;
+  --space-xxs:4px;
+  --sr-dir:var(--srch-muted);
+  --sr-em:var(--srch-muted);
+  --srch-av:var(--float-selected-bg);
+  --srch-card-bg:var(--float-preview-bg);
+  --srch-faint:var(--float-faint);
+  --srch-fg:var(--float-fg);
+  --srch-ic:var(--srch-muted);
+  --srch-muted:var(--float-muted);
+  --srch-panel-bd:var(--float-bd);
+  --srch-panel-bg:var(--float-bg);
+  --srch-ph:var(--srch-faint);
+  --srch-preview-content:var(--float-preview-content);
+  --srch-preview-fg:var(--float-preview-fg);
+  --srch-preview-muted:var(--float-preview-muted);
+  --srch-secondary:var(--float-secondary);
+  --srch-selected-fg:var(--float-selected-fg);
+  --tbl-bd:oklch(var(--ink) / 0.12);
+  --text-2xs:0.6875rem;
+  --text-3xs:0.625rem;
+  --text-base:0.875rem;
+  --text-body:1rem;
+  --text-lg:1.125rem;
+  --text-md:0.9375rem;
+  --text-sm:0.8125rem;
+  --text-title-lg:1.375rem;
+  --text-title-sm:1rem;
+  --text-xs:0.75rem;
+  --th-bg:oklch(var(--ink) / 0.04);
+  --th-tx:var(--fg-2);
+  --tint-md:rgba(var(--accent-rgb),0.10);
+  --tint-soft:rgba(var(--accent-rgb),0.06);
+  --tint-strong:rgba(var(--accent-rgb),0.14);
+  --toolbar-h:44px;
+  --topbar-h:40px;
+  --ul-mk:var(--prose-body);
+}
+:root[data-skin="default-dark"] {
+color-scheme:dark;
+  --accent:#5e6ad2;
+  --accent-fg:#ffffff;
+  --accent-hov:#7b86e8;
+  --accent-rgb:94,106,210;
+  --accent-text:#707ad7;
+  --bg:oklch(0.2146 0.004 var(--neutral-h));
+  --bq-tx:oklch(0.888 0.004 var(--neutral-h) / 0.85);
+  --canvas:#ffffff;
+  --cm-md-muted:var(--muted);
+  --cnt-tx:var(--muted);
+  --code-tx:var(--prose-body);
+  --control-active-bg-on-soft:oklch(0.3676 0.004 var(--neutral-h));
+  --cover-dir:var(--muted);
+  --fg:oklch(var(--ink));
+  --fg-2:oklch(0.805 0.004 var(--neutral-h));
+  --float-bd:var(--line-edge);
+  --float-shadow:var(--shadow-sm) var(--shadow-color);
+  --float-shadow-lg:var(--shadow-lg) var(--shadow-color);
+  --glass-bg:oklch(0.253 0.004 var(--neutral-h) / 0.62);
+  --h1:var(--fg);
+  --h2:var(--fg);
+  --h3:var(--fg);
+  --h4:var(--fg);
+  --h5:var(--prose-body);
+  --h6:var(--muted);
+  --highlight-bg:rgba(250,204,21,0.24);
+  --ink:0.965 0.004 var(--neutral-h);
+  --link:var(--fg);
+  --link-ul:var(--accent);
+  --link-ul-hov:var(--accent-hov);
+  --muted:oklch(0.68 0.004 var(--neutral-h));
+  --muted-soft:oklch(0.54 0.004 var(--neutral-h));
+  --neutral-h:275.2;
+  --pre-tx:oklch(0.945 0.004 var(--neutral-h));
+  --prose-body:oklch(0.888 0.004 var(--neutral-h));
+  --prose-em:var(--prose-body);
+  --prose-strong:var(--fg);
+  --s-err:#f87171;
+  --s-err-bd:rgba(248,113,113,0.35);
+  --s-err-bg:rgba(248,113,113,0.14);
+  --s-err-fg:var(--inverse-ink);
+  --s-ok:#34c481;
+  --s-ok-bd:rgba(39,166,68,0.4);
+  --s-ok-bg:rgba(39,166,68,0.16);
+  --s-ok-fg:var(--inverse-ink);
+  --s-warn:#eeae3a;
+  --s-warn-bd:rgba(251,191,36,0.36);
+  --s-warn-bg:rgba(251,191,36,0.14);
+  --s-warn-fg:var(--inverse-ink);
+  --scrollbar-thumb:oklch(var(--ink) / 0.10);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.20);
+  --seg-thumb:var(--contrast-bg);
+  --shadow-color:rgba(0,0,0,0.55);
+  --sheet-shadow:0 1px 4px rgba(0,0,0,0.30);
+  --shell-bg:oklch(0.253 0.010 var(--neutral-h));
+  --shell-glass-bg:oklch(0.253 0.010 var(--neutral-h) / 0.45);
+  --surface-2:oklch(0.2887 0.004 var(--neutral-h));
+  --surface-soft:oklch(0.253 0.004 var(--neutral-h));
+  --syn-builtin:#f7768e;
+  --syn-class:#73daca;
+  --syn-comment:#565f89;
+  --syn-const:#ff9e64;
+  --syn-def:#7aa2f7;
+  --syn-escape:#b4f9f8;
+  --syn-invalid:#db4b4b;
+  --syn-keyword:#bb9af7;
+  --syn-param:#e0af68;
+  --syn-property:#73daca;
+  --syn-string:#9ece6a;
+  --syn-type:#2ac3de;
+  --tab-act-bg:var(--surface-2);
+  --tab-act-shadow:inset 0 1px 0 oklch(var(--ink) / 0.06), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --td-tx:var(--prose-body);
+  --theme-ink-color:oklch(0.965 0.004 var(--neutral-h));
+}
+:root:not([data-skin]) {
+color-scheme:dark;
+  --accent:#5e6ad2;
+  --accent-fg:#ffffff;
+  --accent-hov:#7b86e8;
+  --accent-rgb:94,106,210;
+  --accent-text:#707ad7;
+  --bg:oklch(0.2146 0.004 var(--neutral-h));
+  --bq-tx:oklch(0.888 0.004 var(--neutral-h) / 0.85);
+  --canvas:#ffffff;
+  --cm-md-muted:var(--muted);
+  --cnt-tx:var(--muted);
+  --code-tx:var(--prose-body);
+  --control-active-bg-on-soft:oklch(0.3676 0.004 var(--neutral-h));
+  --cover-dir:var(--muted);
+  --fg:oklch(var(--ink));
+  --fg-2:oklch(0.805 0.004 var(--neutral-h));
+  --float-bd:var(--line-edge);
+  --float-shadow:var(--shadow-sm) var(--shadow-color);
+  --float-shadow-lg:var(--shadow-lg) var(--shadow-color);
+  --glass-bg:oklch(0.253 0.004 var(--neutral-h) / 0.62);
+  --h1:var(--fg);
+  --h2:var(--fg);
+  --h3:var(--fg);
+  --h4:var(--fg);
+  --h5:var(--prose-body);
+  --h6:var(--muted);
+  --highlight-bg:rgba(250,204,21,0.24);
+  --ink:0.965 0.004 var(--neutral-h);
+  --link:var(--fg);
+  --link-ul:var(--accent);
+  --link-ul-hov:var(--accent-hov);
+  --muted:oklch(0.68 0.004 var(--neutral-h));
+  --muted-soft:oklch(0.54 0.004 var(--neutral-h));
+  --neutral-h:275.2;
+  --pre-tx:oklch(0.945 0.004 var(--neutral-h));
+  --prose-body:oklch(0.888 0.004 var(--neutral-h));
+  --prose-em:var(--prose-body);
+  --prose-strong:var(--fg);
+  --s-err:#f87171;
+  --s-err-bd:rgba(248,113,113,0.35);
+  --s-err-bg:rgba(248,113,113,0.14);
+  --s-err-fg:var(--inverse-ink);
+  --s-ok:#34c481;
+  --s-ok-bd:rgba(39,166,68,0.4);
+  --s-ok-bg:rgba(39,166,68,0.16);
+  --s-ok-fg:var(--inverse-ink);
+  --s-warn:#eeae3a;
+  --s-warn-bd:rgba(251,191,36,0.36);
+  --s-warn-bg:rgba(251,191,36,0.14);
+  --s-warn-fg:var(--inverse-ink);
+  --scrollbar-thumb:oklch(var(--ink) / 0.10);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.20);
+  --seg-thumb:var(--contrast-bg);
+  --shadow-color:rgba(0,0,0,0.55);
+  --sheet-shadow:0 1px 4px rgba(0,0,0,0.30);
+  --shell-bg:oklch(0.253 0.010 var(--neutral-h));
+  --shell-glass-bg:oklch(0.253 0.010 var(--neutral-h) / 0.45);
+  --surface-2:oklch(0.2887 0.004 var(--neutral-h));
+  --surface-soft:oklch(0.253 0.004 var(--neutral-h));
+  --syn-builtin:#f7768e;
+  --syn-class:#73daca;
+  --syn-comment:#565f89;
+  --syn-const:#ff9e64;
+  --syn-def:#7aa2f7;
+  --syn-escape:#b4f9f8;
+  --syn-invalid:#db4b4b;
+  --syn-keyword:#bb9af7;
+  --syn-param:#e0af68;
+  --syn-property:#73daca;
+  --syn-string:#9ece6a;
+  --syn-type:#2ac3de;
+  --tab-act-bg:var(--surface-2);
+  --tab-act-shadow:inset 0 1px 0 oklch(var(--ink) / 0.06), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --td-tx:var(--prose-body);
+  --theme-ink-color:oklch(0.965 0.004 var(--neutral-h));
+}
+:root[data-skin="default-light"] {
+color-scheme:light;
+  --accent:#5e6ad2;
+  --accent-fg:#ffffff;
+  --accent-hov:#4c56c8;
+  --accent-rgb:94,106,210;
+  --accent-text:var(--accent);
+  --bg:oklch(0.9854 0.003 var(--neutral-h));
+  --bq-tx:oklch(0.3694 0.008 var(--neutral-h) / 0.88);
+  --canvas:#ffffff;
+  --cm-md-muted:var(--muted-soft);
+  --cnt-tx:var(--muted);
+  --code-tx:var(--prose-body);
+  --control-active-bg-on-soft:var(--surface-2);
+  --cover-dir:var(--muted);
+  --fg:oklch(var(--ink));
+  --fg-2:oklch(0.4291 0.008 var(--neutral-h));
+  --float-bd:transparent;
+  --float-shadow:0 1px 3px oklch(var(--ink) / 0.08), 0 10px 32px oklch(var(--ink) / 0.14);
+  --float-shadow-lg:0 2px 6px oklch(var(--ink) / 0.08), 0 24px 64px oklch(var(--ink) / 0.18);
+  --glass-bg:oklch(0.9913 0.003 var(--neutral-h) / 0.62);
+  --h1:var(--fg);
+  --h2:var(--fg);
+  --h3:var(--fg);
+  --h4:var(--fg);
+  --h5:var(--prose-body);
+  --h6:var(--muted);
+  --highlight-bg:rgba(250,204,21,0.34);
+  --ink:0.2092 0.0061 var(--neutral-h);
+  --link:var(--fg);
+  --link-ul:var(--accent);
+  --link-ul-hov:var(--accent-hov);
+  --muted:oklch(0.5295 0.008 var(--neutral-h));
+  --muted-soft:oklch(0.7005 0.008 var(--neutral-h));
+  --neutral-h:275.2;
+  --pre-tx:var(--fg);
+  --prose-body:oklch(0.3694 0.008 var(--neutral-h));
+  --prose-em:var(--prose-body);
+  --prose-strong:var(--fg);
+  --s-err:#dc2626;
+  --s-err-bd:rgba(239,68,68,0.25);
+  --s-err-bg:rgba(239,68,68,0.06);
+  --s-err-fg:var(--canvas);
+  --s-ok:#059669;
+  --s-ok-bd:rgba(16,185,129,0.35);
+  --s-ok-bg:rgba(16,185,129,0.08);
+  --s-ok-fg:var(--canvas);
+  --s-warn:#d97706;
+  --s-warn-bd:rgba(217,119,6,0.26);
+  --s-warn-bg:rgba(217,119,6,0.07);
+  --s-warn-fg:var(--canvas);
+  --scrollbar-thumb:oklch(var(--ink) / 0.12);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
+  --seg-thumb:var(--contrast-bg);
+  --shadow-color:oklch(var(--ink) / 0.10);
+  --sheet-shadow:0 1px 4px oklch(var(--ink) / 0.08);
+  --shell-bg:oklch(0.962 0.009 var(--neutral-h));
+  --shell-glass-bg:oklch(0.985 0.009 var(--neutral-h) / 0.5);
+  --surface-2:oklch(0.9253 0.0055 var(--neutral-h));
+  --surface-soft:oklch(0.9617 0.003 var(--neutral-h));
+  --syn-builtin:#8c4351;
+  --syn-class:#33635c;
+  --syn-comment:#848cb1;
+  --syn-const:#965027;
+  --syn-def:#34548a;
+  --syn-escape:#0f4b6e;
+  --syn-invalid:#c53b53;
+  --syn-keyword:#5a4a78;
+  --syn-param:#8f5e15;
+  --syn-property:#33635c;
+  --syn-string:#385f0d;
+  --syn-type:#166775;
+  --tab-act-bg:var(--canvas);
+  --tab-act-shadow:0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
+  --td-tx:var(--prose-body);
+  --theme-ink-color:oklch(0.2092 0.0061 var(--neutral-h));
+}
+@media (prefers-color-scheme:light) { :root:not([data-skin]) {
+color-scheme:light;
+  --accent:#5e6ad2;
+  --accent-fg:#ffffff;
+  --accent-hov:#4c56c8;
+  --accent-rgb:94,106,210;
+  --accent-text:var(--accent);
+  --bg:oklch(0.9854 0.003 var(--neutral-h));
+  --bq-tx:oklch(0.3694 0.008 var(--neutral-h) / 0.88);
+  --canvas:#ffffff;
+  --cm-md-muted:var(--muted-soft);
+  --cnt-tx:var(--muted);
+  --code-tx:var(--prose-body);
+  --control-active-bg-on-soft:var(--surface-2);
+  --cover-dir:var(--muted);
+  --fg:oklch(var(--ink));
+  --fg-2:oklch(0.4291 0.008 var(--neutral-h));
+  --float-bd:transparent;
+  --float-shadow:0 1px 3px oklch(var(--ink) / 0.08), 0 10px 32px oklch(var(--ink) / 0.14);
+  --float-shadow-lg:0 2px 6px oklch(var(--ink) / 0.08), 0 24px 64px oklch(var(--ink) / 0.18);
+  --glass-bg:oklch(0.9913 0.003 var(--neutral-h) / 0.62);
+  --h1:var(--fg);
+  --h2:var(--fg);
+  --h3:var(--fg);
+  --h4:var(--fg);
+  --h5:var(--prose-body);
+  --h6:var(--muted);
+  --highlight-bg:rgba(250,204,21,0.34);
+  --ink:0.2092 0.0061 var(--neutral-h);
+  --link:var(--fg);
+  --link-ul:var(--accent);
+  --link-ul-hov:var(--accent-hov);
+  --muted:oklch(0.5295 0.008 var(--neutral-h));
+  --muted-soft:oklch(0.7005 0.008 var(--neutral-h));
+  --neutral-h:275.2;
+  --pre-tx:var(--fg);
+  --prose-body:oklch(0.3694 0.008 var(--neutral-h));
+  --prose-em:var(--prose-body);
+  --prose-strong:var(--fg);
+  --s-err:#dc2626;
+  --s-err-bd:rgba(239,68,68,0.25);
+  --s-err-bg:rgba(239,68,68,0.06);
+  --s-err-fg:var(--canvas);
+  --s-ok:#059669;
+  --s-ok-bd:rgba(16,185,129,0.35);
+  --s-ok-bg:rgba(16,185,129,0.08);
+  --s-ok-fg:var(--canvas);
+  --s-warn:#d97706;
+  --s-warn-bd:rgba(217,119,6,0.26);
+  --s-warn-bg:rgba(217,119,6,0.07);
+  --s-warn-fg:var(--canvas);
+  --scrollbar-thumb:oklch(var(--ink) / 0.12);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
+  --seg-thumb:var(--contrast-bg);
+  --shadow-color:oklch(var(--ink) / 0.10);
+  --sheet-shadow:0 1px 4px oklch(var(--ink) / 0.08);
+  --shell-bg:oklch(0.962 0.009 var(--neutral-h));
+  --shell-glass-bg:oklch(0.985 0.009 var(--neutral-h) / 0.5);
+  --surface-2:oklch(0.9253 0.0055 var(--neutral-h));
+  --surface-soft:oklch(0.9617 0.003 var(--neutral-h));
+  --syn-builtin:#8c4351;
+  --syn-class:#33635c;
+  --syn-comment:#848cb1;
+  --syn-const:#965027;
+  --syn-def:#34548a;
+  --syn-escape:#0f4b6e;
+  --syn-invalid:#c53b53;
+  --syn-keyword:#5a4a78;
+  --syn-param:#8f5e15;
+  --syn-property:#33635c;
+  --syn-string:#385f0d;
+  --syn-type:#166775;
+  --tab-act-bg:var(--canvas);
+  --tab-act-shadow:0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
+  --td-tx:var(--prose-body);
+  --theme-ink-color:oklch(0.2092 0.0061 var(--neutral-h));
+} }
+:root[data-skin="paper"] {
+color-scheme:light;
+  --accent:#45634F;
+  --accent-fg:#FDFBF7;
+  --accent-hov:#344E3D;
+  --accent-rgb:69,99,79;
+  --accent-text:var(--accent);
+  --activity-low:#C6D6C1;
+  --activity-mid:#A5BCA1;
+  --bg:#F8F6F0;
+  --bq-tx:#625A4C;
+  --canvas:#FDFBF7;
+  --cm-md-muted:var(--muted-soft);
+  --cnt-tx:var(--muted);
+  --code-tx:var(--prose-body);
+  --control-active-bg-on-soft:#DDE5D9;
+  --control-selected-bg:#DDE5D9;
+  --cover-dir:var(--muted);
+  --data-amber:#BE984E;
+  --data-blue:#648DA8;
+  --data-coral:#BB795E;
+  --data-cyan:#659B9A;
+  --data-green:#71946B;
+  --data-lime:#A4AC65;
+  --data-neutral:#969184;
+  --data-olive:#96905E;
+  --data-plum:#A37399;
+  --data-rose:#B8798C;
+  --data-violet:#9380AC;
+  --fg:#352E27;
+  --fg-2:#595146;
+  --float-bd:rgba(53,46,39,0.12);
+  --float-bg:#FDFBF7;
+  --float-divider:rgba(53,46,39,0.08);
+  --float-overlay-bg:rgba(53,46,39,0.10);
+  --float-preview-bg:#F8F6F0;
+  --float-selected-bg:#EBEFE6;
+  --float-shadow:0 1px 3px rgba(53,46,39,0.06), 0 10px 32px rgba(53,46,39,0.12);
+  --float-shadow-lg:0 2px 6px rgba(53,46,39,0.06), 0 24px 64px rgba(53,46,39,0.16);
+  --glass-bg:rgba(253,251,247,0.98);
+  --h1:var(--fg);
+  --h2:var(--fg);
+  --h3:var(--fg);
+  --h4:var(--fg);
+  --h5:var(--prose-body);
+  --h6:var(--muted);
+  --highlight-bg:#EDE0AF;
+  --ink:0.309 0.016 69;
+  --link:var(--fg);
+  --link-ul:var(--accent);
+  --link-ul-hov:var(--accent-hov);
+  --list-bg:#F0ECE2;
+  --list-item-hover-bg:#E7E8DC;
+  --list-item-press-bg:#CFDCCB;
+  --list-item-selected-bg:#DDE5D9;
+  --muted:#62594E;
+  --muted-soft:#686257;
+  --nav-act:#D6D2C5;
+  --neutral-h:69;
+  --pre-tx:var(--fg);
+  --prose-body:#3D362E;
+  --prose-em:var(--prose-body);
+  --prose-strong:var(--fg);
+  --s-err:#AE4339;
+  --s-err-bd:rgba(174,67,57,0.28);
+  --s-err-bg:rgba(174,67,57,0.07);
+  --s-err-fg:var(--canvas);
+  --s-ok:#42654B;
+  --s-ok-bd:rgba(66,101,75,0.30);
+  --s-ok-bg:rgba(66,101,75,0.08);
+  --s-ok-fg:var(--canvas);
+  --s-warn:#8A5B20;
+  --s-warn-bd:rgba(138,91,32,0.28);
+  --s-warn-bg:rgba(138,91,32,0.08);
+  --s-warn-fg:var(--canvas);
+  --scrollbar-thumb:oklch(var(--ink) / 0.12);
+  --scrollbar-thumb-hov:oklch(var(--ink) / 0.24);
+  --seg-thumb:var(--contrast-bg);
+  --shadow-color:rgba(53,46,39,0.10);
+  --sheet-shadow:0 1px 4px rgba(53,46,39,0.08);
+  --shell-bg:#E4DFD3;
+  --shell-glass-bg:rgba(228,223,211,0.96);
+  --surface-2:#E4DED1;
+  --surface-soft:#EFEAE0;
+  --syn-builtin:#8B4D51;
+  --syn-class:#52633E;
+  --syn-comment:#6C655A;
+  --syn-const:#8D542D;
+  --syn-def:#45647B;
+  --syn-escape:#3C6870;
+  --syn-invalid:#A53C3C;
+  --syn-keyword:#75546B;
+  --syn-param:#80602C;
+  --syn-property:#52633E;
+  --syn-string:#496346;
+  --syn-type:#356964;
+  --tab-act-bg:var(--canvas);
+  --tab-act-shadow:0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06);
+  --td-tx:var(--prose-body);
+  --theme-ink-color:oklch(0.309 0.016 69);
+}
     *:focus-visible {
       outline: 2px solid color-mix(in srgb, var(--accent-focus) 50%, transparent);
       outline-offset: 1px;
@@ -288,3 +611,5 @@
         --motion-fast:0.01ms; --motion-base:0.01ms; --motion-slow:0.01ms; --motion-view:0.01ms;
       }
     }
+
+:root[data-appearance-pending] { visibility:hidden; }

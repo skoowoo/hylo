@@ -1,61 +1,25 @@
-{{/* Appearance tab: theme, accent, sidebar and line-break preferences. */}}
+{{/* Appearance and writing preferences. */}}
           <div class="settings-page" x-show="tab === 'appearance'">
             <div class="settings-body">
               <div class="settings-list">
                 <div class="settings-row">
-                  <div>
-                    <span class="settings-label">Theme</span>
-                    <span class="settings-desc">Light, dark, or match your system setting.</span>
-                  </div>
+                  <div><span class="settings-label">Appearance</span><span class="settings-desc">Use light, dark, or follow your system.</span></div>
+                  <div class="settings-row-ctrl"><div class="seg">
+                    <button class="seg-btn" :class="{active: appearance.mode==='light'}" :disabled="appearanceBusy" @click="setAppearance({mode:'light'})">Light</button>
+                    <button class="seg-btn" :class="{active: appearance.mode==='dark'}" :disabled="appearanceBusy" @click="setAppearance({mode:'dark'})">Dark</button>
+                    <button class="seg-btn" :class="{active: appearance.mode==='system'}" :disabled="appearanceBusy" @click="setAppearance({mode:'system'})">System</button>
+                  </div></div>
+                </div>
+                <div class="settings-row">
+                  <div><span class="settings-label">Light theme</span><span class="settings-desc">A complete palette for light appearance.</span></div>
                   <div class="settings-row-ctrl">
-                    <div class="seg">
-                      <button class="seg-btn" :class="{active: themePref==='light'}" @click="setTheme('light')">Light</button>
-                      <button class="seg-btn" :class="{active: themePref==='dark'}" @click="setTheme('dark')">Dark</button>
-                      <button class="seg-btn" :class="{active: themePref==='auto'}" @click="setTheme('auto')">Auto</button>
-                    </div>
+{{template "cselect-open" `themeName('light')`}}<template x-for="theme in themesFor('light')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.lightTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; setAppearance({lightTheme:theme.id})"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
                   </div>
                 </div>
                 <div class="settings-row">
-                  <div>
-                    <span class="settings-label">Accent color</span>
-                    <span class="settings-desc">Buttons, links and text selection.</span>
-                  </div>
+                  <div><span class="settings-label">Dark theme</span><span class="settings-desc">A complete palette for dark appearance.</span></div>
                   <div class="settings-row-ctrl">
-                    <div class="accent-swatches" role="radiogroup" aria-label="Accent color">
-                      <template x-for="p in accentPresets" :key="p.id">
-                        <button type="button" class="accent-swatch" role="radio"
-                                :class="{active: accentPref===p.id}" :aria-checked="accentPref===p.id"
-                                :style="'--sw:' + p.a" :title="p.name" :aria-label="p.name"
-                                @click="setAccent(p.id)"></button>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <div class="settings-row">
-                  <div>
-                    <span class="settings-label">Highlight color</span>
-                    <span class="settings-desc">Background color for ==highlighted== text.</span>
-                  </div>
-                  <div class="settings-row-ctrl">
-                    <div class="accent-swatches" role="radiogroup" aria-label="Highlight color">
-                      <template x-for="p in highlightPresets" :key="p.id">
-                        <button type="button" class="accent-swatch" role="radio"
-                                :class="{active: highlightPref===p.id}" :aria-checked="highlightPref===p.id"
-                                :style="'--sw:' + p.s" :title="p.name" :aria-label="p.name"
-                                @click="setHighlight(p.id)"></button>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <div class="settings-row">
-                  <div>
-                    <span class="settings-label">Sidebar tint</span>
-                    <span class="settings-desc">How much of the accent color tints the sidebar and the frame around your notes. The mark is the default; double-click to return to it.</span>
-                  </div>
-                  <div class="settings-row-ctrl">
-                    <input type="range" class="range" aria-label="Sidebar tint"
-                           :min="shell.tint.min" :max="shell.tint.max" step="0.05" :value="shellPref.tint" :style="shellMark('tint')"
-                           @input="setShell('tint', $event.target.value)" @dblclick="setShell('tint', shell.tint.def)">
+{{template "cselect-open" `themeName('dark')`}}<template x-for="theme in themesFor('dark')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.darkTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; setAppearance({darkTheme:theme.id})"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
                   </div>
                 </div>
                 <div class="settings-row">

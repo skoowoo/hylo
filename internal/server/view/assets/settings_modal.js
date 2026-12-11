@@ -22,15 +22,7 @@
       },
 
       async init() {
-        // Another same-origin view can change the accent; keep the picker's ring in step.
-        window.addEventListener('hylo:accent', () => {
-          var id = localStorage.getItem('hylo-accent');
-          this.accentPref = this.accentPresets.some(p => p.id === id) ? id : 'indigo';
-        });
-        window.addEventListener('hylo:highlight', () => {
-          var id = localStorage.getItem('hylo-highlight');
-          this.highlightPref = this.highlightPresets.some(p => p.id === id) ? id : 'yellow';
-        });
+        this.initAppearance();
         window.addEventListener('hylo:open-settings', (e) => {
           if (e.detail && e.detail.tab) this.tab = e.detail.tab;
           Alpine.store('settingsModal').open = true;
@@ -73,6 +65,8 @@
           this.loadTab(this.tab);
         });
       },
+
+      destroy() { if (this._appearanceUnsubscribe) this._appearanceUnsubscribe(); },
 
       async requestClose() {
         if (this.tab === 'agent-bots' && this.agentBotFormMode && !(await this.closeAgentBotForm())) return;

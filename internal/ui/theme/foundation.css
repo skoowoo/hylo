@@ -1,0 +1,24 @@
+    *:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--accent-focus) 50%, transparent);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+    /* Floor — component :active still wins by specificity. */
+    button:not(:disabled):active {
+      opacity: 0.85;
+    }
+    /* OS-level "reduce motion" (System Settings/Control Panel accessibility,
+       not an in-app toggle) — collapses every --motion-* duration app-wide in
+       one place, since virtually every transition/animation in the app is
+       already written against these tokens rather than a literal duration.
+       Not 0: a literal 0ms transition/animation doesn't fire transitionend/
+       animationend in some engines, and code elsewhere (e.g. home.js's
+       drag-to-move cleanup) depends on that event actually firing — 0.01ms
+       is imperceptible but still real enough to fire correctly. This mutes
+       the *motion*; it never removes the feedback itself (e.g. a failed
+       move still turns the card red, just without the animated shake). */
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --motion-fast:0.01ms; --motion-base:0.01ms; --motion-slow:0.01ms; --motion-view:0.01ms;
+      }
+    }

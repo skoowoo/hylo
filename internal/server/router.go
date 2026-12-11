@@ -194,6 +194,7 @@ func newRouter(
 	mux.HandleFunc("GET /notes/search", vh.SearchResults)
 	mux.HandleFunc("GET /home", vh.Home)
 	mux.HandleFunc("GET /dev/icons", vh.IconSpecimen)
+	mux.HandleFunc("GET /dev/themes", vh.ThemeSpecimen)
 	if mateStore != nil {
 		vh.SetPulse(rounds, mateStore, desk)
 	}

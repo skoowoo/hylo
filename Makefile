@@ -40,6 +40,7 @@ test:
 test-js:
 	cd editor && npm test
 	node --test "internal/server/view/assets/**/*.test.js"
+	node --test internal/ui/theme/runtime.test.js
 	cd editor && npm run test:e2e
 
 ## icons: compile internal/server/view/icons/*.svg into shared_icons_line.go
@@ -53,7 +54,7 @@ editor:
 
 ## desktop-ui: sync tokens, Alpine and fonts into the desktop shell page
 desktop-ui:
-	UPDATE_DESKTOP_TOKENS=1 go test ./internal/server/view -run TestDesktopShellTokens -count=1
+	UPDATE_DESKTOP_TOKENS=1 go test ./internal/server/view -run 'TestDesktop(ShellTokens|AppearanceRuntime)' -count=1
 	node desktop-tauri/scripts/sync-ui.mjs
 
 ## dist-all: build CLI archive, Clip extension zip, and the desktop DMG into ./dist, then checksum

@@ -1,7 +1,7 @@
 ---
 version: 1.0
 name: Hylo-design-system
-description: "Hylo's own dark-first UI system: a deep graphite canvas (#18191e), soft-white ink, every neutral on the accent's OKLCH hue at grey-safe chroma (hex values below are the default indigo), and a single lavender-blue accent (#5e6ad2) used scarcely — primary actions, focus rings, selected-state text, link emphasis. Depth comes from a surface ladder (bg → surface-soft → surface-2) and hairline borders, not shadows, except for a small set of floating layers (dialogs, popovers, the search overlay) that opt into a restrained lift-off shadow. Inter carries every weight of text, chrome-density type scale, tuned for a dense notes/agent app rather than a marketing page. A theme-invariant four-color identity palette marks people/entities; three semantic colors (ok/err/warn) mark status."
+description: "Hylo product UI: independent built-in light and dark themes own complete color palettes. Shared semantic tokens govern contrast actions, quiet selection, accents, content and data colors; typography, spacing and interaction stay consistent across themes."
 
 colors:
   accent: "#5e6ad2"
@@ -218,18 +218,18 @@ components:
 
 ## Overview
 
-Hylo's UI runs on a deep graphite canvas (`{colors.bg-dark}` #18191e) with soft-white ink (`{colors.fg-dark}` #f2f3f6) and a single chromatic accent, lavender-blue (`{colors.accent}` #5e6ad2). The accent is scarce by design: primary actions, focus rings, list/tab selected-state text, and link emphasis — never a section background or card fill.
+Hylo separates shared UI structure from independent built-in themes. Default Dark uses graphite and soft-white ink; Default Light uses cool near-neutral surfaces. Contrast tokens define primary actions and compact navigation, while theme-owned accents highlight links, focus and activity data. Theme reference values below describe the default designs, not restrictions on new themes.
 
 Depth is carried almost entirely by a **surface ladder** (`--bg` → `--surface-soft` → `--surface-2`) plus 1px hairline borders, not box-shadow. The one deliberate exception is a small set of floating layers — menus, popovers, the composer, dialogs, the settings modal, the search overlay — which opt into the float tokens (`--float-bd` + `--float-shadow{,-lg}`, see level 5 below) so a card reads as "off the surface" rather than a flat bordered rectangle. Everything else stays flat.
 
 Inter carries every weight of text, from modal titles down to 10px meta labels — there is no separate display/body family split; the type scale is tuned for a dense, chrome-heavy product (notes list, agent chat, graph, image grid) rather than a marketing page, so it tops out around 22px rather than a hero-sized display cut. JetBrains Mono covers code blocks and inline code.
 
-Dark is the shipped default (bare `:root`). Light is Hylo's own from-scratch adaptation of the same hue/radius/spacing system — cool near-neutral grays, not a warm cream/pure-black pairing — kept alive because a notes app (unlike a marketing page) needs a comfortable reading surface in bright rooms. The theme toggle (light/dark/auto) lives in Settings → Editor and is applied via `data-theme` on `<html>`, with an `auto` mode that follows the OS `prefers-color-scheme` live.
+Settings → Appearance selects `system/light/dark` and independent light/dark theme IDs. The shared runtime resolves both `data-theme` and `data-skin` before showing a desktop page. Each theme owns its accent, highlight, material, content and syntax palette.
 
 **Key Characteristics:**
 - **Dark-first graphite canvas** (`{colors.bg-dark}` #18191e) with a from-scratch light counterpart, not an afterthought palette swap.
-- **One neutral hue.** Every grey — surfaces, text, borders, in both themes — sits on the accent's OKLCH hue (`--accent-h`, 275.2 for the default indigo, switched with the accent preset) at grey-safe chroma (≤0.004 dark, ≤0.008 light; the home shell 0.010), so steps differ by lightness only and every preset still reads grey. Ink washes and hairlines are `oklch(var(--ink) / α)`, `--ink` being `--fg`'s components, so they follow the hue too. Mixing grey families (slate text on zinc chrome, pure #111 headings) or letting chroma climb with lightness is what makes greys look dirty.
-- **One chromatic accent** (`{colors.accent}` #5e6ad2) — used scarcely: primary CTA, focus ring, selected-state text, link emphasis.
+- **One neutral hue.** Every grey — surfaces, text, borders, in both themes — uses a dedicated neutral OKLCH hue (`--neutral-h`, 275.2 in the default themes, independent of the accent) at grey-safe chroma (≤0.004 dark, ≤0.008 light; the home shell 0.010), so steps differ by lightness only and both default palettes still read grey. Ink washes and hairlines are `oklch(var(--ink) / α)`, `--ink` being `--fg`'s components, so they follow the hue too. Mixing grey families (slate text on zinc chrome, pure #111 headings) or letting chroma climb with lightness is what makes greys look dirty.
+- **One chromatic accent** (`{colors.accent}` #5e6ad2) — used for links, focus and activity data; primary actions use contrast tokens.
 - Three-step surface ladder (bg → surface-soft → surface-2) carries hierarchy without shadow; shadow is reserved for floating layers only.
 - One continuous type family (Inter) across every size; no display/body split.
 - A theme-invariant four-color identity palette (`{colors.identity-cyan}`, `{colors.identity-pink}`, `{colors.identity-violet}`, `{colors.identity-green}`) marks "which person/entity", independent of "which mode".
@@ -241,10 +241,10 @@ Dark is the shipped default (bare `:root`). Light is Hylo's own from-scratch ada
 ### Brand & Accent
 - **Accent** (`{colors.accent}`): The one chromatic color in the system — primary buttons, focus rings, selected-tab/row text, link emphasis. List markers (bullet, number, task checkbox) use the body ink (`--prose-body`), not accent, in every surface; a checked box recedes to a `--muted-soft` fill so done items sit behind open ones.
 - **Accent Hover**: Lightens on dark (`{colors.accent-hov-dark}` #7b86e8), darkens on light (`{colors.accent-hov-light}` #4c56c8) — same hue, opposite direction per theme so it always reads as "brighter than resting state" against its own canvas.
-- **Customizable**: `{colors.accent}` is the default (indigo), not a constant. Settings → Appearance offers 8 luminance-matched presets (`internal/server/view/shared_accent.go`), applied as inline `--accent`/`--accent-rgb`/`--accent-hov` on `<html>` before first paint. Components must consume only these tokens (or `rgba(var(--accent-rgb), …)`) — never a literal accent hex — or the preset won't reach them. A new preset needs white text ≥4.5:1 on its accent.
-- **Accent Text** (`--accent-text`): Accent used as *text or icon color* on the canvas (links, active tab/row labels, badges). Equals `--accent` on light; on dark it is lifted to ≈4.6:1 (presets carry a `TextDark`), because the resting accent is tuned for white-on-fill (≥4.5:1) and reads dim as small text. Use `--accent` for fills, borders and rings, `--accent-text` for `color:`.
+- **Theme-owned**: accent, highlight and surface colors come from the selected built-in theme; native shell material is fixed by the desktop component. Components consume semantic tokens; see `internal/ui/theme/`.
+- **Accent Text** (`--accent-text`): Accent used as *text or icon color* on the canvas (links, active tab/row labels, badges). Equals `--accent` on light; the dark theme defines a lifted text color, because the resting accent is tuned for white-on-fill (≥4.5:1) and reads dim as small text. Use `--accent` for fills, borders and rings, `--accent-text` for `color:`.
 - **Accent Focus** (`{colors.accent-focus}`, always `var(--accent)`): The literal ring color for `:focus-visible` — 2px outline at 50% opacity, offset 1px. The one place the system uses anything resembling a glow.
-- **Selected surface** (`--control-active-bg` / `-fg`): Not an accent fill — steps up to `--surface-2` with full `--fg` text. This is the single treatment for "this tab/segment/row/toggle is currently selected" everywhere in the app (drawer tabs, segmented controls, search results, icon-toggle buttons). Primary-action buttons (compose, publish, save, send) use accent directly instead — never this pair.
+- **Selection and actions**: `--contrast-*` defines primary actions, compact navigation and segmented choices. `--control-selected-*` defines quiet list/menu/tool selection. Accent tokens remain available for focus, links and activity.
 - **Nav row wash** (`--nav-hov` / `--nav-act`, ink at 3% / 6%): the one exception — sidebar nav rows (`.side-nav-item`: home sidebar, settings tab list). Translucent, so the same rows read alike on the shell fill (`--shell-bg`) and on macOS sidebar glass; the selected row also carries full `--fg` text and a full-opacity icon.
 
 ### Surface
@@ -265,7 +265,7 @@ Three roles, split by what the text *is*, not how important it feels: the user's
 
 ### Semantic
 - **Success / Error / Warning**: Each ships as a triple — a bright running-text color, a low-opacity tinted background, and a matching-opacity border — for status pills, save-state indicators, and validation messages. When one of these needs to be a *solid fill* instead of running text (a handful of solid status buttons/pills), pair it with the matching `-fg` token (inverse ink), since the bright running-text tones are too light for white text on top.
-- **Identity Palette** (`{colors.identity-cyan}`, `{colors.identity-pink}`, `{colors.identity-violet}`, `{colors.identity-green}`): Theme-invariant — these mark "which thing" (an agent bot's assigned color, an entity-type chip in the graph), not "which mode", so they never re-tint between light and dark.
+- **Identity Palette** (`{colors.identity-cyan}`, `{colors.identity-pink}`, `{colors.identity-violet}`, `{colors.identity-green}`): These mark stable identity slots (an agent bot's assigned color or an entity-type chip), not interaction state. The default light/dark palettes share them; themes may override the slot colors while preserving their mapping.
 - **Overlay / Scrim**: Modal and drawer backdrops are always a fixed black veil (25% for dialogs, 20% for the drawer, 40% for the image lightbox) independent of theme — darkening a backdrop reads the same whether the surface above it is paper-white or near-black.
 
 ## Typography
@@ -431,14 +431,14 @@ Nothing else is rounded by default: a box that only clips or scrolls, a divider,
 ## Do's and Don'ts
 
 ### Do
-- Reserve `{colors.accent}` for primary actions, focus rings, selected-state text, and link emphasis only.
-- Make every neutral hover an ink wash (`--card-hov` 5%, `--icon-hov` 8%, `--nav-hov`, `--btn-bg-hov`); an accent tint on a grey surface reads as lavender (or orange, under another accent preset).
+- Use contrast tokens for primary actions, quiet selection tokens for content context, and accent tokens for links, focus and activity.
+- Make every neutral hover an ink wash (`--card-hov` 5%, `--icon-hov` 8%, `--nav-hov`, `--btn-bg-hov`); an accent tint on a grey surface reads as lavender (or another theme hue).
 - Use the three-step surface ladder (bg → surface-soft → surface-2) for hierarchy; don't skip a level.
 - Give every new shape its radius from the scale (`{rounded.md}` for controls, `{rounded.lg}`/`{rounded.xl}` for cards and panels); leave everything else square rather than writing `border-radius: 0`.
-- Keep the identity palette (cyan/pink/violet/green) theme-invariant — it marks "who/what", not "which mode".
+- Keep Bot and category identity meanings stable when authoring theme palettes.
 - Pair a semantic color's bright running-text tone with its own `-fg` token when using it as a solid fill, never with plain white/black.
 - Apply the shared `.icon-btn`/`.icon-btn-ghost`/`.seg`/`.seg-btn` components instead of a new per-page near-copy.
-- Build any new button from the `--btn-bg` / `--btn-bg-hov` / `--btn-bg-on` ladder; never add a border to one.
+- Use `--contrast-*` for primary buttons and the `--btn-bg` ladder for secondary buttons; never add a border to one.
 - Secondary detail for a floating menu (e.g. the editor's note Info) swaps into the same panel behind a `‹` back row rather than opening a second popover; label/value rows use `--muted-soft` / `--muted` with mono values.
 
 ### Don't
@@ -473,14 +473,19 @@ Four named curves pair with the durations above:
 
 A bespoke `@keyframes` animation (a shake, a fly-to-target) should still borrow its *duration* from `--motion-*` as a multiple (e.g. `calc(var(--motion-base) * 2)`) even when its own keyframe curve is too specific to generalize into `--ease-*` — durations drift into inconsistency far more easily than one-off curves do, since every new feature reinvents "how long," but rarely needs a genuinely new easing shape. Older bespoke multi-property choreography that predates this rule (the drawer's slide-in transform+opacity, zen-mode fades) still keeps its own hand-tuned durations outside the scale; it hasn't been retrofitted, not exempted.
 
-`prefers-reduced-motion: reduce` collapses all four duration tokens to ~0 globally (`shared_tokens.go`) — since virtually every transition in the app already reads its duration from these tokens rather than a literal value, this one override mutes motion app-wide without a per-component reduced-motion rule. It mutes the *motion* only; the underlying feedback (a color change, a state flip) still happens, just without the animated journey there. Motion with a literal duration or an infinite loop (spinners, shimmers) is caught by a fallback in `base.css` that cuts every animation and transition to ~0 and plays loops once.
+`prefers-reduced-motion: reduce` collapses all four duration tokens to ~0 globally (`internal/ui/theme/foundation.css`) — since virtually every transition in the app already reads its duration from these tokens rather than a literal value, this one override mutes motion app-wide without a per-component reduced-motion rule. It mutes the *motion* only; the underlying feedback (a color change, a state flip) still happens, just without the animated journey there. Motion with a literal duration or an infinite loop (spinners, shimmers) is caught by a fallback in `base.css` that cuts every animation and transition to ~0 and plays loops once.
 
 ## Theming
 
-- Dark values live on bare `:root` — the shipped default look.
-- Light values apply via an explicit `data-theme="light"` attribute on `<html>`, or automatically when the OS prefers light and no explicit choice has been made.
-- The user-facing toggle (Settings → Editor → Theme) stores `light` / `dark` / `auto` in `localStorage` and applies immediately pre-paint to avoid a flash of the wrong theme; `auto` keeps a live `prefers-color-scheme` listener so the page follows an OS change without a reload.
-- Component CSS should never hardcode a per-theme value — reference the Layer 2 semantic token and it re-themes automatically. Most `oklch(var(--ink) / α)` / `rgba(var(--accent-rgb), α)` tokens don't need restating per theme either: overriding the base `--ink` or RGB triple alone re-tints every derived token.
+Built-in themes are independent light or dark designs. Users choose an appearance mode (`system/light/dark`) and one theme for each mode; there are no independent accent, highlight or shell-tint preferences. The theme owns those values, the content/syntax palette, data colors and floating materials. Layout, type and motion remain shared design-system rules.
+
+`internal/ui/theme/` is the only source. The registry validates each JSON theme and generates CSS, the theme catalog and a shared runtime for Go pages and the Tauri shell. Roots expose both resolved `data-theme` and `data-skin`. Component CSS consumes semantic tokens and never branches on a theme ID. Neutral hue (`--neutral-h`) is independent from accent hue.
+
+Desktop preferences live in the native configuration; browser preferences use localStorage. Startup applies authoritative preferences before revealing a desktop page. `appearance:changed` updates non-CSS renderers without resetting their state. Unknown theme IDs fall back by mode without overwriting preferences.
+
+Theme authoring uses the versioned semantic JSON contract in `internal/ui/theme/contract.json`; generated Schema and `docs/theme-tokens.md` share this source. Theme JSON contains public role names, while the compiler preserves the renderer’s CSS names and derives primitive channels. Only 17 core roles are required; optional defaults depend on the mode, not another registered theme. See `docs/theme-development.md`.
+
+See [theme development](docs/theme-development.md) for the authoring contract, migration, generated resources and preview workflow.
 
 ## Platform Baseline
 

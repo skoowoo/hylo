@@ -57,6 +57,68 @@ pub struct ServerEntry {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Appearance {
+    pub mode: String,
+    pub light_theme: String,
+    pub dark_theme: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppearancePatch {
+    pub mode: Option<String>,
+    pub light_theme: Option<String>,
+    pub dark_theme: Option<String>,
+}
+
+impl AppearancePatch {
+    pub fn apply(self, current: &Appearance) -> Result<Appearance, String> {
+        let next = Appearance {
+            mode: self.mode.unwrap_or_else(|| current.mode.clone()),
+            light_theme: self
+                .light_theme
+                .unwrap_or_else(|| current.light_theme.clone()),
+            dark_theme: self
+                .dark_theme
+                .unwrap_or_else(|| current.dark_theme.clone()),
+        };
+        next.validate()?;
+        Ok(next)
+    }
+}
+
+impl Default for Appearance {
+    fn default() -> Self {
+        Self {
+            mode: "system".into(),
+            light_theme: "default-light".into(),
+            dark_theme: "default-dark".into(),
+        }
+    }
+}
+
+impl Appearance {
+    pub fn validate(&self) -> Result<(), String> {
+        if !matches!(self.mode.as_str(), "light" | "dark" | "system") {
+            return Err("invalid appearance mode".into());
+        }
+        for id in [&self.light_theme, &self.dark_theme] {
+            if id.is_empty()
+                || id.len() > 64
+                || !id.as_bytes()[0].is_ascii_lowercase()
+                || !id
+                    .bytes()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            {
+                return Err("invalid theme id".into());
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigFile {
     #[serde(default)]
@@ -72,15 +134,21 @@ pub struct ConfigFile {
     /// Missing means done: only a fresh install starts with it pending.
     #[serde(default)]
     pub onboarding: Onboarding,
-    /// The app's theme as the page last applied it: "dark", "light", or empty
-    /// for following the OS. Paints the shell page and native chrome before
-    /// any page loads, and seeds a page that has no theme of its own.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub theme: String,
-    /// Bumped when onboarding sets `theme`: a page adopts the shell's theme once
-    /// per seed, over any theme of its own.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub theme_seed: String,
+    #[serde(default, deserialize_with = "deserialize_appearance")]
+    pub appearance: Appearance,
+}
+
+fn deserialize_appearance<'de, D>(deserializer: D) -> Result<Appearance, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    let appearance = serde_json::from_value::<Appearance>(value).unwrap_or_default();
+    Ok(if appearance.validate().is_ok() {
+        appearance
+    } else {
+        Appearance::default()
+    })
 }
 
 /// "dark" / "light", or None for following the OS.
@@ -109,8 +177,7 @@ impl Default for ConfigFile {
             auto_start_server: true,
             notify: NotifySettings::default(),
             onboarding: Onboarding::default(),
-            theme: String::new(),
-            theme_seed: String::new(),
+            appearance: Appearance::default(),
         };
         cfg.ensure_valid();
         cfg
@@ -133,7 +200,13 @@ impl ConfigFile {
         let Ok(raw) = fs::read_to_string(path) else {
             return Self::default();
         };
-        let mut cfg: Self = serde_json::from_str(&raw).unwrap_or_default();
+        let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+        let mut cfg: Self = serde_json::from_value(value.clone()).unwrap_or_default();
+        if value.get("appearance").is_none() {
+            if let Some(mode @ ("light" | "dark")) = value.get("theme").and_then(|v| v.as_str()) {
+                cfg.appearance.mode = mode.into();
+            }
+        }
         cfg.ensure_valid();
         cfg
     }
@@ -390,5 +463,94 @@ mod tests {
         assert_eq!(mode, 0o600);
         assert_eq!(ConfigFile::load(&dir).servers.len(), 2);
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod appearance_tests {
+    use super::*;
+
+    #[test]
+    fn appearance_patch_keeps_independent_choices() {
+        let current = Appearance {
+            mode: "system".into(),
+            light_theme: "paper".into(),
+            dark_theme: "midnight".into(),
+        };
+        let next = AppearancePatch {
+            light_theme: Some("ivory".into()),
+            ..Default::default()
+        }
+        .apply(&current)
+        .unwrap();
+        assert_eq!(next.light_theme, "ivory");
+        assert_eq!(next.dark_theme, "midnight");
+        assert_eq!(next.mode, "system");
+        assert!(AppearancePatch {
+            mode: Some("auto".into()),
+            ..Default::default()
+        }
+        .apply(&current)
+        .is_err());
+        assert!(AppearancePatch {
+            dark_theme: Some("bad id".into()),
+            ..Default::default()
+        }
+        .apply(&current)
+        .is_err());
+    }
+
+    #[test]
+    fn invalid_appearance_preserves_other_saved_configuration() {
+        let dir =
+            std::env::temp_dir().join(format!("hylo-appearance-invalid-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut original = ConfigFile::default();
+        let remote = original
+            .add_remote(
+                "Saved vault",
+                "https://vault.example",
+                Some("test-key".into()),
+            )
+            .unwrap();
+        original.active_id = remote.id;
+        original.auto_start_server = false;
+        original.notify.sound_enabled = false;
+        let mut value = serde_json::to_value(&original).unwrap();
+        for appearance in [
+            serde_json::Value::Null,
+            serde_json::json!({"mode": "light", "lightTheme": null}),
+            serde_json::json!({"mode": 42}),
+            serde_json::json!({"mode": "unknown"}),
+            serde_json::json!({"lightTheme": "bad id"}),
+        ] {
+            value["appearance"] = appearance;
+            fs::write(config_path(&dir), serde_json::to_vec(&value).unwrap()).unwrap();
+            let loaded = ConfigFile::load(&dir);
+            assert_eq!(loaded, original);
+            loaded.save(&dir).unwrap();
+            assert_eq!(ConfigFile::load(&dir), original);
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn legacy_mode_migrates_and_serializes_only_the_new_model() {
+        let dir =
+            std::env::temp_dir().join(format!("hylo-appearance-migrate-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(config_path(&dir), r#"{"theme":"dark","themeSeed":"old"}"#).unwrap();
+        let mut config = ConfigFile::load(&dir);
+        assert_eq!(config.appearance.mode, "dark");
+        assert_eq!(config.appearance.light_theme, "default-light");
+        config.appearance.light_theme = "unavailable-light".into();
+        config.save(&dir).unwrap();
+        let loaded = ConfigFile::load(&dir);
+        assert_eq!(loaded.appearance.light_theme, "unavailable-light");
+        let raw: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(config_path(&dir)).unwrap()).unwrap();
+        assert!(raw.get("theme").is_none());
+        assert!(raw.get("themeSeed").is_none());
+        fs::remove_dir_all(dir).unwrap();
     }
 }

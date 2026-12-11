@@ -1,0 +1,1565 @@
+{
+  "version": 1,
+  "fixed": {
+    "--r-xs": "4px",
+    "--r-sm": "6px",
+    "--r-md": "8px",
+    "--r-lg": "12px",
+    "--r-xl": "16px",
+    "--r-full": "999px",
+    "--motion-fast": "100ms",
+    "--motion-base": "160ms",
+    "--motion-slow": "220ms",
+    "--motion-view": "320ms",
+    "--ease-standard": "ease",
+    "--ease-out": "cubic-bezier(0,0,.2,1)",
+    "--ease-in": "cubic-bezier(.4,0,1,1)",
+    "--ease-spring": "cubic-bezier(.34,1.56,.64,1)",
+    "--bd-w": "1px",
+    "--font-ui": "\"Inter\",\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif",
+    "--font-sans": "\"Inter\",\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif",
+    "--font-mono": "\"JetBrains Mono\",ui-monospace,monospace",
+    "--text-xs": "0.75rem",
+    "--text-sm": "0.8125rem",
+    "--text-base": "0.875rem",
+    "--text-md": "0.9375rem",
+    "--text-body": "1rem",
+    "--text-lg": "1.125rem",
+    "--text-title-sm": "1rem",
+    "--text-title-lg": "1.375rem",
+    "--text-2xs": "0.6875rem",
+    "--text-3xs": "0.625rem",
+    "--fw-regular": "400",
+    "--fw-medium": "500",
+    "--fw-semibold": "600",
+    "--lh-tight": "1.2",
+    "--lh-snug": "1.3",
+    "--lh-normal": "1.4",
+    "--lh-relaxed": "1.5",
+    "--space-xxs": "4px",
+    "--space-xs": "8px",
+    "--space-sm": "12px",
+    "--space-md": "16px",
+    "--space-lg": "24px",
+    "--space-xl": "32px",
+    "--space-xxl": "48px",
+    "--topbar-h": "40px",
+    "--toolbar-h": "44px",
+    "--action-btn-sz": "28px",
+    "--home-side-w": "220px",
+    "--btn-h": "32px",
+    "--btn-h-sm": "36px",
+    "--btn-h-xs": "28px",
+    "--card-note-h": "96px",
+    "--card-note-w-max": "210px",
+    "--shadow-xs": "0 1px 2px",
+    "--shadow-sm": "0 2px 5px",
+    "--shadow-md": "0 5px 14px",
+    "--shadow-lg": "0 14px 34px"
+  },
+  "tokens": {
+    "accent-color": {
+      "css": "--accent",
+      "type": "accent-color",
+      "group": "accent",
+      "description": "点缀主色，使用 #RGB 或 #RRGGBB。RGB 通道由编译器生成；更复杂的颜色可用于其他语义角色。",
+      "required": true
+    },
+    "accent-hover": {
+      "css": "--accent-hov",
+      "type": "color",
+      "group": "accent",
+      "description": "点缀色：accent-hover。",
+      "required": true
+    },
+    "accent-on-color": {
+      "css": "--accent-fg",
+      "type": "color",
+      "group": "accent",
+      "description": "点缀色实底上的文字和图标；应与 accent-color 配套设计。",
+      "required": true
+    },
+    "accent-text": {
+      "css": "--accent-text",
+      "type": "color",
+      "group": "accent",
+      "description": "点缀色：accent-text。",
+      "required": true
+    },
+    "action-primary-background": {
+      "css": "--contrast-bg",
+      "type": "color",
+      "group": "action",
+      "description": "主操作按钮与紧凑导航的反差背景。",
+      "default": "var(--fg)"
+    },
+    "action-primary-foreground": {
+      "css": "--contrast-fg",
+      "type": "color",
+      "group": "action",
+      "description": "主操作反差背景上的文字与图标。",
+      "default": "var(--bg)"
+    },
+    "action-primary-hover-background": {
+      "css": "--contrast-hov",
+      "type": "color",
+      "group": "action",
+      "description": "主操作悬停背景，保持反差前景可读。",
+      "default": "color-mix(in oklch, var(--fg) 88%, var(--bg))"
+    },
+    "action-primary-pressed-background": {
+      "css": "--contrast-press",
+      "type": "color",
+      "group": "action",
+      "description": "主操作按下背景，保持反差前景可读。",
+      "default": "color-mix(in oklch, var(--fg) 78%, var(--bg))"
+    },
+    "activity-low": {
+      "css": "--activity-low",
+      "type": "color",
+      "group": "activity",
+      "description": "少量记录对应的活跃背景，需与无记录表面有可辨差异。",
+      "default": "color-mix(in srgb, var(--accent) 20%, var(--surface-soft))"
+    },
+    "activity-mid": {
+      "css": "--activity-mid",
+      "type": "color",
+      "group": "activity",
+      "description": "中等记录密度对应的活跃背景，高密度默认使用 accent-color。",
+      "default": "color-mix(in srgb, var(--accent) 45%, var(--surface-soft))"
+    },
+    "badge-background": {
+      "css": "--cnt-bg",
+      "type": "color",
+      "group": "badge",
+      "description": "界面：badge-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.07)"
+    },
+    "badge-foreground": {
+      "css": "--cnt-tx",
+      "type": "color",
+      "group": "badge",
+      "description": "界面：badge-foreground。",
+      "modes": {
+        "dark": "var(--muted)",
+        "light": "var(--muted)"
+      }
+    },
+    "border-strong": {
+      "css": "--line-edge",
+      "type": "color",
+      "group": "border",
+      "description": "更明确的容器边缘与边框。",
+      "default": "oklch(var(--ink) / 0.12)"
+    },
+    "border-subtle": {
+      "css": "--line-hair",
+      "type": "color",
+      "group": "border",
+      "description": "低权重的分隔线与细边界。",
+      "default": "oklch(var(--ink) / 0.09)"
+    },
+    "bot-avatar-color-1": {
+      "css": "--bot0",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 1 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#99a2f5"
+    },
+    "bot-avatar-color-2": {
+      "css": "--bot1",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 2 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#99c1f5"
+    },
+    "bot-avatar-color-3": {
+      "css": "--bot2",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 3 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#99f5f1"
+    },
+    "bot-avatar-color-4": {
+      "css": "--bot3",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 4 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#99f5c6"
+    },
+    "bot-avatar-color-5": {
+      "css": "--bot4",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 5 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#f5d099"
+    },
+    "bot-avatar-color-6": {
+      "css": "--bot5",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 6 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#f5a999"
+    },
+    "bot-avatar-color-7": {
+      "css": "--bot6",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 7 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#f599bc"
+    },
+    "bot-avatar-color-8": {
+      "css": "--bot7",
+      "type": "color",
+      "group": "bot",
+      "description": "Bot 头像第 8 个身份色槽；槽位代表身份，不代表选中或状态。",
+      "default": "#c199f5"
+    },
+    "button-active-background": {
+      "css": "--btn-bg-on",
+      "type": "color",
+      "group": "button",
+      "description": "次要按钮的激活背景。",
+      "default": "oklch(var(--ink) / 0.15)"
+    },
+    "button-background": {
+      "css": "--btn-bg",
+      "type": "color",
+      "group": "button",
+      "description": "次要按钮的默认背景，主操作使用 action-primary 系列。",
+      "default": "oklch(var(--ink) / 0.06)"
+    },
+    "button-hover-background": {
+      "css": "--btn-bg-hov",
+      "type": "color",
+      "group": "button",
+      "description": "次要按钮的悬停背景。",
+      "default": "oklch(var(--ink) / 0.10)"
+    },
+    "card-background": {
+      "css": "--card-rest",
+      "type": "color",
+      "group": "card",
+      "description": "卡片：card-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.025)"
+    },
+    "card-hover-background": {
+      "css": "--card-hov",
+      "type": "color",
+      "group": "card",
+      "description": "卡片：card-hover-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.05)"
+    },
+    "color-black": {
+      "css": "--inverse-ink",
+      "type": "color",
+      "group": "color",
+      "description": "固定暗色端点，可用于状态前景；不代表主题正文颜色。",
+      "default": "#000000"
+    },
+    "color-white": {
+      "css": "--inverse-canvas",
+      "type": "color",
+      "group": "color",
+      "description": "固定亮色端点，可用于状态前景；不代表主题内容背景。",
+      "default": "#ffffff"
+    },
+    "content-background": {
+      "css": "--bg",
+      "type": "color",
+      "group": "content",
+      "description": "阅读与工作画布的背景；列表、浮层有独立背景，不能用它们替代。 与对应 foreground 保持可读对比。",
+      "required": true
+    },
+    "content-bullet-foreground": {
+      "css": "--ul-mk",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-bullet-foreground。",
+      "default": "var(--prose-body)"
+    },
+    "content-code-background": {
+      "css": "--code-bg",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-code-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.055)"
+    },
+    "content-code-block-foreground": {
+      "css": "--pre-tx",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-code-block-foreground。",
+      "modes": {
+        "dark": "oklch(0.945 0.004 var(--neutral-h))",
+        "light": "var(--fg)"
+      }
+    },
+    "content-code-foreground": {
+      "css": "--code-tx",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-code-foreground。",
+      "modes": {
+        "dark": "var(--prose-body)",
+        "light": "var(--prose-body)"
+      }
+    },
+    "content-emphasis-foreground": {
+      "css": "--prose-em",
+      "type": "color",
+      "group": "content",
+      "description": "正文斜体或强调文字的颜色，默认继承正文。",
+      "modes": {
+        "dark": "var(--prose-body)",
+        "light": "var(--prose-body)"
+      }
+    },
+    "content-foreground": {
+      "css": "--prose-body",
+      "type": "color",
+      "group": "content",
+      "description": "阅读正文颜色，Markdown、CodeMirror 与内容预览共用。",
+      "required": true
+    },
+    "content-heading-1-foreground": {
+      "css": "--h1",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H1 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-heading-2-foreground": {
+      "css": "--h2",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H2 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-heading-3-foreground": {
+      "css": "--h3",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H3 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-heading-4-foreground": {
+      "css": "--h4",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H4 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-heading-5-foreground": {
+      "css": "--h5",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H5 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--prose-body)",
+        "light": "var(--prose-body)"
+      }
+    },
+    "content-heading-6-foreground": {
+      "css": "--h6",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容中 H6 标题的文字颜色。",
+      "modes": {
+        "dark": "var(--muted)",
+        "light": "var(--muted)"
+      }
+    },
+    "content-highlight-background": {
+      "css": "--highlight-bg",
+      "type": "color",
+      "group": "content",
+      "description": "==高亮==文字的背景；同明暗分享卡片继承这个角色。",
+      "required": true
+    },
+    "content-link-foreground": {
+      "css": "--link",
+      "type": "color",
+      "group": "content",
+      "description": "正文链接的文字颜色。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-link-hover-underline": {
+      "css": "--link-ul-hov",
+      "type": "color",
+      "group": "content",
+      "description": "正文链接悬停时的下划线颜色。",
+      "modes": {
+        "dark": "var(--accent-hov)",
+        "light": "var(--accent-hov)"
+      }
+    },
+    "content-link-underline": {
+      "css": "--link-ul",
+      "type": "color",
+      "group": "content",
+      "description": "正文链接的下划线颜色。",
+      "modes": {
+        "dark": "var(--accent)",
+        "light": "var(--accent)"
+      }
+    },
+    "content-number-foreground": {
+      "css": "--ol-mk",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-number-foreground。",
+      "default": "var(--prose-body)"
+    },
+    "content-quote-border": {
+      "css": "--bq-bd",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-quote-border。",
+      "default": "rgba(var(--accent-rgb),0.55)"
+    },
+    "content-quote-foreground": {
+      "css": "--bq-tx",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-quote-foreground。",
+      "modes": {
+        "dark": "oklch(0.888 0.004 var(--neutral-h) / 0.85)",
+        "light": "oklch(0.3694 0.008 var(--neutral-h) / 0.88)"
+      }
+    },
+    "content-strong-foreground": {
+      "css": "--prose-strong",
+      "type": "color",
+      "group": "content",
+      "description": "正文加粗文字的颜色，默认使用主要文字。",
+      "modes": {
+        "dark": "var(--fg)",
+        "light": "var(--fg)"
+      }
+    },
+    "content-table-border": {
+      "css": "--tbl-bd",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-table-border。",
+      "default": "oklch(var(--ink) / 0.12)"
+    },
+    "content-table-foreground": {
+      "css": "--td-tx",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-table-foreground。",
+      "modes": {
+        "dark": "var(--prose-body)",
+        "light": "var(--prose-body)"
+      }
+    },
+    "content-table-heading-background": {
+      "css": "--th-bg",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-table-heading-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.04)"
+    },
+    "content-table-heading-foreground": {
+      "css": "--th-tx",
+      "type": "color",
+      "group": "content",
+      "description": "阅读内容：content-table-heading-foreground。",
+      "default": "var(--fg-2)"
+    },
+    "control-selected-background": {
+      "css": "--control-selected-bg",
+      "type": "color",
+      "group": "control",
+      "description": "分组控件等持续选中态的背景；与浮层快速移动的轻选中分开设计。",
+      "default": "var(--surface-2)",
+      "aliases": [
+        "--control-active-bg"
+      ]
+    },
+    "control-selected-foreground": {
+      "css": "--control-selected-fg",
+      "type": "color",
+      "group": "control",
+      "description": "控件选中态的文字与图标，与 control-selected-background 配套。",
+      "default": "var(--fg)",
+      "aliases": [
+        "--control-active-fg"
+      ]
+    },
+    "control-selected-on-subtle-background": {
+      "css": "--control-active-bg-on-soft",
+      "type": "color",
+      "group": "control",
+      "description": "控件：control-selected-on-subtle-background。 与对应 foreground 保持可读对比。",
+      "modes": {
+        "dark": "oklch(0.3676 0.004 var(--neutral-h))",
+        "light": "var(--surface-2)"
+      }
+    },
+    "data-amber": {
+      "css": "--data-amber",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 amber 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#c2a16b"
+    },
+    "data-blue": {
+      "css": "--data-blue",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 blue 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#819ac2"
+    },
+    "data-coral": {
+      "css": "--data-coral",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 coral 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#c08c7e"
+    },
+    "data-cyan": {
+      "css": "--data-cyan",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 cyan 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#76a8b5"
+    },
+    "data-green": {
+      "css": "--data-green",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 green 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#76aa96"
+    },
+    "data-lime": {
+      "css": "--data-lime",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 lime 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#a1ab76"
+    },
+    "data-neutral": {
+      "css": "--data-neutral",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 neutral 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#9a9fa9"
+    },
+    "data-olive": {
+      "css": "--data-olive",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 olive 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#a5a17a"
+    },
+    "data-plum": {
+      "css": "--data-plum",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 plum 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#ad8fba"
+    },
+    "data-rose": {
+      "css": "--data-rose",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 rose 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#b78ca7"
+    },
+    "data-violet": {
+      "css": "--data-violet",
+      "type": "color",
+      "group": "data",
+      "description": "图谱分类色板的 violet 色槽；用于节点与连线辨识，不用于交互状态。",
+      "default": "#9e91c1"
+    },
+    "editor-active-line-background": {
+      "css": "--cm-active-line",
+      "type": "color",
+      "group": "editor",
+      "description": "编辑器：editor-active-line-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.04)"
+    },
+    "editor-markup-foreground": {
+      "css": "--cm-md-muted",
+      "type": "color",
+      "group": "editor",
+      "description": "编辑器：editor-markup-foreground。",
+      "modes": {
+        "dark": "var(--muted)",
+        "light": "var(--muted-soft)"
+      }
+    },
+    "entity-type-background": {
+      "css": "--entity-type-bg",
+      "type": "color",
+      "group": "entity",
+      "description": "界面：entity-type-background。 与对应 foreground 保持可读对比。",
+      "default": "var(--p2)"
+    },
+    "floating-background": {
+      "css": "--float-bg",
+      "type": "color",
+      "group": "floating",
+      "description": "完整浮层的主表面；搜索的输入、结果和底栏共享这张表面。",
+      "default": "var(--glass-bg)"
+    },
+    "floating-border": {
+      "css": "--float-bd",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层外框颜色，可用透明色或轻边界。",
+      "modes": {
+        "dark": "var(--line-edge)",
+        "light": "transparent"
+      }
+    },
+    "floating-divider": {
+      "css": "--float-divider",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层内部的轻分隔线与预览边界。",
+      "default": "var(--line-hair)"
+    },
+    "floating-faint": {
+      "css": "--float-faint",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层中的弱提示文字。",
+      "default": "var(--muted-soft)"
+    },
+    "floating-foreground": {
+      "css": "--float-fg",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层主要文字，与 floating-background 配套。",
+      "default": "var(--fg)"
+    },
+    "floating-muted": {
+      "css": "--float-muted",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层中的辅助信息。",
+      "default": "var(--muted)"
+    },
+    "floating-preview-background": {
+      "css": "--float-preview-bg",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层内预览的第二层表面，应与浮层主背景保持接近。 与对应 foreground 保持可读对比。",
+      "default": "var(--surface-soft)"
+    },
+    "floating-preview-content": {
+      "css": "--float-preview-content",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层预览正文，默认继承 content-foreground。",
+      "default": "var(--prose-body)"
+    },
+    "floating-preview-foreground": {
+      "css": "--float-preview-fg",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层预览标题，与 floating-preview-background 配套。",
+      "default": "var(--fg)"
+    },
+    "floating-preview-muted": {
+      "css": "--float-preview-muted",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层预览的元信息。",
+      "default": "var(--muted)"
+    },
+    "floating-scrim": {
+      "css": "--float-overlay-bg",
+      "type": "color",
+      "group": "floating",
+      "description": "搜索等轻浮层背后的页面遮罩，区别于 modal-scrim。",
+      "default": "rgba(0,0,0,0.12)"
+    },
+    "floating-secondary": {
+      "css": "--float-secondary",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层中的次要文字。",
+      "default": "var(--fg-2)"
+    },
+    "floating-selected-background": {
+      "css": "--float-selected-bg",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层中快速移动的轻选中背景，与页面导航选中态分开设计。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.06)"
+    },
+    "floating-selected-foreground": {
+      "css": "--float-selected-fg",
+      "type": "color",
+      "group": "floating",
+      "description": "浮层：floating-selected-foreground。",
+      "default": "var(--fg)"
+    },
+    "floating-shadow": {
+      "css": "--float-shadow",
+      "type": "shadow",
+      "group": "floating",
+      "description": "常规浮层的完整 box-shadow 值，可包含多层阴影。",
+      "modes": {
+        "dark": "var(--shadow-sm) var(--shadow-color)",
+        "light": "0 1px 3px oklch(var(--ink) / 0.08), 0 10px 32px oklch(var(--ink) / 0.14)"
+      }
+    },
+    "floating-shadow-large": {
+      "css": "--float-shadow-lg",
+      "type": "shadow",
+      "group": "floating",
+      "description": "搜索等较大浮层的完整 box-shadow 值。",
+      "modes": {
+        "dark": "var(--shadow-lg) var(--shadow-color)",
+        "light": "0 2px 6px oklch(var(--ink) / 0.08), 0 24px 64px oklch(var(--ink) / 0.18)"
+      }
+    },
+    "focus-color": {
+      "css": "--accent-focus",
+      "type": "color",
+      "group": "focus",
+      "description": "键盘焦点的基准颜色，默认跟随点缀色。",
+      "default": "var(--accent)"
+    },
+    "glass-backdrop-filter": {
+      "css": "--glass-filter",
+      "type": "filter",
+      "group": "floating",
+      "description": "半透明表面的背景滤镜，如 blur(24px) saturate(1.6)。",
+      "default": "blur(24px) saturate(1.6)"
+    },
+    "icon-hover-background": {
+      "css": "--icon-hov",
+      "type": "color",
+      "group": "icon",
+      "description": "界面：icon-hover-background。 与对应 foreground 保持可读对比。",
+      "default": "oklch(var(--ink) / 0.08)"
+    },
+    "identity-color-1": {
+      "css": "--p0",
+      "type": "color",
+      "group": "identity",
+      "description": "实体身份分类的第 1 个稳定色槽，修改时保留槽位对应关系。",
+      "default": "#22d3ee"
+    },
+    "identity-color-2": {
+      "css": "--p1",
+      "type": "color",
+      "group": "identity",
+      "description": "实体身份分类的第 2 个稳定色槽，修改时保留槽位对应关系。",
+      "default": "#f472b6"
+    },
+    "identity-color-3": {
+      "css": "--p2",
+      "type": "color",
+      "group": "identity",
+      "description": "实体身份分类的第 3 个稳定色槽，修改时保留槽位对应关系。",
+      "default": "#a78bfa"
+    },
+    "identity-color-4": {
+      "css": "--p3",
+      "type": "color",
+      "group": "identity",
+      "description": "实体身份分类的第 4 个稳定色槽，修改时保留槽位对应关系。",
+      "default": "#34d399"
+    },
+    "image-busy-background": {
+      "css": "--img-busy-bg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-busy-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(0,0,0,0.25)"
+    },
+    "image-chip-background": {
+      "css": "--img-chip-bg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-chip-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(17,17,17,0.72)"
+    },
+    "image-control-background": {
+      "css": "--img-control-bg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-control-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(0,0,0,0.55)"
+    },
+    "image-control-foreground": {
+      "css": "--img-control-fg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-control-foreground。",
+      "default": "#fff"
+    },
+    "image-glass-background": {
+      "css": "--img-glass-bg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-glass-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(0,0,0,0.32)"
+    },
+    "image-select-background": {
+      "css": "--img-select-bg",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-select-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(0,0,0,0.28)"
+    },
+    "image-select-border": {
+      "css": "--img-select-border",
+      "type": "color",
+      "group": "image",
+      "description": "图片工具：image-select-border。",
+      "default": "rgba(255,255,255,0.72)"
+    },
+    "ink-color": {
+      "css": "--theme-ink-color",
+      "type": "ink-color",
+      "group": "ink",
+      "description": "界面墨色基准。使用完整 oklch(L C H) 颜色；透明墨色和边界由它派生，不需要填写通道元组。",
+      "required": true
+    },
+    "input-focus-ring": {
+      "css": "--input-focus-ring",
+      "type": "color",
+      "group": "input",
+      "description": "输入控件的轻焦点环颜色，通常带透明度。",
+      "default": "rgba(var(--accent-rgb),0.16)"
+    },
+    "lightbox-overlay-background": {
+      "css": "--lightbox-overlay-bg",
+      "type": "color",
+      "group": "lightbox",
+      "description": "界面：lightbox-overlay-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(0,0,0,0.4)"
+    },
+    "lightbox-viewer-background": {
+      "css": "--lightbox-viewer-bg",
+      "type": "color",
+      "group": "lightbox",
+      "description": "界面：lightbox-viewer-background。 与对应 foreground 保持可读对比。",
+      "default": "#0c0c0c"
+    },
+    "list-background": {
+      "css": "--list-bg",
+      "type": "color",
+      "group": "list",
+      "description": "导航与笔记列表的表面背景，不用于正文、图谱或整个搜索浮层。",
+      "default": "var(--bg)"
+    },
+    "list-faint-foreground": {
+      "css": "--list-faint",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航列表的弱提示文字，默认继承 text-faint。",
+      "default": "var(--muted-soft)"
+    },
+    "list-foreground": {
+      "css": "--list-fg",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航与列表表面的主要文字，默认继承 text-primary。",
+      "default": "var(--fg)"
+    },
+    "list-item-hover-background": {
+      "css": "--list-item-hover-bg",
+      "type": "color",
+      "group": "list",
+      "description": "笔记列表项的悬停背景。",
+      "default": "color-mix(in srgb, var(--fg) 3.5%, var(--list-bg))"
+    },
+    "list-item-pressed-background": {
+      "css": "--list-item-press-bg",
+      "type": "color",
+      "group": "list",
+      "description": "笔记列表项按下时的背景。",
+      "default": "color-mix(in srgb, var(--fg) 9%, var(--list-bg))"
+    },
+    "list-item-selected-background": {
+      "css": "--list-item-selected-bg",
+      "type": "color",
+      "group": "list",
+      "description": "笔记列表当前项的背景，与 list-item-selected-foreground 配套。",
+      "default": "color-mix(in srgb, var(--fg) 6%, var(--list-bg))"
+    },
+    "list-item-selected-foreground": {
+      "css": "--list-item-selected-fg",
+      "type": "color",
+      "group": "list",
+      "description": "列表选中项的标题文字，与 list-item-selected-background 配套。",
+      "default": "var(--list-fg)"
+    },
+    "list-muted-foreground": {
+      "css": "--list-muted",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航列表的元信息，默认继承 text-muted。",
+      "default": "var(--muted)"
+    },
+    "list-secondary-foreground": {
+      "css": "--list-fg-2",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航列表中的摘要文字，默认继承 text-secondary。",
+      "default": "var(--fg-2)"
+    },
+    "modal-backdrop-filter": {
+      "css": "--glass-scrim-filter",
+      "type": "filter",
+      "group": "modal",
+      "description": "对话框遮罩上的背景滤镜，支持 none。",
+      "default": "blur(3px)"
+    },
+    "modal-scrim": {
+      "css": "--overlay-bg",
+      "type": "color",
+      "group": "modal",
+      "description": "设置和对话框背后的遮罩颜色，区别于轻浮层遮罩。",
+      "default": "rgba(0,0,0,0.25)"
+    },
+    "navigation-child-icon-foreground": {
+      "css": "--nav-child-icon",
+      "type": "color",
+      "group": "navigation",
+      "description": "二级导航的文件夹或索引图标，默认跟随所在行文字，选中时继承选中文字。",
+      "default": "color-mix(in srgb, currentColor 72%, transparent)"
+    },
+    "navigation-foreground": {
+      "css": "--nav-fg",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航行的默认文字与图标颜色。",
+      "default": "oklch(var(--ink) / 0.82)"
+    },
+    "navigation-hover-background": {
+      "css": "--nav-hov",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航行的悬停背景。",
+      "default": "oklch(var(--ink) / 0.03)"
+    },
+    "navigation-selected-background": {
+      "css": "--nav-act",
+      "type": "color",
+      "group": "navigation",
+      "description": "导航行的持续选中背景，区别于列表项和浮层选中。",
+      "default": "oklch(var(--ink) / 0.06)"
+    },
+    "neutral-hue": {
+      "css": "--neutral-h",
+      "type": "number",
+      "group": "neutral",
+      "description": "中性色独立色相（0–360），与点缀色无关；用于默认中性表面和分享卡片。",
+      "required": true
+    },
+    "note-metadata-foreground": {
+      "css": "--cover-dir",
+      "type": "color",
+      "group": "note",
+      "description": "界面：note-metadata-foreground。",
+      "modes": {
+        "dark": "var(--muted)",
+        "light": "var(--muted)"
+      }
+    },
+    "scrollbar-thumb": {
+      "css": "--scrollbar-thumb",
+      "type": "color",
+      "group": "scrollbar",
+      "description": "滚动条滑块的默认颜色。",
+      "default": "oklch(var(--ink) / 0.10)",
+      "modes": {
+        "dark": "oklch(var(--ink) / 0.10)",
+        "light": "oklch(var(--ink) / 0.12)"
+      }
+    },
+    "scrollbar-thumb-hover": {
+      "css": "--scrollbar-thumb-hov",
+      "type": "color",
+      "group": "scrollbar",
+      "description": "滚动条滑块的悬停颜色。",
+      "default": "oklch(var(--ink) / 0.20)",
+      "modes": {
+        "dark": "oklch(var(--ink) / 0.20)",
+        "light": "oklch(var(--ink) / 0.24)"
+      }
+    },
+    "search-background": {
+      "css": "--srch-panel-bg",
+      "type": "color",
+      "group": "search",
+      "description": "整个搜索浮层的连续背景，输入、结果和底栏共享；默认继承 floating-background。 与对应 foreground 保持可读对比。",
+      "default": "var(--float-bg)"
+    },
+    "search-border": {
+      "css": "--srch-panel-bd",
+      "type": "color",
+      "group": "search",
+      "description": "搜索浮层外框颜色，默认继承 floating-border。",
+      "default": "var(--float-bd)"
+    },
+    "search-empty-foreground": {
+      "css": "--sr-em",
+      "type": "color",
+      "group": "search",
+      "description": "搜索空状态中的辅助文字颜色。",
+      "default": "var(--srch-muted)"
+    },
+    "search-faint": {
+      "css": "--srch-faint",
+      "type": "color",
+      "group": "search",
+      "description": "搜索弱提示文字，默认继承 floating-faint。",
+      "default": "var(--float-faint)"
+    },
+    "search-foreground": {
+      "css": "--srch-fg",
+      "type": "color",
+      "group": "search",
+      "description": "搜索主文字，默认继承 floating-foreground。",
+      "default": "var(--float-fg)"
+    },
+    "search-icon-foreground": {
+      "css": "--srch-ic",
+      "type": "color",
+      "group": "search",
+      "description": "搜索输入框前的图标颜色。",
+      "default": "var(--srch-muted)"
+    },
+    "search-metadata-foreground": {
+      "css": "--sr-dir",
+      "type": "color",
+      "group": "search",
+      "description": "搜索结果中的目录、来源等元信息颜色。",
+      "default": "var(--srch-muted)"
+    },
+    "search-muted": {
+      "css": "--srch-muted",
+      "type": "color",
+      "group": "search",
+      "description": "搜索辅助信息，默认继承 floating-muted。",
+      "default": "var(--float-muted)"
+    },
+    "search-placeholder-foreground": {
+      "css": "--srch-ph",
+      "type": "color",
+      "group": "search",
+      "description": "搜索输入框的占位文字颜色。",
+      "default": "var(--srch-faint)"
+    },
+    "search-preview-background": {
+      "css": "--srch-card-bg",
+      "type": "color",
+      "group": "search",
+      "description": "搜索预览表面，默认继承 floating-preview-background。",
+      "default": "var(--float-preview-bg)"
+    },
+    "search-preview-content": {
+      "css": "--srch-preview-content",
+      "type": "color",
+      "group": "search",
+      "description": "搜索预览正文，默认继承 floating-preview-content。",
+      "default": "var(--float-preview-content)"
+    },
+    "search-preview-foreground": {
+      "css": "--srch-preview-fg",
+      "type": "color",
+      "group": "search",
+      "description": "搜索预览标题，默认继承 floating-preview-foreground。",
+      "default": "var(--float-preview-fg)"
+    },
+    "search-preview-muted": {
+      "css": "--srch-preview-muted",
+      "type": "color",
+      "group": "search",
+      "description": "搜索预览的元信息。",
+      "default": "var(--float-preview-muted)"
+    },
+    "search-secondary": {
+      "css": "--srch-secondary",
+      "type": "color",
+      "group": "search",
+      "description": "搜索次要文字，默认继承 floating-secondary。",
+      "default": "var(--float-secondary)"
+    },
+    "search-selected-background": {
+      "css": "--srch-av",
+      "type": "color",
+      "group": "search",
+      "description": "搜索中当前键盘或鼠标目标的轻选中背景。",
+      "default": "var(--float-selected-bg)"
+    },
+    "search-selected-foreground": {
+      "css": "--srch-selected-fg",
+      "type": "color",
+      "group": "search",
+      "description": "搜索当前结果的文字，与 search-selected-background 配套。",
+      "default": "var(--float-selected-fg)"
+    },
+    "segment-selected-background": {
+      "css": "--seg-thumb",
+      "type": "color",
+      "group": "segment",
+      "description": "界面：segment-selected-background。 与对应 foreground 保持可读对比。",
+      "modes": {
+        "dark": "var(--contrast-bg)",
+        "light": "var(--contrast-bg)"
+      }
+    },
+    "shadow-color": {
+      "css": "--shadow-color",
+      "type": "color",
+      "group": "shadow",
+      "description": "通用阴影颜色；阴影几何尺寸由组件固定，浮层与工作区可覆盖完整 shadow 角色。",
+      "modes": {
+        "dark": "rgba(0,0,0,0.55)",
+        "light": "oklch(var(--ink) / 0.10)"
+      }
+    },
+    "shell-background": {
+      "css": "--shell-bg",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳：shell-background。 与对应 foreground 保持可读对比。",
+      "required": true
+    },
+    "shell-faint-foreground": {
+      "css": "--shell-faint",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳侧栏的弱提示文字。",
+      "default": "var(--muted-soft)"
+    },
+    "shell-foreground": {
+      "css": "--shell-fg",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳侧栏的主要文字，独立于实体阅读区设计。",
+      "default": "var(--fg)"
+    },
+    "shell-glass-background": {
+      "css": "--shell-glass-bg",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳：shell-glass-background。 与对应 foreground 保持可读对比。",
+      "required": true
+    },
+    "shell-icon-foreground": {
+      "css": "--shell-icon",
+      "type": "color",
+      "group": "shell",
+      "description": "展开侧栏主导航图标，默认跟随所在行的文字并适度减弱，选中时继承选中文字。",
+      "default": "color-mix(in srgb, currentColor 76%, transparent)"
+    },
+    "shell-muted-foreground": {
+      "css": "--shell-muted",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳侧栏的分组标题、数量与辅助信息；玻璃上应保证对比。",
+      "default": "var(--muted)"
+    },
+    "shell-secondary-foreground": {
+      "css": "--shell-secondary",
+      "type": "color",
+      "group": "shell",
+      "description": "外壳侧栏的次要文字。",
+      "default": "var(--fg-2)"
+    },
+    "shell-selected-background": {
+      "css": "--shell-selected-bg",
+      "type": "color",
+      "group": "shell",
+      "description": "展开侧栏当前导航项的背景；与页面列表和折叠导航的选中态分开。",
+      "default": "var(--nav-act)"
+    },
+    "shell-selected-border": {
+      "css": "--shell-selected-bd",
+      "type": "color",
+      "group": "shell",
+      "description": "展开侧栏当前导航项的轻边界，默认透明，不影响行尺寸。",
+      "default": "transparent"
+    },
+    "status-danger-background": {
+      "css": "--s-err-bg",
+      "type": "color",
+      "group": "status",
+      "description": "错误或危险状态的轻提示背景；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(248,113,113,0.14)",
+        "light": "rgba(239,68,68,0.06)"
+      }
+    },
+    "status-danger-border": {
+      "css": "--s-err-bd",
+      "type": "color",
+      "group": "status",
+      "description": "错误或危险状态的提示边界色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(248,113,113,0.35)",
+        "light": "rgba(239,68,68,0.25)"
+      }
+    },
+    "status-danger-color": {
+      "css": "--s-err",
+      "type": "color",
+      "group": "status",
+      "description": "错误或危险状态的文字与图标色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "#f87171",
+        "light": "#dc2626"
+      }
+    },
+    "status-danger-on-color": {
+      "css": "--s-err-fg",
+      "type": "color",
+      "group": "status",
+      "description": "错误或危险状态的实色状态上的文字与图标；前景与背景应成组检查。",
+      "modes": {
+        "dark": "var(--inverse-ink)",
+        "light": "var(--canvas)"
+      }
+    },
+    "status-success-background": {
+      "css": "--s-ok-bg",
+      "type": "color",
+      "group": "status",
+      "description": "成功状态的轻提示背景；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(39,166,68,0.16)",
+        "light": "rgba(16,185,129,0.08)"
+      }
+    },
+    "status-success-border": {
+      "css": "--s-ok-bd",
+      "type": "color",
+      "group": "status",
+      "description": "成功状态的提示边界色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(39,166,68,0.4)",
+        "light": "rgba(16,185,129,0.35)"
+      }
+    },
+    "status-success-color": {
+      "css": "--s-ok",
+      "type": "color",
+      "group": "status",
+      "description": "成功状态的文字与图标色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "#34c481",
+        "light": "#059669"
+      }
+    },
+    "status-success-on-color": {
+      "css": "--s-ok-fg",
+      "type": "color",
+      "group": "status",
+      "description": "成功状态的实色状态上的文字与图标；前景与背景应成组检查。",
+      "modes": {
+        "dark": "var(--inverse-ink)",
+        "light": "var(--canvas)"
+      }
+    },
+    "status-warning-background": {
+      "css": "--s-warn-bg",
+      "type": "color",
+      "group": "status",
+      "description": "警告状态的轻提示背景；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(251,191,36,0.14)",
+        "light": "rgba(217,119,6,0.07)"
+      }
+    },
+    "status-warning-border": {
+      "css": "--s-warn-bd",
+      "type": "color",
+      "group": "status",
+      "description": "警告状态的提示边界色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "rgba(251,191,36,0.36)",
+        "light": "rgba(217,119,6,0.26)"
+      }
+    },
+    "status-warning-color": {
+      "css": "--s-warn",
+      "type": "color",
+      "group": "status",
+      "description": "警告状态的文字与图标色；前景与背景应成组检查。",
+      "modes": {
+        "dark": "#eeae3a",
+        "light": "#d97706"
+      }
+    },
+    "status-warning-on-color": {
+      "css": "--s-warn-fg",
+      "type": "color",
+      "group": "status",
+      "description": "警告状态的实色状态上的文字与图标；前景与背景应成组检查。",
+      "modes": {
+        "dark": "var(--inverse-ink)",
+        "light": "var(--canvas)"
+      }
+    },
+    "surface-bright-background": {
+      "css": "--canvas",
+      "type": "color",
+      "group": "surface",
+      "description": "亮色底材，用于浅色活动标签页及部分状态前景，不是阅读区背景。 与对应 foreground 保持可读对比。",
+      "modes": {
+        "dark": "#ffffff",
+        "light": "#ffffff"
+      }
+    },
+    "surface-emphasis-background": {
+      "css": "--surface-2",
+      "type": "color",
+      "group": "surface",
+      "description": "比柔和表面更明确的背景层级，用于默认选中与激活状态。",
+      "required": true
+    },
+    "surface-glass-background": {
+      "css": "--glass-bg",
+      "type": "color",
+      "group": "surface",
+      "description": "公共半透明材质的底色；不支持模糊时组件会使用实体回退表面。",
+      "required": true
+    },
+    "surface-subtle-background": {
+      "css": "--surface-soft",
+      "type": "color",
+      "group": "surface",
+      "description": "输入、轻卡片与默认预览使用的柔和第二层表面。",
+      "required": true
+    },
+    "syntax-builtin": {
+      "css": "--syn-builtin",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：内建名称。",
+      "modes": {
+        "dark": "#f7768e",
+        "light": "#8c4351"
+      }
+    },
+    "syntax-class": {
+      "css": "--syn-class",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：类名。",
+      "modes": {
+        "dark": "#73daca",
+        "light": "#33635c"
+      }
+    },
+    "syntax-comment": {
+      "css": "--syn-comment",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：注释。",
+      "modes": {
+        "dark": "#565f89",
+        "light": "#848cb1"
+      }
+    },
+    "syntax-constant": {
+      "css": "--syn-const",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：常量与数字。",
+      "modes": {
+        "dark": "#ff9e64",
+        "light": "#965027"
+      }
+    },
+    "syntax-definition": {
+      "css": "--syn-def",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：定义名称。",
+      "modes": {
+        "dark": "#7aa2f7",
+        "light": "#34548a"
+      }
+    },
+    "syntax-escape": {
+      "css": "--syn-escape",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：转义序列。",
+      "modes": {
+        "dark": "#b4f9f8",
+        "light": "#0f4b6e"
+      }
+    },
+    "syntax-invalid": {
+      "css": "--syn-invalid",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：无效或错误语法。",
+      "modes": {
+        "dark": "#db4b4b",
+        "light": "#c53b53"
+      }
+    },
+    "syntax-keyword": {
+      "css": "--syn-keyword",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：关键字。",
+      "modes": {
+        "dark": "#bb9af7",
+        "light": "#5a4a78"
+      }
+    },
+    "syntax-parameter": {
+      "css": "--syn-param",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：参数。",
+      "modes": {
+        "dark": "#e0af68",
+        "light": "#8f5e15"
+      }
+    },
+    "syntax-property": {
+      "css": "--syn-property",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：属性名。",
+      "modes": {
+        "dark": "#73daca",
+        "light": "#33635c"
+      }
+    },
+    "syntax-string": {
+      "css": "--syn-string",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：字符串。",
+      "modes": {
+        "dark": "#9ece6a",
+        "light": "#385f0d"
+      }
+    },
+    "syntax-type": {
+      "css": "--syn-type",
+      "type": "color",
+      "group": "syntax",
+      "description": "代码语法高亮：类型。",
+      "modes": {
+        "dark": "#2ac3de",
+        "light": "#166775"
+      }
+    },
+    "tab-selected-background": {
+      "css": "--tab-act-bg",
+      "type": "color",
+      "group": "tab",
+      "description": "标签页：tab-selected-background。 与对应 foreground 保持可读对比。",
+      "modes": {
+        "dark": "var(--surface-2)",
+        "light": "var(--canvas)"
+      }
+    },
+    "tab-selected-shadow": {
+      "css": "--tab-act-shadow",
+      "type": "shadow",
+      "group": "tab",
+      "description": "标签页：tab-selected-shadow。",
+      "modes": {
+        "dark": "inset 0 1px 0 oklch(var(--ink) / 0.06), 0 1px 3px rgba(0, 0, 0, 0.28)",
+        "light": "0 1px 3px oklch(var(--ink) / 0.11), 0 0.5px 1px oklch(var(--ink) / 0.06)"
+      }
+    },
+    "text-faint": {
+      "css": "--muted-soft",
+      "type": "color",
+      "group": "text",
+      "description": "占位符与弱提示文字；用于更低的视觉权重，仍需检查小字号可读性。",
+      "required": true
+    },
+    "text-muted": {
+      "css": "--muted",
+      "type": "color",
+      "group": "text",
+      "description": "日期、来源等元信息，保留清晰可读的对比。",
+      "required": true
+    },
+    "text-primary": {
+      "css": "--fg",
+      "type": "color",
+      "group": "text",
+      "description": "界面标题和主要文字；默认继承 ink-color，可独立覆盖。",
+      "modes": {
+        "dark": "oklch(var(--ink))",
+        "light": "oklch(var(--ink))"
+      }
+    },
+    "text-secondary": {
+      "css": "--fg-2",
+      "type": "color",
+      "group": "text",
+      "description": "摘要与次要文字，视觉权重介于主要文字与元信息之间。",
+      "required": true
+    },
+    "text-selection-background": {
+      "css": "--selection-bg",
+      "type": "color",
+      "group": "text",
+      "description": "文字：text-selection-background。 与对应 foreground 保持可读对比。",
+      "default": "rgba(var(--accent-rgb),0.30)"
+    },
+    "tint-md": {
+      "css": "--tint-md",
+      "type": "color",
+      "group": "tint",
+      "description": "界面：tint-md。",
+      "default": "rgba(var(--accent-rgb),0.10)"
+    },
+    "tint-soft": {
+      "css": "--tint-soft",
+      "type": "color",
+      "group": "tint",
+      "description": "界面：tint-soft。",
+      "default": "rgba(var(--accent-rgb),0.06)"
+    },
+    "tint-strong": {
+      "css": "--tint-strong",
+      "type": "color",
+      "group": "tint",
+      "description": "界面：tint-strong。",
+      "default": "rgba(var(--accent-rgb),0.14)"
+    },
+    "workspace-shadow": {
+      "css": "--sheet-shadow",
+      "type": "shadow",
+      "group": "workspace",
+      "description": "主工作区纸面的完整 box-shadow 值。",
+      "modes": {
+        "dark": "0 1px 4px rgba(0,0,0,0.30)",
+        "light": "0 1px 4px oklch(var(--ink) / 0.08)"
+      }
+    }
+  }
+}

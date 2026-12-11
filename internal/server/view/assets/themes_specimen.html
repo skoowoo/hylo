@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head>{{template "head" "Hylo theme preview"}}
+<link rel="stylesheet" href="{{asset "bundle/home.css"}}">
+<style>
+.theme-specimen { padding: var(--space-lg); overflow: auto; }
+.theme-specimen-inner { max-width: 960px; margin: auto; display: grid; gap: var(--space-lg); }
+.theme-specimen-row { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; }
+.theme-specimen-panel { padding: var(--space-md); border-radius: var(--r-lg); background: var(--surface-soft); }
+.theme-specimen-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-md); }
+.theme-specimen .field-input { width: 100%; }
+.theme-specimen-swatch { width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--swatch); border: 1px solid var(--line-edge); }
+.theme-specimen-menu { position: static; width: 100%; max-height: none; }
+.theme-specimen small { color: var(--muted); }
+</style></head>
+<body><main class="theme-specimen"><div class="theme-specimen-inner">
+<div><h1>Theme preview</h1><small>Preview only. Your saved appearance stays unchanged.</small></div>
+<div class="theme-specimen-row">{{range .}}<button type="button" class="btn-outline" data-preview-theme="{{.ID}}">{{.Name}}</button>{{end}}</div>
+<div class="theme-specimen-row">
+<button class="btn-solid">Primary action</button><button class="btn-outline">Secondary</button><button class="btn-ghost">Quiet action</button><button class="btn-solid" disabled>Disabled</button><button class="btn-solid btn-solid--danger">Delete</button>
+<div class="seg"><button class="seg-btn active">Selected</button><button class="seg-btn">Other</button></div>
+</div>
+<div class="theme-specimen-grid">
+<section class="theme-specimen-panel"><h2>Controls</h2><input class="field-input" placeholder="Focus to inspect the ring"><div class="side-nav-item is-active">Selected navigation</div><div class="tag-list-row is-active">Selected tag</div><small>Secondary text · Quiet metadata</small></section>
+<section class="cselect-dropdown theme-specimen-menu"><button class="cselect-option sel"><span class="dot dot--fg cselect-option-dot"></span>Selected option</button><button class="cselect-option">Another option</button><div class="cselect-divider"></div><button class="cselect-option">Menu action</button></section>
+</div>
+<section class="prose theme-specimen-panel"><h2>Notes and code</h2><p>Readable body text, <strong>strong text</strong>, <em>emphasis</em>, <a href="#">a link</a> and <mark>highlighted text</mark>.</p><blockquote>A quiet quote on the same content palette.</blockquote><p><code>inlineCode()</code></p><pre><code><span style="color:var(--syn-keyword)">const</span> <span style="color:var(--syn-def)">theme</span> = <span style="color:var(--syn-string)">"Hylo"</span>; <span style="color:var(--syn-comment)">// syntax</span></code></pre></section>
+<section class="theme-specimen-row" aria-label="Activity and graph palette">
+<div class="theme-specimen-swatch" style="--swatch:var(--activity-low)"></div><div class="theme-specimen-swatch" style="--swatch:var(--activity-mid)"></div><div class="theme-specimen-swatch" style="--swatch:var(--accent)"></div>
+<div class="theme-specimen-swatch" style="--swatch:var(--data-blue)"></div><div class="theme-specimen-swatch" style="--swatch:var(--data-green)"></div><div class="theme-specimen-swatch" style="--swatch:var(--data-amber)"></div><div class="theme-specimen-swatch" style="--swatch:var(--data-violet)"></div>
+</section>
+</div></main><script>
+(function () {
+  var buttons = document.querySelectorAll('[data-preview-theme]');
+  function update(state) { buttons.forEach(function (button) { button.classList.toggle('active', button.dataset.previewTheme === state.theme.id); }); }
+  buttons.forEach(function (button) { button.addEventListener('click', function () { window.hyloAppearance.preview(button.dataset.previewTheme); }); });
+  window.hyloAppearance.subscribe(update);
+  if (window.hyloAppearance.snapshot) update(window.hyloAppearance.snapshot);
+})();
+</script></body></html>

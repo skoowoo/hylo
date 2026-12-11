@@ -134,6 +134,10 @@
        in the bottom row; only the middle nav list scrolls, so those rows
        stay put as the note list grows. */
     .home-side {
+      --fg: var(--shell-fg);
+      --fg-2: var(--shell-secondary);
+      --muted: var(--shell-muted);
+      --muted-soft: var(--shell-faint);
       flex: 0 0 var(--home-side-w); max-width: var(--home-side-w);
       display: flex; flex-direction: column;
       min-height: 0; overflow: hidden;
@@ -317,11 +321,19 @@
        resets their min size to 0, so an overflowing list would crush rows
        instead of scrolling. */
     .home-side-heading {
-      flex-shrink: 0; padding: 12px 10px 4px;
+      flex-shrink: 0; padding: var(--space-md) 10px 2px;
       /* A whole-pixel line keeps every row below it on whole pixels. */
       font-size: var(--text-2xs); font-weight: var(--fw-medium); line-height: round(var(--text-2xs) * var(--lh-normal), 1px);
       color: var(--muted);
       cursor: default; user-select: none;
+    }
+    .home-shell:not(.is-side-collapsed) .home-side-item > .side-nav-icon {
+      width: 16px; height: 16px;
+    }
+    .home-side-item > .side-nav-icon { color: var(--shell-icon); }
+    .home-shell:not(.is-side-collapsed) .home-side .side-nav-item.is-active {
+      background: var(--shell-selected-bg);
+      border-color: var(--shell-selected-bd);
     }
     .home-side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .home-side-count {
@@ -359,7 +371,7 @@
     .home-side-children-inner {
       min-height: 0; overflow: hidden;
       display: flex; flex-direction: column; gap: 2px;
-      padding-left: 12px;
+      padding-left: var(--space-md);
       opacity: 0; transition: opacity var(--motion-base) var(--ease-standard);
     }
     /* Vertical breathing room as clipped content, not padding: a 0fr row can't
@@ -369,19 +381,21 @@
     .home-side-children.is-open > .home-side-children-inner { opacity: 1; }
     /* One leading column for every child row (tab status, avatar, icon), so all titles line up. */
     .home-side-child-lead {
-      flex-shrink: 0; width: 20px; height: 20px;
+      flex-shrink: 0; width: 16px; height: 20px;
       display: flex; align-items: center; justify-content: center;
     }
     /* Colour, not opacity, for the same reason as .side-nav-icon. */
-    .home-side-child-icon { flex-shrink: 0; width: 14px; height: 14px; color: color-mix(in srgb, currentColor 50%, transparent); }
+    .home-side-child-icon { flex-shrink: 0; width: 14px; height: 14px; color: var(--nav-child-icon); }
     .home-side-child-icon > svg { display: block; width: 100%; height: 100%; }
     .home-side-child.is-active .home-side-child-icon { color: inherit; }
+    .home-side-children .home-side-child { color: var(--fg-2); }
+    .home-side-children .home-side-child:is(:hover, .is-active, .drag-over) { color: var(--fg); }
     .home-side-child-name {
       flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .home-side-child .home-side-count:not(.home-side-count--unread) { background: transparent; padding: 0; color: var(--muted); }
+    .home-side-child .home-side-count:not(.home-side-count--unread) { background: transparent; padding: 0; color: var(--muted); font-weight: var(--fw-regular); }
     .home-side-child.is-active .home-side-count:not(.home-side-count--unread) { color: inherit; }
-    .home-side-count--plain { background: transparent; padding: 0; color: var(--muted); font-weight: var(--fw-medium); }
+    .home-side-count--plain { background: transparent; padding: 0; color: var(--muted); font-weight: var(--fw-regular); }
 
     /* Drag-to-move drop target (home.js toggles .drag-over on dragenter/leave).
        Static, not a breathing/looping glow — an ambient animation here would
@@ -416,13 +430,20 @@
       contain: layout paint style;
       transition: width var(--pane-motion), flex-basis var(--pane-motion);
     }
-    .home-list-pane::after {
+    .surface-list, .shorts-side-pane {
+      --fg: var(--list-fg);
+      --fg-2: var(--list-fg-2);
+      --muted: var(--list-muted);
+      --muted-soft: var(--list-faint);
+    }
+    .surface-list { background: var(--list-bg); }
+    .surface-content { background: var(--bg); }
+    .surface-list::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
-      background: linear-gradient(to top, var(--bg), transparent);
+      background: linear-gradient(to top, var(--list-bg), transparent);
       pointer-events: none; z-index: 2;
     }
-    .home-shell.is-canvas-mode .home-list-pane::after,
-    .home-shell.is-graph-split .home-list-pane::after { display: none; }
+    .home-shell.is-canvas-mode .surface-list::after { display: none; }
     .home-shell.is-graph-split:not(.is-list-collapsed) .home-list-pane {
       flex: 0 0 var(--graph-w, 50%); width: var(--graph-w, 50%);
     }
@@ -679,7 +700,7 @@
       overscroll-behavior: contain;
     }
     .home-list-body .note-card {
-      --card-bg: var(--bg);
+      --card-bg: var(--list-bg);
       display: flex; align-items: flex-start; gap: 10px;
       padding: 10px 8px;
       border: none;
@@ -699,9 +720,9 @@
     .home-list-body .note-card.is-active::before,
     .home-list-body .note-card:hover + .note-card::before,
     .home-list-body .note-card.is-active + .note-card::before { opacity: 0; }
-    .home-list-body .note-card:hover { --card-bg: color-mix(in srgb, var(--fg) 3.5%, var(--bg)); background: var(--card-bg); }
-    .home-list-body .note-card:active { --card-bg: color-mix(in srgb, var(--fg) 9%, var(--bg)); opacity: 1; background: var(--card-bg); }
-    .home-list-body .note-card.is-active { --card-bg: color-mix(in srgb, var(--fg) 6%, var(--bg)); background: var(--card-bg); }
+    .home-list-body .note-card:hover { --card-bg: var(--list-item-hover-bg); background: var(--card-bg); }
+    .home-list-body .note-card:active { --card-bg: var(--list-item-press-bg); opacity: 1; background: var(--card-bg); }
+    .home-list-body .note-card.is-active { --fg: var(--list-item-selected-fg); --card-bg: var(--list-item-selected-bg); background: var(--card-bg); }
     .home-list-body .note-card-cover {
       position: relative; flex-shrink: 0;
       width: 52px; height: 52px; margin-top: 2px;

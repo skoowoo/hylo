@@ -552,8 +552,7 @@ export const livePreviewTheme = EditorView.theme({
 });
 
 // Code-fence tokens only — omit markdown structural tags (decorators.js owns those).
-// Tokyo Night palette via --syn-* (shared_tokens.go): dark on bare :root, Tokyo
-// Night Light under [data-theme="light"]. Fallbacks are the light values, per
+// Syntax colors follow the active theme through --syn-*. Fallbacks are the light values, per
 // this file's var()-fallback convention above.
 export const codeHighlightStyle = HighlightStyle.define([
   { tag: tags.keyword, color: 'var(--syn-keyword, #5a4a78)' },

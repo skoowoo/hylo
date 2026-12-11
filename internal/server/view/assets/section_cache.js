@@ -378,6 +378,7 @@ function __hyloSectionArrived(url, entry) {
     if (document.getElementById('graph-canvas')) {
       if (entry && entry.cy) {
         hd.cy = entry.cy;
+        hd.refreshGraphAppearance();
         __hyloSectionRestoreGraph(entry.cy, entry.zoom, entry.pan);
       } else {
         hd.loadGraph();

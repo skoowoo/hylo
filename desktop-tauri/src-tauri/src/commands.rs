@@ -3,10 +3,10 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::config::{ConfigFile, NotifySettings, LOCAL_ID};
+use crate::config::{Appearance, AppearancePatch, ConfigFile, NotifySettings, LOCAL_ID};
 use crate::local::{self, LocalServer, ProcessStatus};
 use crate::notify::{self, Notifier};
 use crate::server::{self, DiagPaths};
@@ -40,8 +40,10 @@ impl ShellState {
         f: impl FnOnce(&mut ConfigFile) -> Result<T, String>,
     ) -> Result<T, String> {
         let mut cfg = self.config.lock().map_err(|e| e.to_string())?;
-        let out = f(&mut cfg)?;
-        cfg.save(&self.data_dir)?;
+        let mut next = cfg.clone();
+        let out = f(&mut next)?;
+        next.save(&self.data_dir)?;
+        *cfg = next;
         Ok(out)
     }
 
@@ -214,23 +216,47 @@ async fn pick_folder(app: AppHandle, opts: Option<PickOpts>) -> PickResult {
 }
 
 #[tauri::command]
-fn set_view_bg_color(app: AppHandle, state: State<ShellState>, color: String, theme: String) {
-    let _ = color;
-    let parsed = crate::config::theme_choice(&theme);
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_theme(parsed);
+fn appearance_get(state: State<ShellState>) -> Result<Appearance, String> {
+    state.read_config(|cfg| cfg.appearance.clone())
+}
+
+#[tauri::command]
+fn appearance_set(
+    app: AppHandle,
+    state: State<ShellState>,
+    patch: AppearancePatch,
+) -> Result<Appearance, String> {
+    let appearance = state.edit_config(|cfg| {
+        let next = patch.apply(&cfg.appearance)?;
+        cfg.appearance = next.clone();
+        Ok(next)
+    })?;
+    let _ = app.emit("appearance-changed", &appearance);
+    Ok(appearance)
+}
+
+#[tauri::command]
+fn appearance_mode(
+    app: AppHandle,
+    state: State<ShellState>,
+    mode: String,
+) -> Result<(), String> {
+    let theme = crate::config::theme_choice(&mode).ok_or("invalid resolved appearance mode")?;
+    let follow_system = state.read_config(|cfg| cfg.appearance.mode == "system")?;
+    for window in app.webview_windows().values() {
+        window
+            .set_theme(if follow_system { None } else { Some(theme) })
+            .map_err(|err| err.to_string())?;
     }
-    // Every page load calls this; only a real change touches the file.
-    let theme = if parsed.is_some() {
-        theme
-    } else {
-        String::new()
-    };
-    if state.read_config(|cfg| cfg.theme != theme).unwrap_or(false) {
-        let _ = state.edit_config(|cfg| {
-            cfg.theme = theme;
-            Ok(())
-        });
+    Ok(())
+}
+
+// Older servers may still call this bridge; rendering must not persist preferences.
+#[tauri::command]
+fn set_view_bg_color(app: AppHandle, color: String, theme: String) {
+    let _ = color;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_theme(crate::config::theme_choice(&theme));
     }
 }
 
@@ -290,10 +316,7 @@ fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result
         .and_then(|s| s.to_str())
         .filter(|s| !s.is_empty() && *s != "." && *s != "..")
         .unwrap_or("hylo-share.png");
-    let dir = app
-        .path()
-        .download_dir()
-        .map_err(|e| e.to_string())?;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mut target = dir.join(safe_name);
     if target.exists() {
@@ -336,6 +359,9 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         restart_hylo_server,
         pick_folder,
         set_view_bg_color,
+        appearance_get,
+        appearance_set,
+        appearance_mode,
         set_window_button_visibility,
         notify_get_settings,
         notify_set_settings,

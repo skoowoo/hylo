@@ -1,6 +1,6 @@
 // Copies the app's vendored Alpine, fonts and agent logos into the shell
-// page, which the Hylo server does not serve. Design tokens come from a Go test instead
-// (TestDesktopShellTokens), since they live in Go source.
+// page, which the Hylo server does not serve. Theme CSS and runtime are
+// generated from internal/ui/theme by the desktop consistency tests.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

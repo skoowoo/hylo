@@ -9,7 +9,7 @@
     });
   }
   document.querySelectorAll('[data-theme-set]').forEach(function (b) {
-    b.addEventListener('click', function () { root.setAttribute('data-theme', b.dataset.themeSet); syncSeg(); });
+    b.addEventListener('click', function () { window.hyloAppearance.preview('default-' + b.dataset.themeSet); syncSeg(); });
   });
   syncSeg();
 

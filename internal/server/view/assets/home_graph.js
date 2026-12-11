@@ -27,18 +27,7 @@ function homeGraphMixin() {
         try { cytoscape.use(cytoscapeFcose); } catch (_) { /* already registered */ }
       }
       this._graphTooltip = document.getElementById('graph-tooltip');
-      window.addEventListener('hylo:accent', () => {
-        if (!this.cy) return;
-        var ink = __hyloGraphCssColor('--fg', '#202124');
-        var background = __hyloGraphCssColor('--bg', '#fafafb');
-        this._neutral = {fill: background, stroke: __hyloGraphCssColor('--line-edge', '#b8bbc2')};
-        this.cy.batch(() => this.cy.nodes().forEach((node) => {
-          node.data(this._nodeColors(node.data('entityType'), node.data('community'), node.data('communitySize')));
-        }));
-        this.cy.style().selector('node').style({'color': ink, 'text-shadow-color': background})
-          .selector('node:selected').style({'border-color': ink})
-          .selector('edge').style({'line-color': __hyloGraphCssColor('--muted', '#71717a', 0.24), 'target-arrow-color': __hyloGraphCssColor('--muted', '#71717a', 0.24)}).update();
-      });
+      window.addEventListener('appearance:changed', () => this.refreshGraphAppearance());
       // cytoscape caches its container size; refit once the split has
       // settled rather than redrawing every frame of its motion.
       window.addEventListener('hylo:split-settled', () => {
@@ -49,6 +38,19 @@ function homeGraphMixin() {
         if (node && !node.empty()) cy.animate({ center: { eles: node } }, { duration: 150 });
         else cy.fit(undefined, 28);
       });
+    },
+    refreshGraphAppearance() {
+      if (!this.cy) return;
+      this._readGraphColors();
+      var ink = __hyloGraphCssColor('--fg', '#202124');
+      var background = __hyloGraphCssColor('--bg', '#fafafb');
+      this._neutral = {fill: background, stroke: __hyloGraphCssColor('--line-edge', '#b8bbc2')};
+      this.cy.batch(() => this.cy.nodes().forEach((node) => {
+        node.data(this._nodeColors(node.data('entityType'), node.data('community'), node.data('communitySize')));
+      }));
+      this.cy.style().selector('node').style({'color': ink, 'text-shadow-color': background})
+        .selector('node:selected').style({'border-color': ink})
+        .selector('edge').style({'line-color': __hyloGraphCssColor('--muted', '#71717a', 0.24), 'target-arrow-color': __hyloGraphCssColor('--muted', '#71717a', 0.24)}).update();
     },
     async loadGraph() {
       this.loading = true;
@@ -120,16 +122,15 @@ function homeGraphMixin() {
       pane.openNoteInContentPane(path, label || path, true, false, false, false);
     },
 
-    _hexToRgba(hex, alpha) {
-      hex = hex.replace(/^#/, '');
-      if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
-      var r = parseInt(hex.slice(0, 2), 16);
-      var g = parseInt(hex.slice(2, 4), 16);
-      var b = parseInt(hex.slice(4, 6), 16);
-      return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-    },
-
     _graphColors: {},
+    _readGraphColors() {
+      ['blue', 'green', 'amber', 'coral', 'rose', 'violet', 'cyan', 'lime', 'plum', 'olive', 'neutral'].forEach((name) => {
+        this._graphColors[name] = {
+          fill: __hyloGraphCssColor('--data-' + name, '#9a9fa9', 0.30),
+          stroke: __hyloGraphCssColor('--data-' + name, '#9a9fa9'),
+        };
+      });
+    },
     _entityTypeColors: {
       'concept': 'amber', 'person': 'blue', 'product': 'green', 'company': 'coral',
       'project': 'violet', 'topic': 'rose', 'brand': 'coral', 'business-model': 'violet',
@@ -138,7 +139,7 @@ function homeGraphMixin() {
       'role': 'lime', 'market': 'amber', 'opensource-project': 'green', 'service': 'cyan',
       'event': 'rose', 'disease': 'coral', 'community': 'blue',
     },
-    _dataColor(name) { return this._graphColors[name] || '#9a9fa9'; },
+    _dataColor(name) { return this._graphColors[name] || {fill: 'rgba(154,159,169,0.3)', stroke: '#9a9fa9'}; },
     _tagPaletteColor(tag) {
       if (this._entityTypeColors[tag]) return this._dataColor(this._entityTypeColors[tag]);
       var palette = ['blue', 'rose', 'violet', 'green', 'amber', 'coral', 'cyan', 'lime'];
@@ -149,12 +150,12 @@ function homeGraphMixin() {
 
     _tagColor(tag) {
       if (!tag) return this._neutral.fill;
-      return this._hexToRgba(this._tagPaletteColor(tag), 0.30);
+      return this._tagPaletteColor(tag).fill;
     },
 
     _tagBorder(tag) {
       if (!tag) return this._neutral.stroke;
-      return this._tagPaletteColor(tag);
+      return this._tagPaletteColor(tag).stroke;
     },
 
     _clusterPalette: ['blue', 'rose', 'green', 'coral', 'violet', 'amber', 'cyan', 'plum', 'lime', 'olive'],
@@ -165,8 +166,7 @@ function homeGraphMixin() {
       if (this.graphColorMode === 'type') {
         return { fill: this._tagColor(entityType), stroke: this._tagBorder(entityType) };
       }
-      var hex = this._dataColor(communitySize > 1 ? this._clusterPalette[community] || 'neutral' : 'neutral');
-      return { fill: this._hexToRgba(hex, 0.30), stroke: hex };
+      return this._dataColor(communitySize > 1 ? this._clusterPalette[community] || 'neutral' : 'neutral');
     },
 
     setGraphColorMode(mode) {
@@ -197,9 +197,7 @@ function homeGraphMixin() {
       var self = this;
 
       var css = getComputedStyle(document.documentElement);
-      ['blue', 'green', 'amber', 'coral', 'rose', 'violet', 'cyan', 'lime', 'plum', 'olive', 'neutral'].forEach((name) => {
-        this._graphColors[name] = css.getPropertyValue('--data-' + name).trim() || '#9a9fa9';
-      });
+      this._readGraphColors();
       var nodeLabelColor = __hyloGraphCssColor('--fg', '#f4f4f5');
       var bgColor = __hyloGraphCssColor('--bg', '#0f0f0f');
       // Untyped nodes, read once per render rather than per node.

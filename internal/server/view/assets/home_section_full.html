@@ -1,4 +1,4 @@
-{{define "full"}}<div class="sec">
+{{define "full"}}<div class="sec {{if eq .View "graph"}}surface-content{{else}}surface-list{{end}}">
 <div class="home-list-head">
   <span class="home-list-title">{{.Title}}</span>
   <span class="home-list-count" id="home-list-count">{{.Count}}</span>

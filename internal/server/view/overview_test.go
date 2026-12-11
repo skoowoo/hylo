@@ -67,7 +67,7 @@ func TestOverviewDefaultAndContent(t *testing.T) {
 	}
 	out := string(html)
 	for _, want := range []string{
-		`class="sec ov-sec"`,
+		`class="sec surface-content ov-sec"`,
 		`class="ov-hero"`,
 		`class="ov-stat-rail"`,
 		`Finish overview dashboard`,

@@ -109,6 +109,16 @@
     restartServer: function (opts) {
       return invoke("restart_hylo_server", { opts: opts || {} });
     },
+    appearance: {
+      get: function () { return invoke("appearance_get"); },
+      set: function (patch) { return invoke("appearance_set", { patch: patch }); },
+      subscribe: function (callback) {
+        var events = window.__TAURI__ && window.__TAURI__.event;
+        if (!events) return;
+        return events.listen("appearance-changed", function (event) { callback(event.payload); }).catch(function () {});
+      },
+    },
+    setAppearanceMode: function (mode) { return invoke("appearance_mode", { mode: mode }); },
     setViewBgColor: function (color, theme) {
       return invoke("set_view_bg_color", { color: color, theme: theme || "" });
     },

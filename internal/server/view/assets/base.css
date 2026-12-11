@@ -551,7 +551,11 @@
     }
     /* Without a backdrop blur, glass would show sharp text through it: fall back to solid. */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      :root { --glass-bg: var(--surface-soft); }
+      :root, :root[data-skin] {
+        --glass-bg: var(--surface-soft);
+        --float-bg: var(--surface-soft);
+        --srch-panel-bg: var(--surface-soft);
+      }
     }
     /* Placed by __hyloCenterWhole (keys.js). */
     .dialog-card {

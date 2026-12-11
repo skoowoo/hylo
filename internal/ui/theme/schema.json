@@ -1,0 +1,1918 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "light",
+        "dark"
+      ]
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "tokens": {
+      "additionalProperties": false,
+      "properties": {
+        "accent-color": {
+          "description": "点缀主色，使用 #RGB 或 #RRGGBB。RGB 通道由编译器生成；更复杂的颜色可用于其他语义角色。",
+          "minLength": 1,
+          "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "type": "string"
+        },
+        "accent-hover": {
+          "description": "点缀色：accent-hover。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "accent-on-color": {
+          "description": "点缀色实底上的文字和图标；应与 accent-color 配套设计。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "accent-text": {
+          "description": "点缀色：accent-text。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "action-primary-background": {
+          "description": "主操作按钮与紧凑导航的反差背景。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "action-primary-foreground": {
+          "description": "主操作反差背景上的文字与图标。 可选。默认来源：继承或派生自 content-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "action-primary-hover-background": {
+          "description": "主操作悬停背景，保持反差前景可读。 可选。默认来源：继承或派生自 content-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "action-primary-pressed-background": {
+          "description": "主操作按下背景，保持反差前景可读。 可选。默认来源：继承或派生自 content-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "activity-low": {
+          "description": "少量记录对应的活跃背景，需与无记录表面有可辨差异。 可选。默认来源：继承或派生自 accent-color、surface-subtle-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "activity-mid": {
+          "description": "中等记录密度对应的活跃背景，高密度默认使用 accent-color。 可选。默认来源：继承或派生自 accent-color、surface-subtle-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "badge-background": {
+          "description": "界面：badge-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "badge-foreground": {
+          "description": "界面：badge-foreground。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "border-strong": {
+          "description": "更明确的容器边缘与边框。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "border-subtle": {
+          "description": "低权重的分隔线与细边界。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-1": {
+          "description": "Bot 头像第 1 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-2": {
+          "description": "Bot 头像第 2 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-3": {
+          "description": "Bot 头像第 3 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-4": {
+          "description": "Bot 头像第 4 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-5": {
+          "description": "Bot 头像第 5 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-6": {
+          "description": "Bot 头像第 6 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-7": {
+          "description": "Bot 头像第 7 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "bot-avatar-color-8": {
+          "description": "Bot 头像第 8 个身份色槽；槽位代表身份，不代表选中或状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "button-active-background": {
+          "description": "次要按钮的激活背景。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "button-background": {
+          "description": "次要按钮的默认背景，主操作使用 action-primary 系列。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "button-hover-background": {
+          "description": "次要按钮的悬停背景。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "card-background": {
+          "description": "卡片：card-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "card-hover-background": {
+          "description": "卡片：card-hover-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "color-black": {
+          "description": "固定暗色端点，可用于状态前景；不代表主题正文颜色。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "color-white": {
+          "description": "固定亮色端点，可用于状态前景；不代表主题内容背景。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-background": {
+          "description": "阅读与工作画布的背景；列表、浮层有独立背景，不能用它们替代。 与对应 foreground 保持可读对比。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-bullet-foreground": {
+          "description": "阅读内容：content-bullet-foreground。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-code-background": {
+          "description": "阅读内容：content-code-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-code-block-foreground": {
+          "description": "阅读内容：content-code-block-foreground。 可选。默认来源：继承或派生自 neutral-hue、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-code-foreground": {
+          "description": "阅读内容：content-code-foreground。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-emphasis-foreground": {
+          "description": "正文斜体或强调文字的颜色，默认继承正文。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-foreground": {
+          "description": "阅读正文颜色，Markdown、CodeMirror 与内容预览共用。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-1-foreground": {
+          "description": "阅读内容中 H1 标题的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-2-foreground": {
+          "description": "阅读内容中 H2 标题的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-3-foreground": {
+          "description": "阅读内容中 H3 标题的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-4-foreground": {
+          "description": "阅读内容中 H4 标题的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-5-foreground": {
+          "description": "阅读内容中 H5 标题的文字颜色。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-heading-6-foreground": {
+          "description": "阅读内容中 H6 标题的文字颜色。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-highlight-background": {
+          "description": "==高亮==文字的背景；同明暗分享卡片继承这个角色。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-link-foreground": {
+          "description": "正文链接的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-link-hover-underline": {
+          "description": "正文链接悬停时的下划线颜色。 可选。默认来源：继承或派生自 accent-hover。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-link-underline": {
+          "description": "正文链接的下划线颜色。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-number-foreground": {
+          "description": "阅读内容：content-number-foreground。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-quote-border": {
+          "description": "阅读内容：content-quote-border。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-quote-foreground": {
+          "description": "阅读内容：content-quote-foreground。 可选。默认来源：继承或派生自 neutral-hue。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-strong-foreground": {
+          "description": "正文加粗文字的颜色，默认使用主要文字。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-table-border": {
+          "description": "阅读内容：content-table-border。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-table-foreground": {
+          "description": "阅读内容：content-table-foreground。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-table-heading-background": {
+          "description": "阅读内容：content-table-heading-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "content-table-heading-foreground": {
+          "description": "阅读内容：content-table-heading-foreground。 可选。默认来源：继承或派生自 text-secondary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "control-selected-background": {
+          "description": "分组控件等持续选中态的背景；与浮层快速移动的轻选中分开设计。 可选。默认来源：继承或派生自 surface-emphasis-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "control-selected-foreground": {
+          "description": "控件选中态的文字与图标，与 control-selected-background 配套。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "control-selected-on-subtle-background": {
+          "description": "控件：control-selected-on-subtle-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 neutral-hue、surface-emphasis-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-amber": {
+          "description": "图谱分类色板的 amber 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-blue": {
+          "description": "图谱分类色板的 blue 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-coral": {
+          "description": "图谱分类色板的 coral 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-cyan": {
+          "description": "图谱分类色板的 cyan 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-green": {
+          "description": "图谱分类色板的 green 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-lime": {
+          "description": "图谱分类色板的 lime 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-neutral": {
+          "description": "图谱分类色板的 neutral 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-olive": {
+          "description": "图谱分类色板的 olive 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-plum": {
+          "description": "图谱分类色板的 plum 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-rose": {
+          "description": "图谱分类色板的 rose 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "data-violet": {
+          "description": "图谱分类色板的 violet 色槽；用于节点与连线辨识，不用于交互状态。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "editor-active-line-background": {
+          "description": "编辑器：editor-active-line-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "editor-markup-foreground": {
+          "description": "编辑器：editor-markup-foreground。 可选。默认来源：继承或派生自 text-faint、text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "entity-type-background": {
+          "description": "界面：entity-type-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 identity-color-3。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-background": {
+          "description": "完整浮层的主表面；搜索的输入、结果和底栏共享这张表面。 可选。默认来源：继承或派生自 surface-glass-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-border": {
+          "description": "浮层外框颜色，可用透明色或轻边界。 可选。默认来源：继承或派生自 border-strong。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-divider": {
+          "description": "浮层内部的轻分隔线与预览边界。 可选。默认来源：继承或派生自 border-subtle。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-faint": {
+          "description": "浮层中的弱提示文字。 可选。默认来源：继承或派生自 text-faint。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-foreground": {
+          "description": "浮层主要文字，与 floating-background 配套。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-muted": {
+          "description": "浮层中的辅助信息。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-preview-background": {
+          "description": "浮层内预览的第二层表面，应与浮层主背景保持接近。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 surface-subtle-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-preview-content": {
+          "description": "浮层预览正文，默认继承 content-foreground。 可选。默认来源：继承或派生自 content-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-preview-foreground": {
+          "description": "浮层预览标题，与 floating-preview-background 配套。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-preview-muted": {
+          "description": "浮层预览的元信息。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-scrim": {
+          "description": "搜索等轻浮层背后的页面遮罩，区别于 modal-scrim。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-secondary": {
+          "description": "浮层中的次要文字。 可选。默认来源：继承或派生自 text-secondary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-selected-background": {
+          "description": "浮层中快速移动的轻选中背景，与页面导航选中态分开设计。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-selected-foreground": {
+          "description": "浮层：floating-selected-foreground。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-shadow": {
+          "description": "常规浮层的完整 box-shadow 值，可包含多层阴影。 可选。默认来源：继承或派生自 ink-color、shadow-color。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "floating-shadow-large": {
+          "description": "搜索等较大浮层的完整 box-shadow 值。 可选。默认来源：继承或派生自 ink-color、shadow-color。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "focus-color": {
+          "description": "键盘焦点的基准颜色，默认跟随点缀色。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "glass-backdrop-filter": {
+          "description": "半透明表面的背景滤镜，如 blur(24px) saturate(1.6)。 可选。默认来源：公共内置值。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "icon-hover-background": {
+          "description": "界面：icon-hover-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "identity-color-1": {
+          "description": "实体身份分类的第 1 个稳定色槽，修改时保留槽位对应关系。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "identity-color-2": {
+          "description": "实体身份分类的第 2 个稳定色槽，修改时保留槽位对应关系。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "identity-color-3": {
+          "description": "实体身份分类的第 3 个稳定色槽，修改时保留槽位对应关系。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "identity-color-4": {
+          "description": "实体身份分类的第 4 个稳定色槽，修改时保留槽位对应关系。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-busy-background": {
+          "description": "图片工具：image-busy-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-chip-background": {
+          "description": "图片工具：image-chip-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-control-background": {
+          "description": "图片工具：image-control-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-control-foreground": {
+          "description": "图片工具：image-control-foreground。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-glass-background": {
+          "description": "图片工具：image-glass-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-select-background": {
+          "description": "图片工具：image-select-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "image-select-border": {
+          "description": "图片工具：image-select-border。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "ink-color": {
+          "description": "界面墨色基准。使用完整 oklch(L C H) 颜色；透明墨色和边界由它派生，不需要填写通道元组。",
+          "minLength": 1,
+          "pattern": "^oklch\\(\\s*([0-9.]+)\\s+([0-9.]+)\\s+([0-9.]+|var\\(--[\\w-]+\\))\\s*\\)$",
+          "type": "string"
+        },
+        "input-focus-ring": {
+          "description": "输入控件的轻焦点环颜色，通常带透明度。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "lightbox-overlay-background": {
+          "description": "界面：lightbox-overlay-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "lightbox-viewer-background": {
+          "description": "界面：lightbox-viewer-background。 与对应 foreground 保持可读对比。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-background": {
+          "description": "导航与笔记列表的表面背景，不用于正文、图谱或整个搜索浮层。 可选。默认来源：继承或派生自 content-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-faint-foreground": {
+          "description": "导航列表的弱提示文字，默认继承 text-faint。 可选。默认来源：继承或派生自 text-faint。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-foreground": {
+          "description": "导航与列表表面的主要文字，默认继承 text-primary。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-item-hover-background": {
+          "description": "笔记列表项的悬停背景。 可选。默认来源：继承或派生自 list-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-item-pressed-background": {
+          "description": "笔记列表项按下时的背景。 可选。默认来源：继承或派生自 list-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-item-selected-background": {
+          "description": "笔记列表当前项的背景，与 list-item-selected-foreground 配套。 可选。默认来源：继承或派生自 list-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-item-selected-foreground": {
+          "description": "列表选中项的标题文字，与 list-item-selected-background 配套。 可选。默认来源：继承或派生自 list-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-muted-foreground": {
+          "description": "导航列表的元信息，默认继承 text-muted。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "list-secondary-foreground": {
+          "description": "导航列表中的摘要文字，默认继承 text-secondary。 可选。默认来源：继承或派生自 text-secondary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "modal-backdrop-filter": {
+          "description": "对话框遮罩上的背景滤镜，支持 none。 可选。默认来源：公共内置值。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "modal-scrim": {
+          "description": "设置和对话框背后的遮罩颜色，区别于轻浮层遮罩。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "navigation-child-icon-foreground": {
+          "description": "二级导航的文件夹或索引图标，默认跟随所在行文字，选中时继承选中文字。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "navigation-foreground": {
+          "description": "导航行的默认文字与图标颜色。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "navigation-hover-background": {
+          "description": "导航行的悬停背景。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "navigation-selected-background": {
+          "description": "导航行的持续选中背景，区别于列表项和浮层选中。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "neutral-hue": {
+          "description": "中性色独立色相（0–360），与点缀色无关；用于默认中性表面和分享卡片。",
+          "minLength": 1,
+          "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+          "type": "string"
+        },
+        "note-metadata-foreground": {
+          "description": "界面：note-metadata-foreground。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "scrollbar-thumb": {
+          "description": "滚动条滑块的默认颜色。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "scrollbar-thumb-hover": {
+          "description": "滚动条滑块的悬停颜色。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-background": {
+          "description": "整个搜索浮层的连续背景，输入、结果和底栏共享；默认继承 floating-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 floating-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-border": {
+          "description": "搜索浮层外框颜色，默认继承 floating-border。 可选。默认来源：继承或派生自 floating-border。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-empty-foreground": {
+          "description": "搜索空状态中的辅助文字颜色。 可选。默认来源：继承或派生自 search-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-faint": {
+          "description": "搜索弱提示文字，默认继承 floating-faint。 可选。默认来源：继承或派生自 floating-faint。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-foreground": {
+          "description": "搜索主文字，默认继承 floating-foreground。 可选。默认来源：继承或派生自 floating-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-icon-foreground": {
+          "description": "搜索输入框前的图标颜色。 可选。默认来源：继承或派生自 search-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-metadata-foreground": {
+          "description": "搜索结果中的目录、来源等元信息颜色。 可选。默认来源：继承或派生自 search-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-muted": {
+          "description": "搜索辅助信息，默认继承 floating-muted。 可选。默认来源：继承或派生自 floating-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-placeholder-foreground": {
+          "description": "搜索输入框的占位文字颜色。 可选。默认来源：继承或派生自 search-faint。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-preview-background": {
+          "description": "搜索预览表面，默认继承 floating-preview-background。 可选。默认来源：继承或派生自 floating-preview-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-preview-content": {
+          "description": "搜索预览正文，默认继承 floating-preview-content。 可选。默认来源：继承或派生自 floating-preview-content。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-preview-foreground": {
+          "description": "搜索预览标题，默认继承 floating-preview-foreground。 可选。默认来源：继承或派生自 floating-preview-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-preview-muted": {
+          "description": "搜索预览的元信息。 可选。默认来源：继承或派生自 floating-preview-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-secondary": {
+          "description": "搜索次要文字，默认继承 floating-secondary。 可选。默认来源：继承或派生自 floating-secondary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-selected-background": {
+          "description": "搜索中当前键盘或鼠标目标的轻选中背景。 可选。默认来源：继承或派生自 floating-selected-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-selected-foreground": {
+          "description": "搜索当前结果的文字，与 search-selected-background 配套。 可选。默认来源：继承或派生自 floating-selected-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "segment-selected-background": {
+          "description": "界面：segment-selected-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 action-primary-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shadow-color": {
+          "description": "通用阴影颜色；阴影几何尺寸由组件固定，浮层与工作区可覆盖完整 shadow 角色。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-background": {
+          "description": "外壳：shell-background。 与对应 foreground 保持可读对比。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-faint-foreground": {
+          "description": "外壳侧栏的弱提示文字。 可选。默认来源：继承或派生自 text-faint。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-foreground": {
+          "description": "外壳侧栏的主要文字，独立于实体阅读区设计。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-glass-background": {
+          "description": "外壳：shell-glass-background。 与对应 foreground 保持可读对比。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-icon-foreground": {
+          "description": "展开侧栏主导航图标，默认跟随所在行的文字并适度减弱，选中时继承选中文字。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-muted-foreground": {
+          "description": "外壳侧栏的分组标题、数量与辅助信息；玻璃上应保证对比。 可选。默认来源：继承或派生自 text-muted。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-secondary-foreground": {
+          "description": "外壳侧栏的次要文字。 可选。默认来源：继承或派生自 text-secondary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-selected-background": {
+          "description": "展开侧栏当前导航项的背景；与页面列表和折叠导航的选中态分开。 可选。默认来源：继承或派生自 navigation-selected-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shell-selected-border": {
+          "description": "展开侧栏当前导航项的轻边界，默认透明，不影响行尺寸。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-danger-background": {
+          "description": "错误或危险状态的轻提示背景；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-danger-border": {
+          "description": "错误或危险状态的提示边界色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-danger-color": {
+          "description": "错误或危险状态的文字与图标色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-danger-on-color": {
+          "description": "错误或危险状态的实色状态上的文字与图标；前景与背景应成组检查。 可选。默认来源：继承或派生自 color-black、surface-bright-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-success-background": {
+          "description": "成功状态的轻提示背景；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-success-border": {
+          "description": "成功状态的提示边界色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-success-color": {
+          "description": "成功状态的文字与图标色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-success-on-color": {
+          "description": "成功状态的实色状态上的文字与图标；前景与背景应成组检查。 可选。默认来源：继承或派生自 color-black、surface-bright-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-warning-background": {
+          "description": "警告状态的轻提示背景；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-warning-border": {
+          "description": "警告状态的提示边界色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-warning-color": {
+          "description": "警告状态的文字与图标色；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "status-warning-on-color": {
+          "description": "警告状态的实色状态上的文字与图标；前景与背景应成组检查。 可选。默认来源：继承或派生自 color-black、surface-bright-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "surface-bright-background": {
+          "description": "亮色底材，用于浅色活动标签页及部分状态前景，不是阅读区背景。 与对应 foreground 保持可读对比。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "surface-emphasis-background": {
+          "description": "比柔和表面更明确的背景层级，用于默认选中与激活状态。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "surface-glass-background": {
+          "description": "公共半透明材质的底色；不支持模糊时组件会使用实体回退表面。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "surface-subtle-background": {
+          "description": "输入、轻卡片与默认预览使用的柔和第二层表面。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-builtin": {
+          "description": "代码语法高亮：内建名称。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-class": {
+          "description": "代码语法高亮：类名。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-comment": {
+          "description": "代码语法高亮：注释。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-constant": {
+          "description": "代码语法高亮：常量与数字。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-definition": {
+          "description": "代码语法高亮：定义名称。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-escape": {
+          "description": "代码语法高亮：转义序列。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-invalid": {
+          "description": "代码语法高亮：无效或错误语法。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-keyword": {
+          "description": "代码语法高亮：关键字。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-parameter": {
+          "description": "代码语法高亮：参数。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-property": {
+          "description": "代码语法高亮：属性名。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-string": {
+          "description": "代码语法高亮：字符串。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "syntax-type": {
+          "description": "代码语法高亮：类型。 可选。默认来源：当前明暗模式的内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "tab-selected-background": {
+          "description": "标签页：tab-selected-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 surface-bright-background、surface-emphasis-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "tab-selected-shadow": {
+          "description": "标签页：tab-selected-shadow。 可选。默认来源：继承或派生自 ink-color。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "text-faint": {
+          "description": "占位符与弱提示文字；用于更低的视觉权重，仍需检查小字号可读性。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "text-muted": {
+          "description": "日期、来源等元信息，保留清晰可读的对比。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "text-primary": {
+          "description": "界面标题和主要文字；默认继承 ink-color，可独立覆盖。 可选。默认来源：继承或派生自 ink-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "text-secondary": {
+          "description": "摘要与次要文字，视觉权重介于主要文字与元信息之间。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "text-selection-background": {
+          "description": "文字：text-selection-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "tint-md": {
+          "description": "界面：tint-md。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "tint-soft": {
+          "description": "界面：tint-soft。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "tint-strong": {
+          "description": "界面：tint-strong。 可选。默认来源：继承或派生自 accent-color。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "workspace-shadow": {
+          "description": "主工作区纸面的完整 box-shadow 值。 可选。默认来源：继承或派生自 ink-color。",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "accent-color",
+        "accent-hover",
+        "accent-on-color",
+        "accent-text",
+        "content-background",
+        "content-foreground",
+        "content-highlight-background",
+        "ink-color",
+        "neutral-hue",
+        "shell-background",
+        "shell-glass-background",
+        "surface-emphasis-background",
+        "surface-glass-background",
+        "surface-subtle-background",
+        "text-faint",
+        "text-muted",
+        "text-secondary"
+      ],
+      "type": "object"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "name",
+    "mode",
+    "tokens"
+  ],
+  "title": "Hylo built-in theme",
+  "type": "object"
+}
