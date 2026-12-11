@@ -132,14 +132,14 @@
       "css": "--cnt-bg",
       "type": "color",
       "group": "badge",
-      "description": "界面：badge-background。 与对应 foreground 保持可读对比。",
+      "description": "普通信息标签与元数据胶囊的背景，不用于代码。",
       "default": "oklch(var(--ink) / 0.07)"
     },
     "badge-foreground": {
       "css": "--cnt-tx",
       "type": "color",
       "group": "badge",
-      "description": "界面：badge-foreground。",
+      "description": "普通信息标签与元数据胶囊的文字。",
       "modes": {
         "dark": "var(--muted)",
         "light": "var(--muted)"
@@ -264,6 +264,48 @@
       "description": "固定亮色端点，可用于状态前景；不代表主题内容背景。",
       "default": "#ffffff"
     },
+    "composer-focus-shadow": {
+      "css": "--composer-focus-shadow",
+      "type": "shadow",
+      "group": "composer",
+      "description": "聊天输入框聚焦时的阴影。",
+      "default": "var(--composer-shadow)"
+    },
+    "shorts-composer-background": {
+      "css": "--shorts-composer-bg",
+      "type": "color",
+      "group": "composer",
+      "description": "Shorts 输入区背景，独立于月历热力图表面。",
+      "default": "var(--surface-soft)"
+    },
+    "list-navigation-selected-background": {
+      "css": "--list-nav-selected-bg",
+      "type": "color",
+      "group": "list",
+      "description": "内容列表中的分类与标签导航选中背景。",
+      "default": "var(--nav-act)"
+    },
+    "composer-shadow": {
+      "css": "--composer-shadow",
+      "type": "shadow",
+      "group": "composer",
+      "description": "常驻聊天输入框的阴影，独立于临时浮层。",
+      "default": "var(--float-shadow)"
+    },
+    "composer-focus-background": {
+      "css": "--composer-focus-bg",
+      "type": "color",
+      "group": "composer",
+      "description": "聊天输入框获得焦点时的背景。",
+      "default": "color-mix(in srgb, var(--fg) 2.5%, var(--glass-bg))"
+    },
+    "composer-focus-border": {
+      "css": "--composer-focus-bd",
+      "type": "color",
+      "group": "composer",
+      "description": "聊天输入框获得焦点时的边框。",
+      "default": "color-mix(in srgb, var(--fg) 22%, transparent)"
+    },
     "content-background": {
       "css": "--bg",
       "type": "color",
@@ -282,7 +324,7 @@
       "css": "--code-bg",
       "type": "color",
       "group": "content",
-      "description": "阅读内容：content-code-background。 与对应 foreground 保持可读对比。",
+      "description": "行内代码与代码块的背景，编辑器、阅读视图与聊天共用。",
       "default": "oklch(var(--ink) / 0.055)"
     },
     "content-code-block-foreground": {
@@ -394,10 +436,7 @@
       "type": "color",
       "group": "content",
       "description": "正文链接的文字颜色。",
-      "modes": {
-        "dark": "var(--fg)",
-        "light": "var(--fg)"
-      }
+      "default": "var(--accent-text)"
     },
     "content-link-hover-underline": {
       "css": "--link-ul-hov",
@@ -439,8 +478,8 @@
       "group": "content",
       "description": "阅读内容：content-quote-foreground。",
       "modes": {
-        "dark": "oklch(0.888 0.004 var(--neutral-h) / 0.85)",
-        "light": "oklch(0.3694 0.008 var(--neutral-h) / 0.88)"
+        "dark": "color-mix(in srgb, var(--prose-body) 85%, transparent)",
+        "light": "color-mix(in srgb, var(--prose-body) 88%, transparent)"
       }
     },
     "content-strong-foreground": {
@@ -1005,6 +1044,27 @@
         "dark": "oklch(var(--ink) / 0.20)",
         "light": "oklch(var(--ink) / 0.24)"
       }
+    },
+    "search-icon-background": {
+      "css": "--srch-icon-bg",
+      "type": "color",
+      "group": "search",
+      "description": "文档结果图标的背景。",
+      "default": "var(--btn-bg)"
+    },
+    "search-selected-icon-background": {
+      "css": "--srch-selected-icon-bg",
+      "type": "color",
+      "group": "search",
+      "description": "当前文档结果图标的背景。",
+      "default": "var(--srch-panel-bg)"
+    },
+    "search-preview-border": {
+      "css": "--srch-preview-bd",
+      "type": "color",
+      "group": "search",
+      "description": "搜索预览区域的边框。",
+      "default": "var(--float-divider)"
     },
     "search-background": {
       "css": "--srch-panel-bg",

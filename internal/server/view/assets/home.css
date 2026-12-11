@@ -862,7 +862,7 @@
     }
     .tag-list-row:hover { background: var(--nav-hov); color: var(--fg); }
     .tag-list-row:active { background: var(--btn-bg-hov); }
-    .tag-list-row.is-active { background: var(--nav-act); color: var(--fg); }
+    .tag-list-row.is-active { background: var(--list-nav-selected-bg); color: var(--fg); }
     .tag-list-hash {
       flex-shrink: 0; width: 14px; text-align: center;
       color: var(--muted-soft); font-weight: var(--fw-regular);

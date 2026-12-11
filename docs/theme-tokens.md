@@ -33,8 +33,8 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 
 | 变量 | 类型 | 必填 | 用途 | 默认来源 |
 | --- | --- | --- | --- | --- |
-| `badge-background` | color | 否 | 界面：badge-background。 与对应 foreground 保持可读对比。 | 继承或派生自 ink-color |
-| `badge-foreground` | color | 否 | 界面：badge-foreground。 | 继承或派生自 text-muted |
+| `badge-background` | color | 否 | 普通信息标签与元数据胶囊的背景，不用于代码。 | 继承或派生自 ink-color |
+| `badge-foreground` | color | 否 | 普通信息标签与元数据胶囊的文字。 | 继承或派生自 text-muted |
 
 ## border
 
@@ -78,13 +78,23 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 | `color-black` | color | 否 | 固定暗色端点，可用于状态前景；不代表主题正文颜色。 | 公共内置值 |
 | `color-white` | color | 否 | 固定亮色端点，可用于状态前景；不代表主题内容背景。 | 公共内置值 |
 
+## composer
+
+| 变量 | 类型 | 必填 | 用途 | 默认来源 |
+| --- | --- | --- | --- | --- |
+| `composer-focus-background` | color | 否 | 聊天输入框获得焦点时的背景。 | 继承或派生自 surface-glass-background、text-primary |
+| `composer-focus-border` | color | 否 | 聊天输入框获得焦点时的边框。 | 继承或派生自 text-primary |
+| `composer-focus-shadow` | shadow | 否 | 聊天输入框聚焦时的阴影。 | 继承或派生自 composer-shadow |
+| `composer-shadow` | shadow | 否 | 常驻聊天输入框的阴影，独立于临时浮层。 | 继承或派生自 floating-shadow |
+| `shorts-composer-background` | color | 否 | Shorts 输入区背景，独立于月历热力图表面。 | 继承或派生自 surface-subtle-background |
+
 ## content
 
 | 变量 | 类型 | 必填 | 用途 | 默认来源 |
 | --- | --- | --- | --- | --- |
 | `content-background` | color | 是 | 阅读与工作画布的背景；列表、浮层有独立背景，不能用它们替代。 与对应 foreground 保持可读对比。 | 主题定义 |
 | `content-bullet-foreground` | color | 否 | 阅读内容：content-bullet-foreground。 | 继承或派生自 content-foreground |
-| `content-code-background` | color | 否 | 阅读内容：content-code-background。 与对应 foreground 保持可读对比。 | 继承或派生自 ink-color |
+| `content-code-background` | color | 否 | 行内代码与代码块的背景，编辑器、阅读视图与聊天共用。 | 继承或派生自 ink-color |
 | `content-code-block-foreground` | color | 否 | 阅读内容：content-code-block-foreground。 | 继承或派生自 neutral-hue、text-primary |
 | `content-code-foreground` | color | 否 | 阅读内容：content-code-foreground。 | 继承或派生自 content-foreground |
 | `content-emphasis-foreground` | color | 否 | 正文斜体或强调文字的颜色，默认继承正文。 | 继承或派生自 content-foreground |
@@ -96,12 +106,12 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 | `content-heading-5-foreground` | color | 否 | 阅读内容中 H5 标题的文字颜色。 | 继承或派生自 content-foreground |
 | `content-heading-6-foreground` | color | 否 | 阅读内容中 H6 标题的文字颜色。 | 继承或派生自 text-muted |
 | `content-highlight-background` | color | 是 | ==高亮==文字的背景；同明暗分享卡片继承这个角色。 | 主题定义 |
-| `content-link-foreground` | color | 否 | 正文链接的文字颜色。 | 继承或派生自 text-primary |
+| `content-link-foreground` | color | 否 | 正文链接的文字颜色。 | 继承或派生自 accent-text |
 | `content-link-hover-underline` | color | 否 | 正文链接悬停时的下划线颜色。 | 继承或派生自 accent-hover |
 | `content-link-underline` | color | 否 | 正文链接的下划线颜色。 | 继承或派生自 accent-color |
 | `content-number-foreground` | color | 否 | 阅读内容：content-number-foreground。 | 继承或派生自 content-foreground |
 | `content-quote-border` | color | 否 | 阅读内容：content-quote-border。 | 继承或派生自 accent-color |
-| `content-quote-foreground` | color | 否 | 阅读内容：content-quote-foreground。 | 继承或派生自 neutral-hue |
+| `content-quote-foreground` | color | 否 | 阅读内容：content-quote-foreground。 | 继承或派生自 content-foreground |
 | `content-strong-foreground` | color | 否 | 正文加粗文字的颜色，默认使用主要文字。 | 继承或派生自 text-primary |
 | `content-table-border` | color | 否 | 阅读内容：content-table-border。 | 继承或派生自 ink-color |
 | `content-table-foreground` | color | 否 | 阅读内容：content-table-foreground。 | 继承或派生自 content-foreground |
@@ -228,6 +238,7 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 | `list-item-pressed-background` | color | 否 | 笔记列表项按下时的背景。 | 继承或派生自 list-background、text-primary |
 | `list-item-selected-background` | color | 否 | 笔记列表当前项的背景，与 list-item-selected-foreground 配套。 | 继承或派生自 list-background、text-primary |
 | `list-item-selected-foreground` | color | 否 | 列表选中项的标题文字，与 list-item-selected-background 配套。 | 继承或派生自 list-foreground |
+| `list-navigation-selected-background` | color | 否 | 内容列表中的分类与标签导航选中背景。 | 继承或派生自 navigation-selected-background |
 
 ## modal
 
@@ -277,17 +288,20 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 | `search-empty-foreground` | color | 否 | 搜索空状态中的辅助文字颜色。 | 继承或派生自 search-muted |
 | `search-faint` | color | 否 | 搜索弱提示文字，默认继承 floating-faint。 | 继承或派生自 floating-faint |
 | `search-foreground` | color | 否 | 搜索主文字，默认继承 floating-foreground。 | 继承或派生自 floating-foreground |
+| `search-icon-background` | color | 否 | 文档结果图标的背景。 | 继承或派生自 button-background |
 | `search-icon-foreground` | color | 否 | 搜索输入框前的图标颜色。 | 继承或派生自 search-muted |
 | `search-metadata-foreground` | color | 否 | 搜索结果中的目录、来源等元信息颜色。 | 继承或派生自 search-muted |
 | `search-muted` | color | 否 | 搜索辅助信息，默认继承 floating-muted。 | 继承或派生自 floating-muted |
 | `search-placeholder-foreground` | color | 否 | 搜索输入框的占位文字颜色。 | 继承或派生自 search-faint |
 | `search-preview-background` | color | 否 | 搜索预览表面，默认继承 floating-preview-background。 | 继承或派生自 floating-preview-background |
+| `search-preview-border` | color | 否 | 搜索预览区域的边框。 | 继承或派生自 floating-divider |
 | `search-preview-content` | color | 否 | 搜索预览正文，默认继承 floating-preview-content。 | 继承或派生自 floating-preview-content |
 | `search-preview-foreground` | color | 否 | 搜索预览标题，默认继承 floating-preview-foreground。 | 继承或派生自 floating-preview-foreground |
 | `search-preview-muted` | color | 否 | 搜索预览的元信息。 | 继承或派生自 floating-preview-muted |
 | `search-secondary` | color | 否 | 搜索次要文字，默认继承 floating-secondary。 | 继承或派生自 floating-secondary |
 | `search-selected-background` | color | 否 | 搜索中当前键盘或鼠标目标的轻选中背景。 | 继承或派生自 floating-selected-background |
 | `search-selected-foreground` | color | 否 | 搜索当前结果的文字，与 search-selected-background 配套。 | 继承或派生自 floating-selected-foreground |
+| `search-selected-icon-background` | color | 否 | 当前文档结果图标的背景。 | 继承或派生自 search-background |
 
 ## segment
 

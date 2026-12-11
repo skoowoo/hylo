@@ -119,7 +119,7 @@
           "type": "string"
         },
         "badge-background": {
-          "description": "界面：badge-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "description": "普通信息标签与元数据胶囊的背景，不用于代码。 可选。默认来源：继承或派生自 ink-color。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -129,7 +129,7 @@
           "type": "string"
         },
         "badge-foreground": {
-          "description": "界面：badge-foreground。 可选。默认来源：继承或派生自 text-muted。",
+          "description": "普通信息标签与元数据胶囊的文字。 可选。默认来源：继承或派生自 text-muted。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -308,6 +308,36 @@
           "minLength": 1,
           "type": "string"
         },
+        "composer-focus-background": {
+          "description": "聊天输入框获得焦点时的背景。 可选。默认来源：继承或派生自 surface-glass-background、text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "composer-focus-border": {
+          "description": "聊天输入框获得焦点时的边框。 可选。默认来源：继承或派生自 text-primary。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "composer-focus-shadow": {
+          "description": "聊天输入框聚焦时的阴影。 可选。默认来源：继承或派生自 composer-shadow。",
+          "minLength": 1,
+          "type": "string"
+        },
+        "composer-shadow": {
+          "description": "常驻聊天输入框的阴影，独立于临时浮层。 可选。默认来源：继承或派生自 floating-shadow。",
+          "minLength": 1,
+          "type": "string"
+        },
         "content-background": {
           "description": "阅读与工作画布的背景；列表、浮层有独立背景，不能用它们替代。 与对应 foreground 保持可读对比。",
           "examples": [
@@ -329,7 +359,7 @@
           "type": "string"
         },
         "content-code-background": {
-          "description": "阅读内容：content-code-background。 与对应 foreground 保持可读对比。 可选。默认来源：继承或派生自 ink-color。",
+          "description": "行内代码与代码块的背景，编辑器、阅读视图与聊天共用。 可选。默认来源：继承或派生自 ink-color。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -449,7 +479,7 @@
           "type": "string"
         },
         "content-link-foreground": {
-          "description": "正文链接的文字颜色。 可选。默认来源：继承或派生自 text-primary。",
+          "description": "正文链接的文字颜色。 可选。默认来源：继承或派生自 accent-text。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -499,7 +529,7 @@
           "type": "string"
         },
         "content-quote-foreground": {
-          "description": "阅读内容：content-quote-foreground。 可选。默认来源：继承或派生自 neutral-hue。",
+          "description": "阅读内容：content-quote-foreground。 可选。默认来源：继承或派生自 content-foreground。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -1129,6 +1159,16 @@
           "minLength": 1,
           "type": "string"
         },
+        "list-navigation-selected-background": {
+          "description": "内容列表中的分类与标签导航选中背景。 可选。默认来源：继承或派生自 navigation-selected-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
         "list-secondary-foreground": {
           "description": "导航列表中的摘要文字，默认继承 text-secondary。 可选。默认来源：继承或派生自 text-secondary。",
           "examples": [
@@ -1280,6 +1320,16 @@
           "minLength": 1,
           "type": "string"
         },
+        "search-icon-background": {
+          "description": "文档结果图标的背景。 可选。默认来源：继承或派生自 button-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
         "search-icon-foreground": {
           "description": "搜索输入框前的图标颜色。 可选。默认来源：继承或派生自 search-muted。",
           "examples": [
@@ -1322,6 +1372,16 @@
         },
         "search-preview-background": {
           "description": "搜索预览表面，默认继承 floating-preview-background。 可选。默认来源：继承或派生自 floating-preview-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-preview-border": {
+          "description": "搜索预览区域的边框。 可选。默认来源：继承或派生自 floating-divider。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -1382,6 +1442,16 @@
         },
         "search-selected-foreground": {
           "description": "搜索当前结果的文字，与 search-selected-background 配套。 可选。默认来源：继承或派生自 floating-selected-foreground。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "search-selected-icon-background": {
+          "description": "当前文档结果图标的背景。 可选。默认来源：继承或派生自 search-background。",
           "examples": [
             "#426B60",
             "var(--text-primary)",
@@ -1492,6 +1562,16 @@
         },
         "shell-selected-border": {
           "description": "展开侧栏当前导航项的轻边界，默认透明，不影响行尺寸。 可选。默认来源：公共内置值。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "shorts-composer-background": {
+          "description": "Shorts 输入区背景，独立于月历热力图表面。 可选。默认来源：继承或派生自 surface-subtle-background。",
           "examples": [
             "#426B60",
             "var(--text-primary)",

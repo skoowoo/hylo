@@ -303,7 +303,7 @@
     .lb-note-card:active {
       opacity: 0.85;
     }
-    .lb-note-card-icon { flex-shrink: 0; width: 13px; height: 13px; margin-top: 1px; color: var(--muted); opacity: 0.6; }
+    .lb-note-card-icon { flex-shrink: 0; width: 13px; height: 13px; margin-top: 1px; color: var(--muted-soft); }
     .lb-note-card-body {
       flex: 1; min-width: 0;
       display: flex; flex-direction: column; gap: 0.2rem;
@@ -321,7 +321,7 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
       overflow: hidden; word-break: break-word;
     }
-    .lb-note-card-arrow { flex-shrink: 0; width: 12px; height: 12px; margin-top: 1px; color: var(--muted); opacity: 0.4; }
+    .lb-note-card-arrow { flex-shrink: 0; width: 12px; height: 12px; margin-top: 1px; color: var(--muted-soft); }
     .lb-no-notes { font-size: var(--text-xs); color: var(--muted); padding: 0.25rem 0; }
 
     /* ── macOS ─────────────────────────────────────────────────── */

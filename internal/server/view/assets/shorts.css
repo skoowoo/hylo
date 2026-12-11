@@ -70,7 +70,7 @@
       position: relative;
       width: 100%;
       margin-bottom: var(--space-md);
-      background: var(--surface-soft);
+      background: var(--shorts-composer-bg);
       border: var(--bd-w) solid transparent;
       border-radius: var(--r-lg);
       transition: border-color var(--motion-fast), background-color var(--motion-fast);
@@ -283,7 +283,7 @@
     .shorts-entry-prose .hashtag {
       white-space: nowrap;
       font-size: var(--text-xs);
-      color: var(--muted); background: var(--btn-bg);
+      color: var(--cnt-tx); background: var(--cnt-bg);
       border-radius: var(--r-full); padding: 1px 7px;
       cursor: pointer;
       transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease;

@@ -6,7 +6,7 @@ const STYLE_ID = 'hy-card-style';
 
 const CSS = `
 .hy-card{position:relative;margin:.6em 0;border-radius:var(--r-lg,12px);background:var(--surface-soft,#f2f2f4);overflow:hidden}
-.hy-card .markmap{--markmap-text-color:var(--prose-body,#3e3f46);--markmap-code-bg:var(--btn-bg,rgba(23,24,27,.06));--markmap-code-color:var(--prose-body,#3e3f46);--markmap-a-color:var(--accent-text,#2563eb);--markmap-a-hover-color:var(--accent-hov,#2563eb);--markmap-circle-open-bg:var(--surface-soft,#f2f2f4);--markmap-font:400 var(--text-base,.875rem)/1.4 var(--font-ui,system-ui,sans-serif)}
+.hy-card .markmap{--markmap-text-color:var(--prose-body,#3e3f46);--markmap-code-bg:var(--code-bg,rgba(23,24,27,.055));--markmap-code-color:var(--code-tx,#3e3f46);--markmap-a-color:var(--link,#2563eb);--markmap-a-hover-color:var(--accent-hov,#2563eb);--markmap-circle-open-bg:var(--surface-soft,#f2f2f4);--markmap-font:400 var(--text-base,.875rem)/1.4 var(--font-ui,system-ui,sans-serif)}
 .hy-card .markmap-link{stroke:var(--muted-soft,#9c9ea7)}
 .hy-card .mm-toggle{cursor:pointer;opacity:0;transition:opacity var(--motion-fast,100ms)}
 .hy-card .markmap-node:hover>.mm-toggle,.hy-card .markmap-fold>.mm-toggle{opacity:1}

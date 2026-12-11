@@ -344,8 +344,7 @@
 
     .chat-empty-text {
       font-size: var(--text-base);
-      color: var(--fg);
-      opacity: 0.35;
+      color: var(--muted);
       font-weight: 500;
     }
 
@@ -1351,12 +1350,13 @@
       border: var(--bd-w) solid var(--float-bd);
       border-radius: calc(var(--btn-h) / 2 + var(--composer-pad) + var(--bd-w));
       padding: var(--composer-pad);
-      box-shadow: var(--float-shadow);
+      box-shadow: var(--composer-shadow);
       transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
     }
     .chat-input-card:focus-within {
-      border-color: color-mix(in srgb, var(--fg) 22%, transparent);
-      background: color-mix(in srgb, var(--fg) 2.5%, var(--glass-bg));
+      border-color: var(--composer-focus-bd);
+      background: var(--composer-focus-bg);
+      box-shadow: var(--composer-focus-shadow);
     }
 
     .chat-input-row {
@@ -1418,8 +1418,7 @@
       display: block;
       font-size: var(--text-base);
       line-height: 1.4;
-      color: var(--muted);
-      opacity: 0.72;
+      color: var(--muted-soft);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;

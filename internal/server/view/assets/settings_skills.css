@@ -9,12 +9,12 @@
     .skill-row.is-added .skill-icon { background: var(--surface-2); color: var(--fg); }
     .skill-row:not(.is-added) .settings-label { color: var(--muted); }
     .skill-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .skill-desc.is-empty { opacity: 0.6; font-style: italic; }
+    .skill-desc.is-empty { color: var(--muted-soft); font-style: italic; }
     .skill-used {
       max-width: 200px; font-size: var(--text-xs); color: var(--muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .skill-used.is-unused { opacity: 0.6; }
+    .skill-used.is-unused { color: var(--muted-soft); }
     .skill-source {
       flex-shrink: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--text-2xs);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

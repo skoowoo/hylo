@@ -125,7 +125,7 @@ export const livePreviewTheme = EditorView.theme({
     fontFamily: 'var(--font-mono, "JetBrains Mono", ui-monospace, monospace)',
     fontSize: '0.85em',
     color: 'var(--code-tx, #3e3f46)',
-    background: 'var(--th-bg, rgba(23,24,27,0.04))',
+    background: 'var(--code-bg, rgba(23,24,27,0.055))',
     borderRadius: 'var(--r-xs, 4px)',
     padding: '0.15em 0.42em',
   },
@@ -156,7 +156,7 @@ export const livePreviewTheme = EditorView.theme({
   // ── Links — the whole visible text is the hit target (link-click.js).
   // Color carries the link now, not an underline — no textDecoration.
   '.cm-lp-link': {
-    color: 'var(--accent-text, #5e6ad2)',
+    color: 'var(--link, #5e6ad2)',
     fontWeight: '400',
     cursor: 'pointer',
   },
@@ -166,12 +166,12 @@ export const livePreviewTheme = EditorView.theme({
   },
   // Caret on the link: it's being edited, not followed.
   '.cm-lp-link-editing': { cursor: 'text' },
-  '.cm-lp-link-url': { color: 'var(--accent-text, #5e6ad2)', opacity: '0.7' },
+  '.cm-lp-link-url': { color: 'var(--muted, #696b75)' },
   '.cm-lp-linkref': { color: 'var(--muted, #696b75)' },
   // Clicked like a link (link-click.js); the '#' stays, as in Obsidian.
   '.cm-lp-tag': {
-    color: 'var(--fg-2, #4b4d55)',
-    background: 'var(--btn-bg, rgba(0,0,0,0.05))',
+    color: 'var(--cnt-tx, #696b75)',
+    background: 'var(--cnt-bg, rgba(23,24,27,0.07))',
     borderRadius: 'var(--r-full, 999px)',
     padding: '0.1em 0.45em',
     cursor: 'pointer',
@@ -273,7 +273,7 @@ export const livePreviewTheme = EditorView.theme({
     fontSize: 'var(--text-base, 0.875rem)',
     lineHeight: '1.65',
     color: 'var(--pre-tx, #17181b)',
-    background: 'var(--th-bg, rgba(23,24,27,0.04))',
+    background: 'var(--code-bg, rgba(23,24,27,0.055))',
     paddingLeft: '1.5rem !important',
     paddingRight: '1.5rem !important',
   },
@@ -319,7 +319,7 @@ export const livePreviewTheme = EditorView.theme({
     border: 'none',
     background: 'transparent',
     // Dimmed by colour: an opacity fade redraws it a pixel off on a fractional line.
-    color: 'color-mix(in srgb, var(--muted, #696b75) 55%, transparent)',
+    color: 'var(--muted-soft, #9c9ea7)',
     borderRadius: 'var(--r-sm, 6px)',
     cursor: 'pointer',
     transition: 'color 0.15s ease, background-color 0.15s ease',
@@ -332,7 +332,7 @@ export const livePreviewTheme = EditorView.theme({
   // Color carries the link now, not an underline — same as .cm-lp-link.
   '.cm-lp-wikilink': {
     display: 'inline',
-    color: 'var(--accent-text, #5e6ad2)',
+    color: 'var(--link, #5e6ad2)',
     fontWeight: '400',
     cursor: 'pointer',
     userSelect: 'none',
@@ -357,19 +357,18 @@ export const livePreviewTheme = EditorView.theme({
     background: 'var(--tint-soft, rgba(94,106,210,0.06))',
     color: 'var(--accent-hov, #4c56c8)',
   },
-  '.cm-lp-wikilink-raw': { color: 'var(--accent-text, #5e6ad2)' },
+  '.cm-lp-wikilink-raw': { color: 'var(--link, #5e6ad2)' },
   // Target note no longer exists — struck through, muted, not interactive
   // (mirrors .wikilink-broken in note_shared_prose.css for the read view).
   '.cm-lp-wikilink-broken': {
     textDecoration: 'line-through',
     textDecorationColor: 'var(--muted, #696b75)',
-    color: 'var(--muted, #696b75)',
-    opacity: '0.55',
+    color: 'var(--muted-soft, #9c9ea7)',
     cursor: 'text',
     userSelect: 'none',
   },
-  '.cm-lp-wikilink-broken::before': { backgroundColor: 'var(--muted, #696b75)' },
-  '.cm-lp-wikilink-broken:hover': { background: 'transparent', color: 'var(--muted, #696b75)' },
+  '.cm-lp-wikilink-broken::before': { backgroundColor: 'currentColor' },
+  '.cm-lp-wikilink-broken:hover': { background: 'transparent', color: 'var(--muted-soft, #9c9ea7)' },
 
   // ── Images ──────────────────────────────────────────────────────────────
   // Bottom-aligned, the line is exactly the picture's height: what imageBox() estimates.
@@ -488,8 +487,8 @@ export const livePreviewTheme = EditorView.theme({
     maxWidth: '100%',
     padding: '0 8px',
     borderRadius: 'var(--r-full, 999px)',
-    background: 'var(--code-bg, rgba(23,24,27,0.055))',
-    color: 'var(--muted, #696b75)',
+    background: 'var(--cnt-bg, rgba(23,24,27,0.07))',
+    color: 'var(--cnt-tx, #696b75)',
     fontSize: 'var(--text-xs, 0.75rem)',
     lineHeight: '1.6',
   },

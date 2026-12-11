@@ -75,9 +75,9 @@
     .sr-tile {
       flex: none; display: grid; place-items: center;
       width: 24px; height: 24px; border-radius: var(--r-sm);
-      background: var(--btn-bg); color: var(--fg-2);
+      background: var(--srch-icon-bg); color: var(--fg-2);
     }
-    .sr-row.is-active .sr-tile { background: var(--srch-panel-bg); color: var(--srch-selected-fg); }
+    .sr-row.is-active .sr-tile { background: var(--srch-selected-icon-bg); color: var(--srch-selected-fg); }
     .sr-tile--avatar, .sr-row.is-active .sr-tile--avatar { background: none; }
     .sr-tile--avatar svg { width: 24px; height: 24px; display: block; }
     .sr-name {
@@ -113,7 +113,7 @@
       flex: 1; min-width: 0; margin: var(--space-xs);
       overflow-y: auto;
       background: var(--srch-card-bg); border-radius: var(--r-md);
-      border: var(--bd-w) solid var(--float-divider);
+      border: var(--bd-w) solid var(--srch-preview-bd);
     }
     .srch-bot-card {
       height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;

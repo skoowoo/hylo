@@ -57,7 +57,7 @@
     /* Color carries the link, not an underline — matches the CM6 editor's
        .cm-lp-link (cm-live/theme.js) so a note reads the same in both. */
     .prose a {
-      color: var(--accent-text); font-weight: 400;
+      color: var(--link); font-weight: 400;
       text-decoration: none;
     }
     .prose a:hover {
@@ -83,12 +83,10 @@
     }
     .prose blockquote > :first-child { margin-top: 0; }
     .prose blockquote > :last-child { margin-bottom: 0; }
+    .prose blockquote :is(p, li) { color: inherit; }
     .prose blockquote p::before, .prose blockquote p::after { content: none; }
     .prose pre {
-      /* --th-bg, not --pre-bg, and no border — matches the CM live-preview
-         editor's .cm-lp-codeblock (theme.js) exactly, so a note's rendered
-         view and its editing view show identical code-block chrome. */
-      background: var(--th-bg);
+      background: var(--code-bg);
       border-radius: var(--r-sm);
       padding: 1.25rem 1.5rem; overflow-x: auto; line-height: 1.65;
       margin: 1.5em 0;
@@ -113,9 +111,7 @@
     }
     .prose :not(pre) > code {
       font-family: var(--font-mono);
-      /* --th-bg, not --code-bg, and no border — matches the CM live-preview
-         editor's .cm-lp-code (theme.js) exactly. */
-      color: var(--code-tx); background: var(--th-bg);
+      color: var(--code-tx); background: var(--code-bg);
       border-radius: var(--r-xs);
       padding: 0.15em 0.42em; font-size: 0.85em;
     }
@@ -182,7 +178,7 @@
     .prose a[href^="/notes?"],
     .prose .wikilink-broken {
       display: inline;
-      color: var(--accent-text); font-weight: 400;
+      color: var(--link); font-weight: 400;
       text-decoration: none;
       max-width: 100%; overflow: hidden;
     }
@@ -205,9 +201,8 @@
     .prose .wikilink-broken {
       text-decoration: line-through;
       text-decoration-color: var(--muted);
-      color: var(--muted);
-      opacity: 0.55;
+      color: var(--muted-soft);
       cursor: default;
       pointer-events: none;
     }
-    .prose .wikilink-broken::before { background-color: var(--muted); }
+    .prose .wikilink-broken::before { background-color: currentColor; }
