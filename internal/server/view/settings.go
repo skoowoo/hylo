@@ -27,7 +27,6 @@ var settingsGroups = []settingsGroup{
 	}},
 	{Label: "System", Tabs: []settingsTab{
 		{ID: "server", Label: "Server", Icon: "server"},
-		{ID: "relay", Label: "Remote access", Icon: "external-link"},
 		{ID: "vault", Label: "Vault", Icon: "folder"},
 	}},
 }

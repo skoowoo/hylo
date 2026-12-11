@@ -74,8 +74,7 @@ func (a *authenticator) wrap(next http.Handler) http.Handler {
 			a.logout(w, r)
 			return
 		case "/mcp":
-			// Local agents reach /mcp directly over loopback; /mcp is blocked on
-			// Relay and guarded by CrossOriginProtection against browser CSRF.
+			// Local agents use loopback; CrossOriginProtection guards against browser CSRF.
 			if isDirectLoopback(r) {
 				next.ServeHTTP(w, r)
 				return

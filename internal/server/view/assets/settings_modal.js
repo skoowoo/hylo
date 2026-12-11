@@ -84,7 +84,6 @@
       loadTab(tab) {
         if (this.isConfigTab(tab)) {
           if (tab === 'server') this.loadServerStatus();
-          if (tab === 'relay') this.loadRelayStatus();
           if (!this.hasDirty) this.loadConfig();
         }
         else if (tab === 'agent-bots') {
