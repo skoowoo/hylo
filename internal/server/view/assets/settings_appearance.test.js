@@ -36,3 +36,19 @@ test('selecting a theme in the active appearance preserves system following', as
   await env.settings.selectTheme({id: 'nord', mode: 'dark'});
   assert.deepEqual(env.writes, [{darkTheme: 'nord'}]);
 });
+
+test('theme rails scroll horizontally and honor reduced motion without changing appearance', () => {
+  for (const reduced of [false,true]) {
+    const calls=[];
+    const context={localStorage:{getItem(){return null;}},window:{
+      matchMedia(){return {matches:reduced};},
+      hyloAppearance:{preferences:{},set(){assert.fail('scroll must not save appearance');}},
+    }};
+    vm.createContext(context);
+    vm.runInContext(fs.readFileSync(__dirname+'/settings_appearance.js','utf8'),context);
+    const state=context.settingsAppearanceTab();
+    const rail={clientWidth:400,scrollBy(options){calls.push(JSON.parse(JSON.stringify(options)));}};
+    state.scrollThemes(rail,1);state.scrollThemes(rail,-1);
+    assert.deepEqual(calls,[{left:320,behavior:reduced?'instant':'smooth'},{left:-320,behavior:reduced?'instant':'smooth'}]);
+  }
+});

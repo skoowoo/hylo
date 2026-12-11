@@ -26,6 +26,30 @@ JSON 的 `tokens` 使用可读语义名称，例如 `content-background`、`text
 
 Nord 暗色主题采用[官方 16 色色板与用途说明](https://www.nordtheme.com/docs/colors-and-palettes/)。Polar Night 用于画布、控件和选中层级，Snow Storm 用于文字，Frost 用于点缀与交互，Aurora 用于状态和语法高亮。透明材质、遮罩与阴影只从官方色值派生；`ink-color` 是官方 `nord6`（`#ECEFF4`）转换为 OKLCH 后的等价表示，不是新增颜色。主题通过目录自动注册，可在设置中选择 Nord 作为深色主题。
 
+## Catppuccin Latte
+
+Catppuccin Latte 浅色主题采用[官方 Latte 色板](https://catppuccin.com/palette/)及[官方使用指南](https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md)。Base 承载阅读画布，Mantle/Crust 区分外壳与次级表面；Mauve 为主点缀，Blue 用于链接与标签，Text/Subtext/Overlay 定义文字层次。热力图按同一 Mauve 色递增，零记录保留独立底色。半透明效果只从官方色值派生，`ink-color` 是官方 Text 转换为 OKLCH 的等价表示。
+
+## Catppuccin Mocha
+
+Catppuccin Mocha 深色主题采用[官方 Mocha 色板](https://catppuccin.com/palette/)及[官方使用指南](https://github.com/catppuccin/catppuccin/blob/main/docs/style-guide.md)。Base 承载阅读画布，Mantle 区分外壳，Surface 0–2 区分控件和交互层级；Mauve 用于主操作和活跃热力图，Blue 用于链接与标签。正文使用 Text，次要文字使用 Subtext 和 Overlay。阴影与遮罩从 Crust 派生；半透明颜色均来自官方色板，`ink-color` 是官方 Text 的等价 OKLCH 表示。
+
+## Rosé Pine Dawn
+
+Rosé Pine Dawn 浅色主题采用[官网当前 Dawn 色板](https://rosepinetheme.com/palette/)。Base 为奶油色画布，Surface 为浮层，Overlay 承载输入框和次级表面。Pine 用于主操作、链接和热力图，Rose 用于轻选中态与引用；Gold、Love、Foam、Iris 用于状态、语法和数据色板。正文采用官网当前 Text（`#464261`）；部分次要文字以 Text 的透明度区分层级，避免低活跃热力图上的文字过淡。所有透明材质从官方颜色派生，`ink-color` 是 Text 的等价 OKLCH 表示。
+
+## Tokyo Night Moon
+
+Tokyo Night Moon 深色主题采用[上游 Moon 色板](https://github.com/folke/tokyonight.nvim/blob/main/lua/tokyonight/colors/moon.lua)及[语法角色定义](https://github.com/folke/tokyonight.nvim/blob/main/lua/tokyonight/groups/base.lua)。`bg` 为阅读画布，`bg_dark` 为侧栏与代码背景，`bg_highlight` 承载控件和卡片；Blue 用于主操作、链接及活跃热力图，青色、紫色、绿色与橙色用于语法和数据色板。正文采用 `fg`，次要文字由其透明度区分；弱提示采用 `fg` 的透明度派生，兼顾画布和卡片上的对比度；代码注释采用 `fg_dark`。所有透明材质从上游色值派生，`ink-color` 是 `fg` 的等价 OKLCH 表示。
+
+## Ayu Light
+
+Ayu Light 采用[官方 ayu-colors](https://github.com/ayu-theme/ayu-colors) 9.1.0 发布包及其 [Light 定义](https://github.com/ayu-theme/ayu-colors/blob/master/themes/light.yaml)。颜色按官方生成结果读取：`surface.lift` 为阅读画布、`surface.base` 为侧栏、`surface.sunk` 为次级表面、输入框与零记录月历方块，`surface.over` 为浮层；`common.accent.tint` 为琥珀橙主操作及活跃热力图。正文使用 `editor.fg`，弱提示与注释从该色透明度派生以改善小字对比度。链接采用官方选区的蓝色源值 `#035bd6`，橙色按钮上的前景采用官方正文定义的深色源值 `#020a12`，保证可读性；两者均来自上游 YAML。焦点边界使用官方较深的 Orange l1，以保持浅色背景上的辨识度。语法和数据色板使用官方命名颜色，透明材质不新增色相，`ink-color` 是 `editor.fg` 的等价 OKLCH 表示。
+
+## Ayu Mirage
+
+Ayu Mirage 使用同一[官方 ayu-colors](https://github.com/ayu-theme/ayu-colors) 9.1.0 发布包的 [Mirage 色板](https://github.com/ayu-theme/ayu-colors/blob/master/themes/mirage.yaml)。`surface.lift` 为蓝灰阅读画布，`surface.base` 为侧栏与代码背景，`ui.panel.bg` 为卡片、输入框及零记录表面，`ui.popup.bg` 为深色浮层。`common.accent.tint` 为暖金色主操作及热力图，列表与浮层选中态从官方 `ui.selection.active` 的蓝灰源色派生，避免金色透明层在深色画布上偏褐。按钮按下采用官方 Yellow l3，链接使用 `syntax.entity` 的浅蓝色；语法和图谱从官方命名色映射。正文使用 `editor.fg`，次要文字和注释从官方正文色派生以兼顾较亮表面上的可读性。阴影黑色来自官方面板阴影的源色；所有透明色均保留官方 RGB，`ink-color` 是 `editor.fg` 的等价 OKLCH 表示。
+
 ## 核心色与默认规则
 
 - `ink-color` 是界面墨色基准，填写完整、不透明的 `oklch(L C H)` 颜色。编译器从它生成内部通道，边界和透明墨色不需要重复配置。默认 `text-primary` 继承墨色，必要时可以单独覆盖；Paper 为了精确保留现有配色使用了独立正文颜色。
@@ -38,7 +62,7 @@ Nord 暗色主题采用[官方 16 色色板与用途说明](https://www.nordthem
 
 ## 外壳材质
 
-原生窗口统一使用 Sidebar 磨砂材质，主题只通过 `shell-glass-background` 染色及 `shell-*-foreground` 控制文字，不选择原生材质。搜索保留独立的现有磨砂半透明表面。设置、确认和信息对话框使用实体阅读背景，内部导航使用次级实体背景。菜单和 Popover 统一使用现有 CSS 磨砂半透明表面。
+原生窗口统一使用 Sidebar 磨砂材质，主题通过 `shell-glass-background` 控制内容区外围间隙染色，`sidebar-glass-background` 独立控制侧栏染色，`shell-*-foreground` 控制文字，不选择原生材质。侧栏染色默认沿用外壳，不叠加第二层半透明底色；非 macOS 环境继续使用实体 `shell-background`。搜索保留独立的现有磨砂半透明表面。设置、确认和信息对话框使用实体阅读背景，内部导航使用次级实体背景。菜单和 Popover 统一使用现有 CSS 磨砂半透明表面。
 
 展开侧栏的选中配色使用 `shell-selected-background` 和 `shell-selected-border`；默认沿用导航选中色且边界透明。折叠导航继续使用主操作反差色，页面列表和搜索的选中态各自独立。分组间距、缩进、图标槽位与父子层级由共享组件定义，所有主题共用。
 
@@ -46,7 +70,7 @@ Nord 暗色主题采用[官方 16 色色板与用途说明](https://www.nordthem
 
 内容、导航列表和浮层是不同的表面，分别设计背景和文字。`list-*` 的文字组用于笔记列表与 Shorts 导航；`floating-*` 提供浮层的公共默认；`search-*` 是搜索组件的可选覆盖组，默认继承浮层角色。搜索的输入、结果和底栏共享连续背景，不开放分区拼色。
 
-选中态分为主操作、控件、列表、导航与浮层轻选中，不要求它们使用同一颜色。修改背景时同时检查对应 foreground 和次要文字。所有表面遵循主题整体的明暗模式，第一版不承诺任意子组件都能独立反转明暗。
+选中态分为主操作、控件、列表、导航与浮层轻选中，不要求它们使用同一颜色。编辑器工具栏的阅读模式与 AI 面板开关统一使用共享的轻量图标开关样式：激活时使用 `accent-text` 与 `tint-soft`，悬停时使用 `tint-md`；不沿用较重的通用控件选中背景。修改背景时同时检查对应 foreground 和次要文字。所有表面遵循主题整体的明暗模式，第一版不承诺任意子组件都能独立反转明暗。
 
 阅读内容使用 `content-*`，CodeMirror 与 Markdown 共用同一色板；语法使用 `syntax-*`，图谱使用 `data-*`，记录密度使用 `activity-*`。图谱在渲染边界将 CSS 颜色解析为 RGBA。
 
@@ -96,3 +120,9 @@ Go 页面直接使用相同编译结果；`make desktop-ui` 生成桌面壳的 `
 ### 浮层与对话框
 
 搜索的输入、结果、预览与选中态保持现有主题定义。设置、确认和信息对话框固定使用实体背景，不复用搜索或菜单的半透明材质。主题可以调整遮罩配色，但不能把这些对话框切换成玻璃表面。原生外壳材质及浮层承载方式由组件统一管理。
+
+## 设置中的主题预览
+
+浅色与深色主题通过横向滚动卡片展示，目录自动生成选项，点击仍沿用统一的外观保存流程。缩略示意使用 `[data-theme-preview="主题 ID"]` 作用域，复用主题编译结果并在预览节点重置公共默认变量，避免预览继承当前应用主题的颜色。主题名称和选中标记留在预览作用域之外，使用当前设置界面的配色。
+
+侧栏材质按主题分别处理：Nord 的侧栏染色不透明度为 84%，Tokyo Night Moon 为 88%，Ayu Mirage 为 90%；Catppuccin Latte 为 94%，Catppuccin Mocha 为 93%，Ayu Light 为 94%，保留轻微磨砂感。只改变官方底色的透明度，外壳间隙保留原值。Paper、Rosé Pine Dawn 和两款默认主题保持现状。

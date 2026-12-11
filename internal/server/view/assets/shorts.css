@@ -486,4 +486,4 @@
     }
     .shorts-calendar-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-xxs); }
     .shorts-calendar-months .cselect-option { justify-content: center; padding: 8px 4px; font-size: var(--text-xs); }
-    .shorts-calendar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .shorts-calendar button:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }

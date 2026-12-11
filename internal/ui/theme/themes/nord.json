@@ -157,6 +157,7 @@
     "image-select-background": "rgba(46,52,64,0.35)",
     "image-control-foreground": "#ECEFF4",
     "image-select-border": "rgba(236,239,244,0.72)",
-    "surface-bright-background": "#ECEFF4"
+    "surface-bright-background": "#ECEFF4",
+    "sidebar-glass-background": "rgba(59,66,82,0.84)"
   }
 }

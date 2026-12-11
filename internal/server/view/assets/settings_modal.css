@@ -127,8 +127,51 @@
     .settings-row--block { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xs); }
     .settings-row-ctrl { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); min-width: 0; }
     .settings-row--block .settings-row-ctrl { justify-content: stretch; }
-    .settings-theme-picker { width: 12rem; max-width: 100%; }
-    .settings-theme-picker .cselect-option { white-space: nowrap; }
+    .settings-theme-section { min-width: 0; row-gap: var(--space-sm); padding-block: var(--space-md); }
+    .settings-theme-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+    .settings-theme-arrows { display: flex; flex-shrink: 0; gap: var(--space-xxs); }
+    .settings-theme-rail {
+      display: flex; gap: var(--space-sm); min-width: 0; max-width: 100%;
+      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+      padding: 3px 3px var(--space-xs); scroll-padding-inline: 3px;
+    }
+    .settings-theme-card {
+      flex: 0 0 168px; min-width: 0; padding: var(--space-xs);
+      display: flex; flex-direction: column; gap: var(--space-xs); scroll-snap-align: start;
+      border: var(--bd-w) solid var(--line-hair); border-radius: var(--r-lg);
+      background: transparent; color: var(--fg); font: inherit; text-align: left;
+      transition: border-color var(--motion-fast), background-color var(--motion-fast);
+    }
+    .settings-theme-card:hover:not(:disabled) { border-color: var(--line-edge); background: var(--icon-hov); }
+    .settings-theme-card.is-selected { border-color: var(--accent-text); background: var(--tint-soft); }
+    .settings-theme-card.is-selected:hover:not(:disabled) { border-color: var(--accent-text); background: var(--tint-md); }
+    .settings-theme-card:disabled { cursor: wait; }
+    .settings-theme-caption { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xxs); font-size: var(--text-xs); }
+    .settings-theme-caption > span:first-child { white-space: nowrap; }
+    .settings-theme-check { display: flex; color: var(--accent-text); visibility: hidden; }
+    .settings-theme-check svg { width: 13px; height: 13px; }
+    .settings-theme-card.is-selected .settings-theme-check { visibility: visible; }
+    .settings-theme-preview {
+      height: 96px; display: flex; overflow: hidden; border-radius: var(--r-sm);
+      background: var(--bg); pointer-events: none;
+    }
+    .settings-theme-preview i, .settings-theme-preview b, .settings-theme-preview em { display: block; border-radius: var(--r-full); }
+    .settings-theme-mini-sidebar { width: 28%; flex-shrink: 0; padding: 14px 5px; background: var(--shell-bg); border-right: 1px solid var(--line-hair); }
+    .settings-theme-mini-sidebar > i { height: 4px; margin-bottom: 7px; background: var(--muted); opacity: 0.35; }
+    .settings-theme-mini-sidebar > i:nth-child(2) { height: 9px; margin-inline: -2px; background: var(--accent); opacity: 0.85; border-radius: var(--r-xs); }
+    .settings-theme-mini-main { min-width: 0; flex: 1; }
+    .settings-theme-mini-toolbar { height: 16px; display: flex; align-items: center; gap: 3px; padding: 0 7px; border-bottom: 1px solid var(--line-hair); }
+    .settings-theme-mini-toolbar > i { width: 3px; height: 3px; background: var(--muted); opacity: 0.5; }
+    .settings-theme-mini-content { display: block; padding: 10px 9px; }
+    .settings-theme-mini-content > b { height: 5px; width: 62%; margin-bottom: 8px; background: var(--fg); }
+    .settings-theme-mini-content > i { height: 3px; margin-bottom: 4px; background: var(--fg); opacity: 0.35; }
+    .settings-theme-mini-content > i:nth-of-type(2) { width: 85%; }
+    .settings-theme-mini-content > i:nth-of-type(3) { width: 65%; }
+    .settings-theme-mini-content > em { height: 4px; width: 42%; margin: 7px 0; background: var(--link); }
+    .settings-theme-mini-content > span { display: flex; gap: 3px; }
+    .settings-theme-mini-content > span > i { height: 8px; width: 8px; background: var(--accent); }
+    .settings-theme-mini-content > span > i:nth-child(2) { background: var(--data-green); }
+    .settings-theme-mini-content > span > i:nth-child(3) { background: var(--data-violet); }
     /* A mark (logo, avatar, icon, dot) before the label. */
     .settings-row--lead { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-md); }
     /* The whole row opens something; a chevron on the right says so. */

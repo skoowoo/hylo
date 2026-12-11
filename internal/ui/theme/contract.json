@@ -1620,6 +1620,13 @@
         "dark": "0 1px 4px rgba(0,0,0,0.30)",
         "light": "0 1px 4px oklch(var(--ink) / 0.08)"
       }
+    },
+    "sidebar-glass-background": {
+      "css": "--sidebar-glass-bg",
+      "type": "color",
+      "group": "shell",
+      "description": "macOS 侧栏在原生磨砂材质上的染色层；独立于内容区外围间隙，默认沿用外壳染色。",
+      "default": "var(--shell-glass-bg)"
     }
   }
 }

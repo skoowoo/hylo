@@ -87,7 +87,7 @@
           {{icon "check" `class="ssi-saved" width="13" height="13"`}}
         </span>
         <div class="content-pane-tool-actions" x-show="activeTab >= 0">
-          <button type="button" class="icon-btn-ghost content-pane-reading-btn"
+          <button type="button" class="icon-btn-ghost icon-btn-ghost--toggle content-pane-reading-btn"
                   @click.stop="editorMode.toggleReading()"
                   :title="'Reading view (' + shortcutHint('reading-mode') + ')'">
             {{icon "reading"}}
@@ -241,7 +241,7 @@
             </div>
           </div>
         </div>
-        <button type="button" class="icon-btn-ghost content-pane-ai-btn"
+        <button type="button" class="icon-btn-ghost icon-btn-ghost--toggle content-pane-ai-btn"
                 :class="{'active': aiPaneOpen}"
                 @click.stop="toggleAiPane(); $el.blur()"
                 :title="(aiPaneOpen ? 'Close AI' : 'Open AI') + ' (' + shortcutHint('toggle-ai') + ')'"

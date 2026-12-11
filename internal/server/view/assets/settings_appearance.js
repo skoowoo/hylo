@@ -12,11 +12,14 @@
         this._appearanceUnsubscribe = window.hyloAppearance.subscribe((state) => { this.appearance = state.preferences; });
       },
 
-      themesFor(mode) { return window.hyloAppearance.catalog.filter((theme) => theme.mode === mode); },
-      themeName(mode) {
-        var id = mode === 'light' ? this.appearance.lightTheme : this.appearance.darkTheme;
-        var theme = this.themesFor(mode).find((theme) => theme.id === id);
-        return theme ? theme.name : 'Default ' + (mode === 'light' ? 'Light' : 'Dark');
+      themesFor(mode) {
+        var defaultId = 'default-' + mode;
+        return window.hyloAppearance.catalog.filter((theme) => theme.mode === mode)
+          .sort((a, b) => Number(b.id === defaultId) - Number(a.id === defaultId));
+      },
+      scrollThemes(rail, direction) {
+        rail.scrollBy({left: direction * rail.clientWidth * 0.8,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
       },
       selectTheme(theme) {
         var patch = {};

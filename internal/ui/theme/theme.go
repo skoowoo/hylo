@@ -180,11 +180,11 @@ func declarations(tokens map[string]string) string {
 
 func CSS() string {
 	var out strings.Builder
-	out.WriteString(":root {\n" + declarations(foundation) + "}\n")
+	out.WriteString(":root, [data-theme-preview] {\n" + declarations(foundation) + "}\n")
 	for _, definition := range definitions {
 		tokens, _ := compile(definition)
 		body := "color-scheme:" + definition.Mode + ";\n" + declarations(tokens)
-		fmt.Fprintf(&out, ":root[data-skin=%q] {\n%s}\n", definition.ID, body)
+		fmt.Fprintf(&out, ":root[data-skin=%q], [data-theme-preview=%q] {\n%s}\n", definition.ID, definition.ID, body)
 		if definition.ID == "default-dark" {
 			out.WriteString(":root:not([data-skin]) {\n" + body + "}\n")
 		}

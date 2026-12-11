@@ -190,10 +190,7 @@
     .ssi-saved { color: var(--muted); }
     .ssi-saved > * { animation: ssi-fadein 0.25s ease; }
     @keyframes ssi-fadein { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
-    .content-pane-reading-btn.active { color: var(--control-selected-fg); background: var(--control-selected-bg); }
-    .content-pane-reading-btn.active:hover { background: var(--control-selected-bg); }
     .content-pane-ai-btn { position: relative; flex-shrink: 0; }
-    .content-pane-ai-btn.active { color: var(--fg); background: var(--nav-act); }
     .content-pane-ai-dot {
       position: absolute; top: 4px; right: 4px;
       width: 6px; height: 6px; border-radius: var(--r-full);

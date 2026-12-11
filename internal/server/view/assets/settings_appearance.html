@@ -10,18 +10,8 @@
                     <button class="seg-btn" :class="{active: appearance.mode==='system'}" :disabled="appearanceBusy" @click="setAppearance({mode:'system'})">System</button>
                   </div></div>
                 </div>
-                <div class="settings-row">
-                  <div><span class="settings-label">Light theme</span><span class="settings-desc">Selecting a theme applies it now.</span></div>
-                  <div class="settings-row-ctrl settings-theme-picker">
-{{template "cselect-open" `themeName('light')`}}<template x-for="theme in themesFor('light')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.lightTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; selectTheme(theme)"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
-                  </div>
-                </div>
-                <div class="settings-row">
-                  <div><span class="settings-label">Dark theme</span><span class="settings-desc">Selecting a theme applies it now.</span></div>
-                  <div class="settings-row-ctrl settings-theme-picker">
-{{template "cselect-open" `themeName('dark')`}}<template x-for="theme in themesFor('dark')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.darkTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; selectTheme(theme)"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
-                  </div>
-                </div>
+                {{template "settings-theme-section" "light"}}
+                {{template "settings-theme-section" "dark"}}
                 <div class="settings-row">
                   <div>
                     <span class="settings-label">Line breaks</span>
@@ -37,3 +27,29 @@
               </div>
             </div>
           </div>
+
+{{define "settings-theme-section"}}
+<section class="settings-row settings-row--block settings-theme-section" aria-label="{{if eq . "light"}}Light{{else}}Dark{{end}} theme">
+  <div class="settings-theme-heading">
+    <div><span class="settings-label">{{if eq . "light"}}Light{{else}}Dark{{end}} theme</span><span class="settings-desc">Selecting a theme applies it now.</span></div>
+    <div class="settings-theme-arrows">
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" aria-label="Previous {{.}} themes" @click="scrollThemes($refs.{{.}}Themes, -1)">{{icon "chevron-left"}}</button>
+      <button type="button" class="icon-btn-ghost icon-btn-ghost--sm" aria-label="Next {{.}} themes" @click="scrollThemes($refs.{{.}}Themes, 1)">{{icon "chevron-right"}}</button>
+    </div>
+  </div>
+  <div class="settings-theme-rail" x-ref="{{.}}Themes" role="group" aria-label="{{if eq . "light"}}Light{{else}}Dark{{end}} themes">
+    <template x-for="theme in themesFor('{{.}}')" :key="theme.id">
+      <button type="button" class="settings-theme-card" :class="{'is-selected': appearance.{{.}}Theme===theme.id}" :aria-pressed="appearance.{{.}}Theme===theme.id" :aria-label="theme.name" :disabled="appearanceBusy" @click="selectTheme(theme)">
+        <span class="settings-theme-preview" :data-theme-preview="theme.id" aria-hidden="true">
+          <span class="settings-theme-mini-sidebar"><i></i><i></i><i></i><i></i></span>
+          <span class="settings-theme-mini-main">
+            <span class="settings-theme-mini-toolbar"><i></i><i></i><i></i></span>
+            <span class="settings-theme-mini-content"><b></b><i></i><i></i><i></i><em></em><span><i></i><i></i><i></i></span></span>
+          </span>
+        </span>
+        <span class="settings-theme-caption"><span x-text="theme.name"></span><span class="settings-theme-check" aria-hidden="true">{{icon "check"}}</span></span>
+      </button>
+    </template>
+  </div>
+</section>
+{{end}}

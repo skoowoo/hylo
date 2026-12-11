@@ -1,6 +1,6 @@
 // Cytoscape parses only hex/rgb/hsl; tokens may be oklch(), so paint one pixel and read it back.
 var __hyloGraphColorCtx = null;
-function __hyloGraphCssColor(name, fallback, alpha) {
+function __hyloGraphCssPaint(name, fallback, opacity) {
   var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   var ctx = __hyloGraphColorCtx || (__hyloGraphColorCtx = document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
   ctx.clearRect(0, 0, 1, 1);
@@ -8,7 +8,16 @@ function __hyloGraphCssColor(name, fallback, alpha) {
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, 1, 1);
   var d = ctx.getImageData(0, 0, 1, 1).data;
-  return 'rgba(' + d[0] + ',' + d[1] + ',' + d[2] + ',' + (alpha == null ? +(d[3] / 255).toFixed(3) : alpha) + ')';
+  return {color: 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')', opacity: +(d[3] / 255 * (opacity == null ? 1 : opacity)).toFixed(3)};
+}
+
+function __hyloGraphCssColor(name, fallback) {
+  var paint = __hyloGraphCssPaint(name, fallback);
+  return 'rgba(' + paint.color.slice(4, -1) + ',' + paint.opacity + ')';
+}
+
+function __hyloGraphNodePaint(fill, stroke) {
+  return {fill: fill.color, fillOpacity: fill.opacity, stroke: stroke.color, strokeOpacity: stroke.opacity};
 }
 
 function homeGraphMixin() {
@@ -43,14 +52,15 @@ function homeGraphMixin() {
       if (!this.cy) return;
       this._readGraphColors();
       var ink = __hyloGraphCssColor('--fg', '#202124');
-      var background = __hyloGraphCssColor('--bg', '#fafafb');
-      this._neutral = {fill: background, stroke: __hyloGraphCssColor('--line-edge', '#b8bbc2')};
+      this._neutral = __hyloGraphNodePaint(__hyloGraphCssPaint('--bg', '#fafafb'), __hyloGraphCssPaint('--line-edge', '#b8bbc2'));
+      var edge = __hyloGraphCssPaint('--muted', '#71717a', 0.36);
       this.cy.batch(() => this.cy.nodes().forEach((node) => {
         node.data(this._nodeColors(node.data('entityType'), node.data('community'), node.data('communitySize')));
       }));
-      this.cy.style().selector('node').style({'color': ink, 'text-shadow-color': background})
-        .selector('node:selected').style({'border-color': ink})
-        .selector('edge').style({'line-color': __hyloGraphCssColor('--muted', '#71717a', 0.24), 'target-arrow-color': __hyloGraphCssColor('--muted', '#71717a', 0.24)}).update();
+      this.cy.style().selector('node').style({'color': ink})
+        .selector('node:selected').style({'border-color': ink, 'border-opacity': 1})
+        .selector('edge').style({'line-color': edge.color, 'target-arrow-color': edge.color, 'opacity': edge.opacity})
+        .selector('edge.faded').style({'opacity': edge.opacity * 0.05}).update();
     },
     async loadGraph() {
       this.loading = true;
@@ -125,10 +135,8 @@ function homeGraphMixin() {
     _graphColors: {},
     _readGraphColors() {
       ['blue', 'green', 'amber', 'coral', 'rose', 'violet', 'cyan', 'lime', 'plum', 'olive', 'neutral'].forEach((name) => {
-        this._graphColors[name] = {
-          fill: __hyloGraphCssColor('--data-' + name, '#9a9fa9', 0.30),
-          stroke: __hyloGraphCssColor('--data-' + name, '#9a9fa9'),
-        };
+        var paint = __hyloGraphCssPaint('--data-' + name, '#9a9fa9');
+        this._graphColors[name] = __hyloGraphNodePaint({color: paint.color, opacity: paint.opacity * 0.3}, {color: paint.color, opacity: paint.opacity * 0.7});
       });
     },
     _entityTypeColors: {
@@ -139,7 +147,7 @@ function homeGraphMixin() {
       'role': 'lime', 'market': 'amber', 'opensource-project': 'green', 'service': 'cyan',
       'event': 'rose', 'disease': 'coral', 'community': 'blue',
     },
-    _dataColor(name) { return this._graphColors[name] || {fill: 'rgba(154,159,169,0.3)', stroke: '#9a9fa9'}; },
+    _dataColor(name) { return this._graphColors[name] || {fill: 'rgb(154,159,169)', fillOpacity: 0.3, stroke: 'rgb(154,159,169)', strokeOpacity: 0.7}; },
     _tagPaletteColor(tag) {
       if (this._entityTypeColors[tag]) return this._dataColor(this._entityTypeColors[tag]);
       var palette = ['blue', 'rose', 'violet', 'green', 'amber', 'coral', 'cyan', 'lime'];
@@ -148,23 +156,13 @@ function homeGraphMixin() {
       return this._dataColor(palette[Math.abs(h) % palette.length]);
     },
 
-    _tagColor(tag) {
-      if (!tag) return this._neutral.fill;
-      return this._tagPaletteColor(tag).fill;
-    },
-
-    _tagBorder(tag) {
-      if (!tag) return this._neutral.stroke;
-      return this._tagPaletteColor(tag).stroke;
-    },
-
     _clusterPalette: ['blue', 'rose', 'green', 'coral', 'violet', 'amber', 'cyan', 'plum', 'lime', 'olive'],
 
     // Communities past the palette (and singletons) share one neutral color —
     // they're the small fringe, and reusing a hue would imply a relation.
     _nodeColors(entityType, community, communitySize) {
       if (this.graphColorMode === 'type') {
-        return { fill: this._tagColor(entityType), stroke: this._tagBorder(entityType) };
+        return entityType ? this._tagPaletteColor(entityType) : this._neutral;
       }
       return this._dataColor(communitySize > 1 ? this._clusterPalette[community] || 'neutral' : 'neutral');
     },
@@ -199,11 +197,10 @@ function homeGraphMixin() {
       var css = getComputedStyle(document.documentElement);
       this._readGraphColors();
       var nodeLabelColor = __hyloGraphCssColor('--fg', '#f4f4f5');
-      var bgColor = __hyloGraphCssColor('--bg', '#0f0f0f');
       // Untyped nodes, read once per render rather than per node.
-      this._neutral = { fill: bgColor, stroke: __hyloGraphCssColor('--line-edge', 'rgba(244,244,245,0.09)') };
+      this._neutral = __hyloGraphNodePaint(__hyloGraphCssPaint('--bg', '#0f0f0f'), __hyloGraphCssPaint('--line-edge', 'rgba(244,244,245,0.09)'));
       var labelFont = css.getPropertyValue('--font-ui').trim() || 'sans-serif';
-      var edgeColor = __hyloGraphCssColor('--muted', '#71717a', 0.24);
+      var edge = __hyloGraphCssPaint('--muted', '#71717a', 0.36);
 
       var prep = __hyloGraphPrepare(data.nodes, data.edges || []);
       var hubs = new Set(__hyloGraphLabeledHubs(prep.degree, data.nodes.length));
@@ -243,7 +240,9 @@ function homeGraphMixin() {
             selector: 'node',
             style: {
               'background-color': 'data(fill)',
+              'background-opacity': 'data(fillOpacity)',
               'border-color': 'data(stroke)',
+              'border-opacity': 'data(strokeOpacity)',
               'border-width': 1.5,
               'label': 'data(label)',
               'color': nodeLabelColor,
@@ -258,15 +257,9 @@ function homeGraphMixin() {
               'text-wrap': 'ellipsis',
               'min-zoomed-font-size': 12,
               'text-background-opacity': 0,
-              'text-shadow-blur': 6,
-              'text-shadow-color': bgColor,
-              'text-shadow-opacity': 0.9,
-              'text-shadow-offset-x': 0,
-              'text-shadow-offset-y': 0,
               'width': 'data(nodeSize)',
               'height': 'data(nodeSize)',
               'z-index': 10,
-              'cursor': 'pointer',
             }
           },
           {
@@ -278,14 +271,15 @@ function homeGraphMixin() {
               'z-index': 15,
             }
           },
-          { selector: 'node:selected', style: { 'border-color': nodeLabelColor, 'border-width': 3.5, 'z-index': 20 } },
+          { selector: 'node:selected', style: { 'border-color': nodeLabelColor, 'border-opacity': 1, 'border-width': 3.5, 'z-index': 20 } },
           { selector: 'node.faded', style: { 'opacity': 0.18 } },
           {
             selector: 'edge',
             style: {
               'width': 1,
-              'line-color': edgeColor,
-              'target-arrow-color': edgeColor,
+              'line-color': edge.color,
+              'target-arrow-color': edge.color,
+              'opacity': edge.opacity,
               'target-arrow-shape': 'triangle',
               'curve-style': 'straight',
               'arrow-scale': 0.6,
@@ -293,7 +287,7 @@ function homeGraphMixin() {
             }
           },
           { selector: 'edge.bidir', style: { 'target-arrow-shape': 'none' } },
-          { selector: 'edge.faded', style: { 'opacity': 0.05 } },
+          { selector: 'edge.faded', style: { 'opacity': edge.opacity * 0.05 } },
         ],
         layout: { name: 'preset', fit: false },
         wheelSensitivity: 0.3,

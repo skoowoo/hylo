@@ -68,6 +68,12 @@
     .icon-btn-ghost:disabled { color: color-mix(in srgb, var(--muted) 40%, transparent); }
     .icon-btn-ghost svg { width: 14px; height: 14px; flex-shrink: 0; }
     .icon-btn-ghost--sm { width: 24px; height: 24px; }
+    .icon-btn-ghost--toggle.active {
+      color: var(--accent-text); background: var(--tint-soft);
+    }
+    .icon-btn-ghost--toggle.active:hover:not(:disabled) {
+      color: var(--accent-text); background: var(--tint-md);
+    }
 
     .icon-btn {
       display: flex; align-items: center; justify-content: center;
@@ -149,7 +155,7 @@
     :where(a[href], button, [role="button"], [role="tab"], summary):focus-visible,
     .btn-outline:focus-visible, .btn-solid:focus-visible,
     .icon-btn:focus-visible, .icon-btn-ghost:focus-visible, .seg-btn:focus-visible {
-      outline: 2px solid rgba(var(--accent-rgb), 0.5); outline-offset: 1px;
+      outline: 2px solid var(--accent-focus); outline-offset: 1px;
     }
 
     .btn--xs { height: var(--btn-h-xs); padding: 0 0.65rem; font-size: var(--text-xs); }

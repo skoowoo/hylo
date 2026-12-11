@@ -33,3 +33,25 @@ func TestHomePageTemplateRenders(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSettingsThemeSectionsRenderIndependentHorizontalChoices(t *testing.T) {
+	var buf bytes.Buffer
+	if err := views.ExecuteTemplate(&buf, "settings_appearance.html", nil); err != nil {
+		t.Fatal(err)
+	}
+	html := buf.String()
+	for _, mode := range []string{"light", "dark"} {
+		for _, marker := range []string{
+			`x-ref="` + mode + `Themes"`,
+			`themesFor('` + mode + `')`,
+			`appearance.` + mode + `Theme===theme.id`,
+		} {
+			if !strings.Contains(html, marker) {
+				t.Fatalf("missing theme choice binding %s", marker)
+			}
+		}
+	}
+	if strings.Contains(html, "ZgotmplZ") || strings.Contains(html, "cselect-option") {
+		t.Fatal("theme choices must render as cards without dropdowns or escaped bindings")
+	}
+}

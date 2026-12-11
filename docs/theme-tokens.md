@@ -328,6 +328,7 @@ JSON 使用语义名称，不填写内部 CSS 变量。引用其他角色使用 
 | `shell-secondary-foreground` | color | 否 | 外壳侧栏的次要文字。 | 继承或派生自 text-secondary |
 | `shell-selected-background` | color | 否 | 展开侧栏当前导航项的背景；与页面列表和折叠导航的选中态分开。 | 继承或派生自 navigation-selected-background |
 | `shell-selected-border` | color | 否 | 展开侧栏当前导航项的轻边界，默认透明，不影响行尺寸。 | 公共内置值 |
+| `sidebar-glass-background` | color | 否 | macOS 侧栏在原生磨砂材质上的染色层；独立于内容区外围间隙，默认沿用外壳染色。 | 继承或派生自 shell-glass-background |
 
 ## status
 

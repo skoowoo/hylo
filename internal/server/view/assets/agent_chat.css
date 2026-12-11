@@ -1320,7 +1320,7 @@
       transition: color var(--motion-fast), background-color var(--motion-fast);
     }
     .chat-context-chip:hover { color: var(--fg); background: linear-gradient(var(--icon-hov), var(--icon-hov)), var(--glass-bg); }
-    .chat-context-chip:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .5); outline-offset: 1px; }
+    .chat-context-chip:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
     .chat-context-plus { flex: none; font-weight: var(--fw-medium); }
     .chat-context-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

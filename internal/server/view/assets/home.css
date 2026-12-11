@@ -39,9 +39,12 @@
       --sheet-gap: 6px; --split-gap: 4px;
       background: var(--shell-bg);
     }
-    html.macos .home-shell {
-      background: var(--shell-glass-bg);
+    .home-workspace {
+      flex: 1; min-width: 0; min-height: 0; display: flex;
     }
+    html.macos .home-shell { background: transparent; }
+    html.macos .home-workspace { background: var(--shell-glass-bg); }
+    html.macos .home-side { background: var(--sidebar-glass-bg); }
     .home-main {
       flex: 1 1 0;
       display: flex;
@@ -129,10 +132,6 @@
     .ai-pane-head { padding: 0 10px 0 14px; gap: 4px; }
 
     /* ── Sidebar ──────────────────────────────────────────────── */
-    /* No own background — .home-shell paints it now (above), so the aside
-       just shows that through. Search/New live in the top row and Settings
-       in the bottom row; only the middle nav list scrolls, so those rows
-       stay put as the note list grows. */
     .home-side {
       --fg: var(--shell-fg);
       --fg-2: var(--shell-secondary);
@@ -500,7 +499,7 @@
       --act-side: 200px;
       --act-cell: clamp(10px, round(down, (100cqw - var(--act-side) - var(--space-xxl) - 52 * var(--act-gap)) / 53, 1px), 16px);
       container-type: inline-size;
-      --act-empty: var(--btn-bg);
+      --act-empty: var(--surface-soft);
       grid-column: 1 / -1; /* spans the grid view's columns */
       flex-shrink: 0;
       margin-bottom: var(--space-lg); padding-bottom: var(--space-md);
@@ -545,7 +544,7 @@
     button.act-cell { cursor: pointer; }
     button.act-cell:hover { outline: 1px solid var(--muted); outline-offset: 1px; }
     .act-cell.is-selected { outline: 1px solid var(--fg); outline-offset: 1px; }
-    button.act-cell:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.5); outline-offset: 1px; }
+    button.act-cell:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
     .act-foot { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
     .act-summary {
       display: none; flex: 1; min-width: 0;
@@ -625,11 +624,11 @@
     .note-card { position: relative; }
     .note-card-head {
       position: relative;
-      display: flex; align-items: center; gap: 6px;
-      height: 20px; min-width: 0;
+      display: grid; grid-template: 20px / minmax(0, 1fr) auto; align-items: center; gap: 6px;
+      min-width: 0;
     }
     .note-card-lead {
-      flex: 1; min-width: 0;
+      grid-column: 1; grid-row: 1; min-width: 0;
       display: flex; align-items: center; gap: 6px;
     }
     .note-card-title {
@@ -638,29 +637,21 @@
       line-height: 20px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .note-card-end { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
-    /* Positioned out of flow on whole pixels so hovering never shifts titles, badges or card height. */
+    .note-card-end {
+      grid-column: 2; grid-row: 1; justify-self: end;
+      display: flex; align-items: center; gap: 4px;
+    }
+    /* Badges and menu share a stable slot without repainting the card surface. */
     .note-card-head > .card-more {
-      position: absolute; top: -2px; right: -4px;
-      background: var(--card-bg, var(--bg));
+      grid-column: 2; grid-row: 1; justify-self: end;
       pointer-events: none;
     }
-    .note-card-head > .card-more::before {
-      content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 14px;
-      background: linear-gradient(to right, transparent, var(--card-bg, var(--bg)));
-      pointer-events: none;
-    }
-    .note-card-head > .card-more:hover:not(:disabled),
-    .note-card-head > .card-more[aria-expanded="true"] {
-      background: color-mix(in srgb, var(--fg) 8%, var(--card-bg, var(--bg)));
-    }
-    .note-card.has-cover .note-card-head > .card-more { right: 0; }
     .note-card:hover .note-card-head > .card-more,
     .note-card:focus-within .note-card-head > .card-more,
     .note-card.is-menu-open .note-card-head > .card-more { pointer-events: auto; }
     .note-card:hover .note-card-end,
     .note-card:focus-within .note-card-end,
-    .note-card.is-menu-open .note-card-end { opacity: 0; }
+    .note-card.is-menu-open .note-card-end { visibility: hidden; }
     .note-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .note-card-preview {
       min-width: 0; margin: 0;

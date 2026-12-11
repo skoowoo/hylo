@@ -1580,6 +1580,16 @@
           "minLength": 1,
           "type": "string"
         },
+        "sidebar-glass-background": {
+          "description": "macOS 侧栏在原生磨砂材质上的染色层；独立于内容区外围间隙，默认沿用外壳染色。 可选。默认来源：继承或派生自 shell-glass-background。",
+          "examples": [
+            "#426B60",
+            "var(--text-primary)",
+            "color-mix(in srgb, var(--accent-color) 12%, transparent)"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
         "status-danger-background": {
           "description": "错误或危险状态的轻提示背景；前景与背景应成组检查。 可选。默认来源：当前明暗模式的内置值。",
           "examples": [
