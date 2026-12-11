@@ -22,6 +22,10 @@ JSON 的 `tokens` 使用可读语义名称，例如 `content-background`、`text
 
 以上是 `tokens` 的局部示例。`var(--角色名)` 只能引用公开语义角色，不能引用内部 CSS 或布局参数。完整列表、类型、必填状态、用途和默认来源见 [主题变量参考](theme-tokens.md)。
 
+## Nord
+
+Nord 暗色主题采用[官方 16 色色板与用途说明](https://www.nordtheme.com/docs/colors-and-palettes/)。Polar Night 用于画布、控件和选中层级，Snow Storm 用于文字，Frost 用于点缀与交互，Aurora 用于状态和语法高亮。透明材质、遮罩与阴影只从官方色值派生；`ink-color` 是官方 `nord6`（`#ECEFF4`）转换为 OKLCH 后的等价表示，不是新增颜色。主题通过目录自动注册，可在设置中选择 Nord 作为深色主题。
+
 ## 核心色与默认规则
 
 - `ink-color` 是界面墨色基准，填写完整、不透明的 `oklch(L C H)` 颜色。编译器从它生成内部通道，边界和透明墨色不需要重复配置。默认 `text-primary` 继承墨色，必要时可以单独覆盖；Paper 为了精确保留现有配色使用了独立正文颜色。

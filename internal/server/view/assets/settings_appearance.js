@@ -18,6 +18,13 @@
         var theme = this.themesFor(mode).find((theme) => theme.id === id);
         return theme ? theme.name : 'Default ' + (mode === 'light' ? 'Light' : 'Dark');
       },
+      selectTheme(theme) {
+        var patch = {};
+        patch[theme.mode === 'light' ? 'lightTheme' : 'darkTheme'] = theme.id;
+        var current = window.hyloAppearance.snapshot;
+        if (!current || current.theme.mode !== theme.mode) patch.mode = theme.mode;
+        return this.setAppearance(patch);
+      },
       async setAppearance(patch) {
         if (this.appearanceBusy) return;
         this.appearanceBusy = true;

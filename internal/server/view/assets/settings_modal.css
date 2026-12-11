@@ -127,6 +127,8 @@
     .settings-row--block { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xs); }
     .settings-row-ctrl { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); min-width: 0; }
     .settings-row--block .settings-row-ctrl { justify-content: stretch; }
+    .settings-theme-picker { width: 12rem; max-width: 100%; }
+    .settings-theme-picker .cselect-option { white-space: nowrap; }
     /* A mark (logo, avatar, icon, dot) before the label. */
     .settings-row--lead { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-md); }
     /* The whole row opens something; a chevron on the right says so. */

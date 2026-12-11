@@ -503,6 +503,12 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-fm-more:hover': { color: 'var(--fg, #17181b)' },
   '.cm-fm-sub-key': { color: 'var(--muted, #696b75)', marginRight: '0.5em' },
   '.cm-fm-link': {
+    display: 'block',
+    width: 'fit-content',
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
     color: 'var(--link, #2563eb)',
     textDecoration: 'underline',
     textDecorationColor: 'var(--link-ul, rgba(37,99,235,0.35))',

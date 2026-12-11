@@ -106,7 +106,7 @@ test('content roles remain independent in editor, reader and labels across theme
         <span id="edit-tag" class="cm-lp-tag">#tag</span>
         <span id="edit-chip" class="cm-fm-chip">Metadata</span>`);
     });
-    for (const skin of ['default-light', 'default-dark', 'paper']) {
+    for (const skin of ['default-light', 'default-dark', 'paper', 'nord']) {
       const colors = await page.evaluate((skin) => {
         const root = document.documentElement;
         root.dataset.skin = skin;

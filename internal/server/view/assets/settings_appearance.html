@@ -11,15 +11,15 @@
                   </div></div>
                 </div>
                 <div class="settings-row">
-                  <div><span class="settings-label">Light theme</span><span class="settings-desc">A complete palette for light appearance.</span></div>
-                  <div class="settings-row-ctrl">
-{{template "cselect-open" `themeName('light')`}}<template x-for="theme in themesFor('light')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.lightTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; setAppearance({lightTheme:theme.id})"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
+                  <div><span class="settings-label">Light theme</span><span class="settings-desc">Selecting a theme applies it now.</span></div>
+                  <div class="settings-row-ctrl settings-theme-picker">
+{{template "cselect-open" `themeName('light')`}}<template x-for="theme in themesFor('light')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.lightTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; selectTheme(theme)"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
                   </div>
                 </div>
                 <div class="settings-row">
-                  <div><span class="settings-label">Dark theme</span><span class="settings-desc">A complete palette for dark appearance.</span></div>
-                  <div class="settings-row-ctrl">
-{{template "cselect-open" `themeName('dark')`}}<template x-for="theme in themesFor('dark')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.darkTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; setAppearance({darkTheme:theme.id})"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
+                  <div><span class="settings-label">Dark theme</span><span class="settings-desc">Selecting a theme applies it now.</span></div>
+                  <div class="settings-row-ctrl settings-theme-picker">
+{{template "cselect-open" `themeName('dark')`}}<template x-for="theme in themesFor('dark')" :key="theme.id"><button type="button" class="cselect-option" :class="{sel: appearance.darkTheme===theme.id}" :disabled="appearanceBusy" @click="csOpen=false; selectTheme(theme)"><span class="dot dot--fg cselect-option-dot"></span><span x-text="theme.name"></span></button></template>{{template "cselect-close"}}
                   </div>
                 </div>
                 <div class="settings-row">
