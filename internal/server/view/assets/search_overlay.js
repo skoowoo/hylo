@@ -142,7 +142,7 @@
         return [KIND_LABEL[r.kind], r.updated].filter(Boolean).join(' · ');
       },
       init() {
-        window.__hyloHotkeys.register('toggle-search', 'k', () => {
+        window.__hyloHotkeys.register('toggle-search', () => {
           this.show ? this.close() : this.open();
         });
       },

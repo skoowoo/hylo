@@ -6,7 +6,7 @@
       <div class="content-pane-tool-bar" :inert="agentWriting">
         <button type="button" class="icon-btn-ghost content-pane-expand-btn"
                 @click.stop="toggleListPane(); $el.blur()"
-                :title="isCanvasSection() && canvasViewingNote ? 'Back' : ((isListHidden() ? 'Show note list' : 'Hide note list') + ' (' + (isMac ? '⌘\\' : 'Ctrl+\\') + ')')">
+                :title="isCanvasSection() && canvasViewingNote ? 'Back' : ((isListHidden() ? 'Show note list' : 'Hide note list') + ' (' + shortcutHint('expand-editor') + ')')">
           {{icon "chevron-left" `x-show="isCanvasSection() && canvasViewingNote" x-cloak`}}
           {{icon "reading-pane" `x-show="!(isCanvasSection() && canvasViewingNote)"`}}
         </button>
@@ -68,7 +68,7 @@
           </div>
           <button type="button" class="icon-btn-ghost icon-btn-ghost--sm content-pane-tab-add"
                   x-show="tabs.length > 0"
-                  :title="'New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')'"
+                  :title="'New note (' + shortcutHint('new-note') + ')'"
                   @click.stop="openNewInContentPane(); $el.blur()">
             {{icon "plus"}}
           </button>
@@ -89,7 +89,7 @@
         <div class="content-pane-tool-actions" x-show="activeTab >= 0">
           <button type="button" class="icon-btn-ghost content-pane-reading-btn"
                   @click.stop="editorMode.toggleReading()"
-                  :title="'Reading view (' + (isMac ? '⌘L' : 'Ctrl+L') + ')'">
+                  :title="'Reading view (' + shortcutHint('reading-mode') + ')'">
             {{icon "reading"}}
           </button>
           <div class="content-pane-more-wrap" x-data="{ moreOpen: false, copied: false, view: 'menu', info: null, infoSeq: 0, dirCopied: false,
@@ -121,10 +121,10 @@
               <div class="content-pane-more-list" x-show="view === 'menu'">
               <button type="button" class="content-pane-more-item content-pane-find-btn"
                       @click.stop="moreOpen = false; __hyloEditorOpenFind()"
-                      :title="'Find (' + (isMac ? '⌘F' : 'Ctrl+F') + ')'">
+                      :title="'Find (' + shortcutHint('find') + ')'">
                 {{icon "search"}}
                 <span>Find</span>
-                <span class="content-pane-more-item-kbd" x-text="isMac ? '⌘F' : 'Ctrl+F'"></span>
+                <span class="content-pane-more-item-kbd" x-text="shortcutHint('find')"></span>
               </button>
               <button type="button" class="content-pane-more-item content-pane-source-toggle-btn"
                       @click.stop="moreOpen = false; editorMode.toggle()"
@@ -139,10 +139,10 @@
                       :class="{ active: previewOpen }"
                       @mousedown.prevent
                       @click.stop="moreOpen = false; togglePreviewPanel()"
-                      :title="'Preview & Share (' + (isMac ? '⌘P' : 'Ctrl+P') + ')'">
+                      :title="'Preview & Share (' + shortcutHint('preview-panel') + ')'">
                 {{icon "share"}}
                 <span>Preview &amp; Share</span>
-                <span class="content-pane-more-item-kbd" x-text="isMac ? '⌘P' : 'Ctrl+P'"></span>
+                <span class="content-pane-more-item-kbd" x-text="shortcutHint('preview-panel')"></span>
               </button>
               <button type="button" class="content-pane-more-item content-pane-copy-btn"
                       @click.stop="__hyloEditorCopyMarkdown().then(ok => { if (!ok) { moreOpen = false; return; } copied = true; setTimeout(() => { copied = false; moreOpen = false; }, 900); })"
@@ -244,7 +244,7 @@
         <button type="button" class="icon-btn-ghost content-pane-ai-btn"
                 :class="{'active': aiPaneOpen}"
                 @click.stop="toggleAiPane(); $el.blur()"
-                :title="(aiPaneOpen ? 'Close AI' : 'Open AI') + ' (' + (isMac ? '⌘J' : 'Ctrl+J') + ')'"
+                :title="(aiPaneOpen ? 'Close AI' : 'Open AI') + ' (' + shortcutHint('toggle-ai') + ')'"
                 :aria-label="aiPaneOpen ? 'Close AI' : 'Open AI'">
           {{icon "bot"}}
           <span class="content-pane-ai-dot" x-show="!aiPaneOpen && botsUnread() > 0" x-cloak></span>
@@ -257,7 +257,7 @@
         <div class="empty-state-desc">Pick a note from the list, or start a new one.</div>
         <div class="empty-state-actions">
           <button type="button" class="btn-solid" @click="openNewInContentPane(); $el.blur()">
-            {{icon "plus"}}New note<span class="content-pane-empty-kbd" x-text="isMac ? '⌘N' : 'Ctrl+N'"></span>
+            {{icon "plus"}}New note<span class="content-pane-empty-kbd" x-text="shortcutHint('new-note')"></span>
           </button>
         </div>
       </div>

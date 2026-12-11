@@ -24,7 +24,7 @@
       {{icon "minimize" `x-show="aiPaneExpanded" x-cloak`}}
     </button>
     <button class="icon-btn-ghost" type="button"
-            :title="'Close AI (' + (isMac ? '⌘J' : 'Ctrl+J') + ')'"
+            :title="'Close AI (' + shortcutHint('toggle-ai') + ')'"
             aria-label="Close AI"
             @click="closeAiPane(); $el.blur()">
       {{icon "close"}}

@@ -1062,14 +1062,13 @@
         if (e.isComposing || e.keyCode === 229) return;
         var hk = window.__hyloHotkeys;
         if (!hk) return;
-        var combo = hk.comboOf(e);
-        if (combo !== 'Enter' && !/\+Enter$/.test(combo || '')) return;
-        var custom = hk.custom || {};
-        if (combo === (custom['chat-send'] || 'Enter')) { e.preventDefault(); void api.send(); }
-        // Enter/Shift+Enter already insert a newline natively; only that path
-        // reveals a new trailing line in WebKit.
-        else if (combo === (custom['chat-newline'] || 'Shift+Enter') && !/^(Shift\+)?Enter$/.test(combo)) {
-          e.preventDefault();
+        var action = hk.chatAction(e);
+        if (!action) return;
+        // Native Enter keeps WebKit's trailing line and caret visible.
+        if (action === 'newline' && /^(Shift\+)?Enter$/.test(hk.comboOf(e))) return;
+        e.preventDefault();
+        if (action === 'send') { void api.send(); }
+        else if (action === 'newline') {
           root.__hyloTextareaInsert(ta, ta.selectionStart, ta.selectionEnd, '\n');
         }
       });

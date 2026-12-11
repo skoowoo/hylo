@@ -20,14 +20,14 @@
            @keydown="sideRailKey($event)">
       <div class="home-side-top">
         <button type="button" class="icon-btn-ghost"
-                :title="sideCollapsed ? '' : ('New note (' + (isMac ? '⌘N' : 'Ctrl+N') + ')')"
-                data-rail-tip="New note" data-rail-shortcut="N" aria-label="New note"
+                :title="sideCollapsed ? '' : ('New note (' + shortcutHint('new-note') + ')')"
+                data-rail-tip="New note" data-rail-shortcut="new-note" aria-label="New note"
                 @click="openNewInContentPane(); $el.blur()">
           {{icon "new-note"}}
         </button>
         <button type="button" class="icon-btn-ghost"
-                :title="sideCollapsed ? '' : ('Search (' + (isMac ? '⌘K' : 'Ctrl+K') + ')')"
-                data-rail-tip="Search" data-rail-shortcut="K" aria-label="Search"
+                :title="sideCollapsed ? '' : ('Search (' + shortcutHint('toggle-search') + ')')"
+                data-rail-tip="Search" data-rail-shortcut="toggle-search" aria-label="Search"
                 @click="window.dispatchEvent(new CustomEvent('open-search')); $el.blur()">
           {{icon "search"}}
         </button>
@@ -194,10 +194,10 @@
           </div>
         </div>
         <button type="button" class="icon-btn-ghost home-side-collapse-btn"
-                :title="sideCollapsed ? '' : ('Collapse sidebar (' + (isMac ? '⌘⇧\\' : 'Ctrl+Shift+\\') + ')')"
+                :title="sideCollapsed ? '' : ('Collapse sidebar (' + shortcutHint('toggle-sidebar') + ')')"
                 :data-rail-tip="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
                 :aria-label="sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
-                :data-rail-shortcut="isMac ? '⇧\\' : 'Shift+\\'"
+                data-rail-shortcut="toggle-sidebar"
                 @click="toggleSidebar(); $el.blur()">
           {{icon "reading-pane"}}
         </button>

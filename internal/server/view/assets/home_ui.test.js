@@ -231,7 +231,7 @@ test('rail hover cancels stale targets and keeps the next flyout scheduled while
 });
 
 test('rail submenu affordances and keyboard opening follow actual contents', () => {
-  const { home } = environment();
+  const { ctx, home } = environment();
   home.sideCollapsed = true;
   home.sideEmpty = {folders: true, knowledge: false};
   home.agentBots = [{}, {}];
@@ -246,7 +246,8 @@ test('rail submenu affordances and keyboard opening follow actual contents', () 
   assert.equal(opened, 'knowledge');
   assert.equal(focused, true);
   assert.equal(prevented, true);
-  assert.equal(home.railTipText({dataset: {railTip: 'Search', railShortcut: 'K'}}), 'Search  ⌘K');
+  ctx.__hyloHotkeys.hint = id => id === 'toggle-search' ? '⌘K' : '';
+  assert.equal(home.railTipText({dataset: {railTip: 'Search', railShortcut: 'toggle-search'}}), 'Search  ⌘K');
 });
 
 

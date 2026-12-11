@@ -399,8 +399,9 @@ fn install_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
         &[
             &item("toggle-search", "Search", Some("Cmd+K"))?,
             &sep()?,
-            &item("toggle-editor", "Toggle Editor", None)?,
-            &item("expand-editor", "Expand Editor", None)?,
+            &item("toggle-sidebar", "Toggle Sidebar", None)?,
+            &item("expand-editor", "Toggle Note List", None)?,
+            &item("toggle-ai", "Toggle AI Companion", None)?,
             &item("reading-mode", "Reading Mode", None)?,
             &item("preview-panel", "Preview & Share", None)?,
             &sep()?,

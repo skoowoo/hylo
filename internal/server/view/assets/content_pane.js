@@ -1228,11 +1228,11 @@
     } catch(_) { return '/home'; }
   };
 
-  window.__hyloHotkeys.register('new-note', 'n', function() {
+  window.__hyloHotkeys.register('new-note', function() {
     if (window.__hyloContentPane) void window.__hyloContentPane.openNewInContentPane();
   });
 
-  window.__hyloHotkeys.register('expand-editor', '\\', function() {
+  window.__hyloHotkeys.register('expand-editor', function() {
     var pane = window.__hyloContentPane;
     if (pane && (pane.isEditorVisible() || pane.curType() === 'shorts')) pane.toggleListPane();
   });
@@ -1254,11 +1254,11 @@
   });
 
   // Returning false leaves the event alone so the native close-window still works.
-  window.__hyloHotkeys.register('close-tab', 'w', function() {
+  window.__hyloHotkeys.register('close-tab', function() {
     var pane = window.__hyloContentPane;
     if (!pane || !pane.isEditorVisible() || pane.activeTab < 0) return false;
     var at = pane.tabs[pane.activeTab];
-    if (at && at.path) pane.contentPaneCloseTab(pane.activeTab);
+    if (at) void pane.contentPaneCloseTab(pane.activeTab);
   });
 
   window.__hyloHotkeys.registerRaw('switch-tab-digit', function(e, mod) {
@@ -1353,9 +1353,7 @@
     }
   }
 
-  // Plain Mod-L now (no Shift needed) — .register() handles that, unlike
-  // the Mod-Shift-E it replaced which needed registerRaw's manual check.
-  window.__hyloHotkeys.register('reading-mode', 'l', function() {
+  window.__hyloHotkeys.register('reading-mode', function() {
     var pane = window.__hyloContentPane;
     if (!pane || !pane.isEditorVisible() || pane.agentWriting || !__hyloEditor.view) return;
     var tab = pane.tabs[pane.activeTab];
@@ -1363,13 +1361,13 @@
     editorMode.toggleReading();
   });
 
-  window.__hyloHotkeys.register('preview-panel', 'p', function() {
+  window.__hyloHotkeys.register('preview-panel', function() {
     var pane = window.__hyloContentPane;
     if (!pane || !pane.isEditorVisible() || pane.activeTab < 0 || pane.agentWriting) return;
     pane.togglePreviewPanel();
   });
 
-  window.__hyloHotkeys.register('find', 'f', function() {
+  window.__hyloHotkeys.register('find', function() {
     var _fContentPane = window.__hyloContentPane;
     if (!_fContentPane || !_fContentPane.isEditorVisible() || _fContentPane.agentWriting) return false;
     if (!__hyloCM || !__hyloEditor.view) return false;

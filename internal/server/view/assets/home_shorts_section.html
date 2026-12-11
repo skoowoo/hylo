@@ -87,7 +87,7 @@
     <div class="home-list-head shorts-main-head">
       <button type="button" class="icon-btn-ghost shorts-side-toggle"
               @click.stop="toggleListPane(); $el.blur()"
-              :title="(isListCollapsed() ? 'Show navigation' : 'Hide navigation') + ' (' + (isMac ? '⌘\\' : 'Ctrl+\\') + ')'">
+              :title="(isListCollapsed() ? 'Show navigation' : 'Hide navigation') + ' (' + shortcutHint('expand-editor') + ')'">
         {{icon "reading-pane"}}
       </button>
       {{if .Tag}}

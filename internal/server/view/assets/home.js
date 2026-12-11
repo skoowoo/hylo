@@ -261,22 +261,25 @@ function homeCtrl() {
     sideCount: { folders: 0, knowledge: 0 },
     selectedAgentBotId: '',
     isMac: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent),
+    shortcutRevision: 0,
+    shortcutHint(id) { this.shortcutRevision; return window.__hyloHotkeys.hint(id); },
     toastText: '',
     toastKind: 'ok',
     toastVisible: false,
     toastAction: null, // {label, run, owner} — one button beside the text
     _toastTimer: null,
     init() {
+      window.addEventListener('shortcuts:changed', () => { this.shortcutRevision++; });
       this.initContentPane();
       this.initImages();
       this.initGraph();
       this.initShorts();
       window._homeData = this;
       this.syncSideGroups();
-      window.__hyloHotkeys.register('refresh', 'r', doHomeRefresh);
+      window.__hyloHotkeys.register('refresh', doHomeRefresh);
       var self = this;
-      window.__hyloHotkeys.register('toggle-ai', 'j', function () { self.toggleAiPane(); });
-      window.__hyloHotkeys.register('toggle-sidebar', 'Shift+\\', function () { self.toggleSidebar(); });
+      window.__hyloHotkeys.register('toggle-ai', function () { self.toggleAiPane(); });
+      window.__hyloHotkeys.register('toggle-sidebar', function () { self.toggleSidebar(); });
       this.sidebarWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--home-side-w')) || 220;
       window.addEventListener('resize', function () { self.viewportWidth = window.innerWidth; });
       this._chat = window.__hyloChatCreate({
@@ -493,7 +496,7 @@ function homeCtrl() {
     railTipText(target) {
       var text = target.dataset.railTip || '';
       var key = target.dataset.railShortcut;
-      return key ? text + '  ' + (this.isMac ? '⌘' : 'Ctrl+') + key : text;
+      return key ? text + '  ' + this.shortcutHint(key) : text;
     },
     sideRailOver(e) {
       if (!this.sideCollapsed) return;

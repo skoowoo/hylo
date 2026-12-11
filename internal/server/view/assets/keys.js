@@ -3,9 +3,9 @@
 // handler and fire regardless of which element currently has focus.
 //
 // Global hotkeys — window.__hyloHotkeys
-//   Features register shortcuts via .register(id, defaultKey, fn) and remove
+//   Features register shortcuts via .register(id, fn) and remove
 //   them with .unregister(id). The id is looked up in the user's custom
-//   bindings (localStorage) before falling back to Mod+defaultKey.
+//   bindings (localStorage) before falling back to the shared definition.
 //   Last-registered wins when two entries share a combo.
 //   Handlers own their own open/close state; this registry just dispatches.
 //
@@ -29,8 +29,81 @@
     var _reg = [];
     var _rawReg = [];
     var _cap = null;
+    var definitions = [
+      {id:'dismiss', label:'Dismiss', desc:'Close the topmost overlay or dialog', key:'Esc', group:'Navigation'},
+      {id:'toggle-search', label:'Search', desc:'Open quick search', key:'Mod+K', group:'Navigation'},
+      {id:'new-note', label:'New Note', desc:'Open a blank note', key:'Mod+N', editable:true, group:'Navigation'},
+      {id:'toggle-ai', label:'Toggle AI Companion', desc:'Open or close the AI panel', key:'Mod+J', editable:true, group:'Navigation'},
+      {id:'toggle-sidebar', label:'Toggle Sidebar', desc:'Collapse or expand the sidebar', key:'Mod+Shift+\\', editable:true, group:'Navigation'},
+      {id:'expand-editor', label:'Toggle Note List', desc:'Hide or show navigation beside the editor or Shorts', key:'Mod+\\', editable:true, group:'Navigation'},
+      {id:'refresh', label:'Refresh', desc:'Refresh the current view', key:'Mod+R', group:'Navigation'},
+      {id:'open-settings', label:'Settings', desc:'Open settings', key:'Mod+,', group:'Navigation'},
+      {id:'close-tab', label:'Close Editor Tab', desc:'Close the active editor tab; otherwise close the window', key:'Mod+W', editable:true, group:'Editor'},
+      {id:'reading-mode', label:'Reading Mode', desc:'Toggle reading view for a saved note; unavailable while AI is writing', key:'Mod+L', editable:true, group:'Editor'},
+      {id:'preview-panel', label:'Preview & Share', desc:'Toggle the editor preview and share panel; unavailable while AI is writing', key:'Mod+P', editable:true, group:'Editor'},
+      {id:'find', label:'Find in Note', desc:'Search within the open editor', key:'Mod+F', group:'Editor'},
+      {id:'switch-tab', label:'Switch Editor Tab', desc:'Select an open tab by position', key:'Mod+1–9', combos:Array.from({length:9}, (_,i) => 'Mod+'+(i+1)), group:'Editor'},
+      {id:'undo', label:'Undo', desc:'Undo in the focused editor or text field', key:'Mod+Z', group:'Editing'},
+      {id:'redo', label:'Redo', desc:'Redo in the focused editor or text field', key:_isMac ? 'Mod+Shift+Z' : 'Mod+Y', combos:['Mod+Shift+Z','Mod+Y'], group:'Editing'},
+      {id:'format-bold', label:'Bold', key:'Mod+B', group:'Formatting'},
+      {id:'format-italic', label:'Italic', key:'Mod+I', group:'Formatting'},
+      {id:'format-strike', label:'Strikethrough', key:'Mod+Shift+X', group:'Formatting'},
+      {id:'format-highlight', label:'Highlight', key:'Mod+Shift+H', group:'Formatting'},
+      {id:'format-code', label:'Inline Code', key:'Mod+Shift+E', group:'Formatting'},
+      {id:'format-link', label:'Insert Link', key:'Mod+Shift+K', group:'Formatting'},
+      {id:'chat-send', label:'Send Message', desc:'In the chat input', key:'Enter', editable:true, chat:true, group:'Chat'},
+      {id:'chat-newline', label:'New Line', desc:'In the chat input; other Enter combinations do nothing', key:'Shift+Enter', editable:true, chat:true, group:'Chat'},
+      {id:'search-select', label:'Select Result', desc:'While quick search is open', key:'↑ / ↓', group:'Search'},
+      {id:'search-open', label:'Open Result', desc:'While quick search is open', key:'Enter', group:'Search', contextual:true},
+      {id:'search-preview', label:'Toggle Preview', desc:'While quick search is open', key:'Tab', group:'Search', contextual:true},
+    ];
+    var byId = Object.fromEntries(definitions.map(function(d) { return [d.id,d]; }));
+    var reserved = ['Mod+Q','Mod+H','Mod+Alt+H','Mod+M','Mod+X','Mod+C','Mod+V','Mod+A','Mod+Ctrl+F'];
+    function binding(id) { return _custom[id] || (byId[id] && byId[id].key) || ''; }
+    function format(combo) {
+      var parts = combo.split('+'), key = parts.pop();
+      if (!_isMac) return parts.map(function(p) { return p === 'Mod' ? 'Ctrl' : p; }).concat(key).join('+');
+      var symbols = {Mod:'⌘',Alt:'⌥',Shift:'⇧',Ctrl:'⌃'};
+      return ['Ctrl','Alt','Shift','Mod'].filter(function(p) { return parts.includes(p); }).map(function(p) { return symbols[p]; }).join('') + key.replace('Arrow','');
+    }
+    function validate(id, combo) {
+      var def = byId[id];
+      if (!def || !def.editable) return 'This shortcut cannot be changed';
+      if (/(^|\+)(Ctrl|Meta)\+/.test(combo)) return 'Unsupported modifier';
+      if (def.chat) {
+        if (!/^(Mod\+)?(Alt\+)?(Shift\+)?Enter$/.test(combo)) return 'Chat shortcuts must use Enter';
+      } else if (!/^Mod\+/.test(combo) && !/^F\d+$/.test(combo)) return 'Include ' + (_isMac ? '⌘' : 'Ctrl') + ' or use a function key';
+      if (reserved.includes(combo)) return format(combo) + ' is reserved by the system';
+      var other = definitions.find(function(d) {
+        return d.id !== id && !d.contextual && (d.combos || [binding(d.id)]).includes(combo);
+      });
+      return other ? format(combo) + ' is already used by ' + other.label : '';
+    }
     var _custom = {};
-    try { _custom = JSON.parse(localStorage.getItem('hylo-custom-keys') || '{}') || {}; } catch (_) {}
+    function loadCustom(raw) {
+      var saved;
+      try { saved = JSON.parse(raw || '{}'); } catch (_) { saved = {}; }
+      _custom = {};
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        definitions.filter(function(d) { return d.editable; }).forEach(function(d) {
+          if (typeof saved[d.id] === 'string') _custom[d.id] = saved[d.id];
+        });
+      }
+      // Invalid older bindings must not shadow a working default.
+      var removed;
+      do {
+        removed = false;
+        Object.keys(_custom).forEach(function(id) {
+          if (validate(id, _custom[id])) { delete _custom[id]; removed = true; }
+        });
+      } while (removed);
+    }
+    try { loadCustom(localStorage.getItem('hylo-custom-keys')); } catch (_) {}
+    window.addEventListener('storage', function(event) {
+      if (event.key !== 'hylo-custom-keys' && event.key !== null) return;
+      try { loadCustom(localStorage.getItem('hylo-custom-keys')); } catch (_) { return; }
+      window.dispatchEvent(new CustomEvent('shortcuts:changed'));
+    });
     var _punct = {
       Backslash: '\\', Comma: ',', Period: '.', Slash: '/', Minus: '-', Equal: '=',
       Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '\x60',
@@ -55,20 +128,36 @@
     }
     window.__hyloHotkeys = {
       isMac: _isMac,
-      custom: _custom,
+      get custom() { return _custom; },
+      definitions: definitions,
+      binding: binding,
+      format: format,
+      hint: function(id) { return format(binding(id)); },
+      chatAction: function(e) {
+        if (e.isComposing || e.keyCode === 229) return null;
+        var combo = _combo(e);
+        if (combo !== 'Enter' && !/\+Enter$/.test(combo || '')) return null;
+        return combo === binding('chat-send') ? 'send' : combo === binding('chat-newline') ? 'newline' : 'ignore';
+      },
+      validate: validate,
       comboOf: _combo,
       setCustom: function(id, combo) {
-        if (combo) _custom[id] = combo; else delete _custom[id];
+        var def = byId[id];
+        var error = validate(id, combo || (def && def.key) || '');
+        if (error) return error;
+        if (combo && combo !== def.key) _custom[id] = combo; else delete _custom[id];
         try { localStorage.setItem('hylo-custom-keys', JSON.stringify(_custom)); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('shortcuts:changed'));
+        return '';
       },
       // While set, every keydown goes to cb(event, combo|null) and nothing else
       // sees it. combo is null for bare modifier presses.
       capture: function(cb) { _cap = cb; },
       // fn may return false to decline the event (it then propagates untouched).
-      register: function(id, key, fn) {
+      register: function(id, fn) {
         _reg = _reg.filter(function(r) { return r.id !== id; });
-        var norm = key.indexOf('+') >= 0 ? key : key.toUpperCase();
-        _reg.push({ id: id, def: 'Mod+' + norm, fn: fn });
+        if (!byId[id]) throw new Error('Unknown shortcut: ' + id);
+        _reg.push({ id: id, fn: fn });
       },
       unregister: function(id) {
         _reg = _reg.filter(function(r) { return r.id !== id; });
@@ -96,15 +185,15 @@
         _cap(e, _combo(e));
         return;
       }
+      if (e.isComposing || e.keyCode === 229) return;
       var mod = _isMac ? e.metaKey : e.ctrlKey;
       for (var i = _rawReg.length - 1; i >= 0; i--) {
         if (_rawReg[i].fn(e, mod) === true) return;
       }
-      if (!mod) return;
       var combo = _combo(e);
       if (!combo) return;
       for (var i = _reg.length - 1; i >= 0; i--) {
-        if ((_custom[_reg[i].id] || _reg[i].def) === combo) {
+        if (binding(_reg[i].id) === combo) {
           if (_reg[i].fn(e) === false) return;
           e.preventDefault();
           return;

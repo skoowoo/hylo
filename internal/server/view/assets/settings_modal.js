@@ -23,6 +23,7 @@
 
       async init() {
         this.initAppearance();
+        this.initShortcuts();
         window.addEventListener('hylo:open-settings', (e) => {
           if (e.detail && e.detail.tab) this.tab = e.detail.tab;
           Alpine.store('settingsModal').open = true;
@@ -45,16 +46,18 @@
             if (Alpine.store('settingsModal').open && this.tab === 'apps') this.loadApps();
           });
         }
-        window.__hyloHotkeys.register('open-settings', ',', function() {
+        window.__hyloHotkeys.register('open-settings', function() {
           Alpine.store('settingsModal').open = true;
         });
         this.$watch('tab', (val, old) => {
+          this.cancelRecord();
           if (old === 'agent-bots') this.stopBotSetup();
           if (old === 'apps') this.closeAppConnect();
           if (Alpine.store('settingsModal').open) this.loadTab(val);
         });
         this.$watch('$store.settingsModal.open', (open) => {
           if (!open) {
+            this.cancelRecord();
             if (window.__hyloEscPop) window.__hyloEscPop('settings');
             this.closeAppConnect();
             this.cancelChannelFlows();
@@ -66,7 +69,7 @@
         });
       },
 
-      destroy() { if (this._appearanceUnsubscribe) this._appearanceUnsubscribe(); },
+      destroy() { if (this._appearanceUnsubscribe) this._appearanceUnsubscribe(); this.destroyShortcuts(); },
 
       async requestClose() {
         if (this.tab === 'agent-bots' && this.agentBotFormMode && !(await this.closeAgentBotForm())) return;
