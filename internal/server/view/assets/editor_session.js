@@ -822,7 +822,8 @@
     // has landed the restore or the heading jump.
     requestAnimationFrame(function() {
       var pane = window.__hyloContentPane;
-      if (pane && pane.isEditorVisible() && __hyloEditorIsActiveTabId(expectedTabId) && !__hyloFocusInsideEditor()) __hyloFocusEditor();
+      var tabFocused = document.activeElement && document.activeElement.closest('.content-pane-tabs');
+      if (pane && pane.isEditorVisible() && __hyloEditorIsActiveTabId(expectedTabId) && !tabFocused && !__hyloFocusInsideEditor()) __hyloFocusEditor();
     });
     return true;
   }

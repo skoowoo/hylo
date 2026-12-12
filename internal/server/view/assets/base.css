@@ -537,10 +537,33 @@
     /* Scroll edges fade instead of cutting rows off; __hyloEdgeFade (scrollbar.js) sets the depths.
        --fade-scale shortens them, --fade-floor keeps the very edge partly visible. */
     .edge-fade {
+      --fade-t: calc(var(--fade-top, 0px) * var(--fade-scale, 1));
+      --fade-b: calc(var(--fade-bottom, 0px) * var(--fade-scale, 1));
+      --fade-edge: rgb(0 0 0 / var(--fade-floor, 0.14));
       --fade-mask: linear-gradient(to bottom,
-        rgb(0 0 0 / var(--fade-floor, 0)) 0, #000 calc(var(--fade-top, 0px) * var(--fade-scale, 1)),
-        #000 calc(100% - var(--fade-bottom, 0px) * var(--fade-scale, 1)), rgb(0 0 0 / var(--fade-floor, 0)) 100%);
+        var(--fade-edge) 0,
+        color-mix(in srgb, #000 32%, var(--fade-edge)) calc(var(--fade-t) * 0.25),
+        color-mix(in srgb, #000 70%, var(--fade-edge)) calc(var(--fade-t) * 0.5),
+        color-mix(in srgb, #000 93%, var(--fade-edge)) calc(var(--fade-t) * 0.75),
+        #000 var(--fade-t), #000 calc(100% - var(--fade-b)),
+        color-mix(in srgb, #000 93%, var(--fade-edge)) calc(100% - var(--fade-b) * 0.75),
+        color-mix(in srgb, #000 70%, var(--fade-edge)) calc(100% - var(--fade-b) * 0.5),
+        color-mix(in srgb, #000 32%, var(--fade-edge)) calc(100% - var(--fade-b) * 0.25),
+        var(--fade-edge) 100%);
       -webkit-mask-image: var(--fade-mask); mask-image: var(--fade-mask);
+    }
+    .fade-inline {
+      --fade-inline-mask: linear-gradient(to right,
+        rgb(0 0 0 / 0.14) 0,
+        rgb(0 0 0 / 0.42) calc(var(--fade-inline-start, 0px) * 0.25),
+        rgb(0 0 0 / 0.74) calc(var(--fade-inline-start, 0px) * 0.5),
+        rgb(0 0 0 / 0.94) calc(var(--fade-inline-start, 0px) * 0.75),
+        #000 var(--fade-inline-start, 0px), #000 calc(100% - var(--fade-inline-end, 0px)),
+        rgb(0 0 0 / 0.94) calc(100% - var(--fade-inline-end, 0px) * 0.75),
+        rgb(0 0 0 / 0.74) calc(100% - var(--fade-inline-end, 0px) * 0.5),
+        rgb(0 0 0 / 0.42) calc(100% - var(--fade-inline-end, 0px) * 0.25),
+        rgb(0 0 0 / 0.14) 100%);
+      -webkit-mask-image: var(--fade-inline-mask); mask-image: var(--fade-inline-mask);
     }
 
     /* ── Shared modal dialog chrome ───────────────────────────────

@@ -26,7 +26,7 @@ const EDGE = 40; // px from an edge where a drag-and-drop over the note scrolls 
 const SLICE = 8; // ms of measuring per frame
 const BUSY = 200; // ms after a wheel, a drag or the view moving before measuring resumes
 const GLIDE = 60; // ms time constant of a glide: most of the way in three
-const FADE_TOP = 48; // px the editor's top fade reaches once scrolled: under two lines
+const FADE_TOP = 24;
 
 const owned = typeof matchMedia !== 'function' || !matchMedia('(any-pointer: coarse)').matches;
 
@@ -434,12 +434,13 @@ const fadeTop = ViewPlugin.fromClass(class {
     this.sd = view.scrollDOM;
     this.px = -1;
     this.onScroll = () => {
-      const px = Math.min(Math.round(this.sd.scrollTop), FADE_TOP);
+      const px = Math.min(Math.max(Math.round(this.sd.scrollTop), 0), FADE_TOP);
       if (px === this.px) return;
       this.px = px;
       this.sd.style.setProperty('--fade-top', px + 'px');
     };
     this.sd.addEventListener('scroll', this.onScroll, { passive: true });
+    this.onScroll();
   }
   destroy() {
     this.sd.removeEventListener('scroll', this.onScroll);

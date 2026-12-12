@@ -40,36 +40,29 @@
       flex: 1; min-width: 0; height: 100%;
       display: flex; align-items: center; gap: 2px;
     }
+    .content-pane-tabs-viewport {
+      --tab-edge: 20px;
+      container-type: inline-size;
+      position: relative; flex: 1; min-width: 0; height: 100%;
+    }
     .content-pane-tabs {
       position: relative;
-      flex: 1; min-width: 0; height: 100%;
+      width: 100%; height: 100%;
       display: flex; align-items: center; gap: 4px;
-      padding: 0 8px 0 2px;
+      padding: 0 var(--tab-edge);
+      scrollbar-width: none;
       overflow-x: auto; overflow-y: hidden;
       overscroll-behavior-x: contain;
     }
-    /* Overflow edge fades — plain solid gradients, toggled only when hitting or leaving an edge. */
-    .content-pane-tabs-wrap::before,
-    .content-pane-tabs-wrap::after {
-      content: ""; position: absolute; top: 4px; bottom: 4px;
-      pointer-events: none; z-index: 2; opacity: 0;
-    }
-    .content-pane-tabs-wrap::before {
-      left: 0; width: 24px;
-      background: linear-gradient(to right, var(--bg) 25%, transparent);
-    }
-    .content-pane-tabs-wrap::after {
-      right: 34px; width: 32px;
-      background: linear-gradient(to left, var(--bg) 25%, transparent);
-    }
-    .content-pane-tabs-wrap:has(.content-pane-tab-overflow:not([style*="display: none"]))::after { right: 60px; }
-    .content-pane-tabs-wrap[data-fade-l]::before,
-    .content-pane-tabs-wrap[data-fade-r]::after { opacity: 1; }
+    .content-pane-tabs::-webkit-scrollbar { display: none; }
+    .content-pane-tabs-viewport[data-fade-l] { --fade-inline-start: var(--tab-edge); }
+    .content-pane-tabs-viewport[data-fade-r] { --fade-inline-end: var(--tab-edge); }
 
     .content-pane-tab {
       --tab-bg: var(--bg);
+      --tab-max-width: max(0px, calc(100cqi - 2 * var(--tab-edge)));
       position: relative;
-      flex: 0 1 200px; min-width: 136px; max-width: 224px;
+      flex: 0 1 200px; min-width: min(136px, var(--tab-max-width)); max-width: min(224px, var(--tab-max-width));
       height: 30px; padding: 0 10px;
       display: flex; align-items: center; gap: 6px;
       border-radius: var(--r-md);
@@ -91,12 +84,14 @@
       color: var(--fg);
       z-index: 1;
     }
-    .content-pane-tab.is-renaming { flex: 0 0 220px; max-width: 280px; }
+    .content-pane-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .content-pane-tab.is-renaming { flex: 0 0 220px; max-width: min(280px, var(--tab-max-width)); }
     .content-pane-tab.is-dragging { opacity: 0.45; }
     .content-pane-tab.is-drag-over::after {
       content: ""; position: absolute; left: -3px; top: 5px; bottom: 5px; width: 2px;
       border-radius: var(--r-full); background: var(--accent); pointer-events: none;
     }
+    .content-pane-tab.is-drag-over.is-drop-after::after { left: auto; right: -3px; }
     .content-pane-tab-lead {
       flex-shrink: 0; width: 14px; height: 14px;
       display: flex; align-items: center; justify-content: center;
@@ -112,22 +107,17 @@
     .content-pane-tab.is-active .content-pane-tab-icon { color: var(--tab-kind-color); }
     /* Fade overflowing titles at the trailing edge instead of spending space on "...". */
     .content-pane-tab-title {
-      position: relative;
+      --fade-inline-start: 0px; --fade-inline-end: 12px;
       flex: 1; min-width: 0;
       overflow: hidden; white-space: nowrap; text-overflow: clip;
     }
-    .content-pane-tab-title::after {
-      content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 18px;
-      background: linear-gradient(to right, transparent, var(--tab-bg));
-      pointer-events: none;
-    }
+    .content-pane-tab-title:not([data-truncated]) { -webkit-mask-image: none; mask-image: none; }
     .content-pane-tab-hint {
       flex-shrink: 1; min-width: 0; max-width: 30%;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       font-size: var(--text-2xs); font-weight: var(--fw-regular); color: var(--muted-soft);
     }
     .content-pane-tab-pending { flex: none; color: var(--accent-text); }
-    /* Overlaid on hover only — never reserves width on resting or active tabs. */
     .content-pane-tab-close {
       position: absolute; top: 5px; right: 4px;
       width: 20px; height: 20px; padding: 0;
@@ -137,8 +127,10 @@
       cursor: pointer; opacity: 0; pointer-events: none;
     }
     .content-pane-tab-close::before {
-      content: ""; position: absolute; top: 0; bottom: 0; left: -18px; width: 18px;
-      background: linear-gradient(to right, transparent, var(--tab-bg));
+      content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px;
+      background: linear-gradient(to right, transparent,
+        color-mix(in srgb, var(--tab-bg) 26%, transparent) 25%,
+        color-mix(in srgb, var(--tab-bg) 74%, transparent) 65%, var(--tab-bg));
       pointer-events: none;
     }
     .content-pane-tab:hover .content-pane-tab-close,
@@ -395,18 +387,15 @@
       flex: 1; min-height: 0; min-width: 0;
       position: relative; overflow: hidden;
     }
-    /* The tool bar has no divider, so text scrolled under it fades out. A
-       mask, not a --bg veil: cards, code and selection fade like the text
-       instead of under a haze. --fade-top (cm-live/scroll.js) follows
-       scrollTop up to 48px, so nothing fades at rest; smoothstep stops leave
-       neither end of the ramp as a visible edge. */
+    /* Fade content itself, so code, images and selections keep their own colours. */
     #content-pane-edit-area .cm-scroller {
       padding: 2.5rem max(clamp(1.25rem, 4vw, 2.5rem), calc(50% - 360px));
+      padding-left: max(3rem, calc(50% - 360px));
       --fade: linear-gradient(to bottom,
-        transparent 0,
-        rgb(0 0 0 / 0.16) calc(var(--fade-top, 0px) * 0.25),
-        rgb(0 0 0 / 0.5) calc(var(--fade-top, 0px) * 0.5),
-        rgb(0 0 0 / 0.84) calc(var(--fade-top, 0px) * 0.75),
+        rgb(0 0 0 / 0.14) 0,
+        rgb(0 0 0 / 0.42) calc(var(--fade-top, 0px) * 0.25),
+        rgb(0 0 0 / 0.74) calc(var(--fade-top, 0px) * 0.5),
+        rgb(0 0 0 / 0.94) calc(var(--fade-top, 0px) * 0.75),
         #000 var(--fade-top, 0px));
       -webkit-mask-image: var(--fade); mask-image: var(--fade);
     }

@@ -10,7 +10,11 @@
       left: 0;
       right: 0;
       height: 14px;
-      background: linear-gradient(to bottom, var(--bg), transparent);
+      background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--bg) 86%, transparent),
+        color-mix(in srgb, var(--bg) 58%, transparent) 25%,
+        color-mix(in srgb, var(--bg) 26%, transparent) 50%,
+        color-mix(in srgb, var(--bg) 6%, transparent) 75%, transparent);
       pointer-events: none;
       z-index: 2;
     }
@@ -709,8 +713,10 @@
       max-height: calc(3.1em + 0.35rem);
       overflow: hidden;
       opacity: 0.8;
-      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%);
-      mask-image: linear-gradient(to bottom, transparent, #000 70%);
+      --thinking-fade: linear-gradient(to bottom,
+        rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.42) 17.5%,
+        rgb(0 0 0 / 0.74) 35%, rgb(0 0 0 / 0.94) 52.5%, #000 70%);
+      -webkit-mask-image: var(--thinking-fade); mask-image: var(--thinking-fade);
     }
 
     .seg-tool {
@@ -1170,7 +1176,11 @@
       left: 0; right: 0;
       bottom: 0;
       padding: var(--composer-gap) 12px 12px;
-      background: linear-gradient(to top, var(--bg) 52%, color-mix(in srgb, var(--bg) 78%, transparent) 78%, transparent);
+      background: linear-gradient(to top, var(--bg),
+        color-mix(in srgb, var(--bg) 98%, transparent) 30%,
+        color-mix(in srgb, var(--bg) 90%, transparent) 52%,
+        color-mix(in srgb, var(--bg) 58%, transparent) 75%,
+        color-mix(in srgb, var(--bg) 18%, transparent) 90%, transparent);
       pointer-events: none;
     }
     .home-shell.ai-pane-expanded .chat-input-outer {
@@ -1446,8 +1456,11 @@
       font-size: var(--text-base);
       line-height: 1.4;
       /* --fade-top (chat_view.js): the top line dims once text sits above it, but stays whole. */
-      -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0, #000 var(--fade-top, 0px));
-      mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0, #000 var(--fade-top, 0px));
+      --input-fade: linear-gradient(to bottom,
+        rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.55) calc(var(--fade-top, 0px) * 0.25),
+        rgb(0 0 0 / 0.82) calc(var(--fade-top, 0px) * 0.5),
+        rgb(0 0 0 / 0.96) calc(var(--fade-top, 0px) * 0.75), #000 var(--fade-top, 0px));
+      -webkit-mask-image: var(--input-fade); mask-image: var(--input-fade);
     }
     .home-shell.ai-pane-expanded .chat-input-scroll {
       font-size: var(--text-md);

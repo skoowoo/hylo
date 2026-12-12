@@ -101,7 +101,7 @@ function decorateHeading(level) {
       // Caret on the line reveals the "#"s, muted so they read as syntax. At
       // the line start they hang in the margin; nested ("> # x") they stay inline.
       if (mark.from === line.from) {
-        hangMarker(view.state, mark.from, mark.to + extra, (mark.to + extra - mark.from) * 0.75 + 'em', 'cm-lp-heading-mark', decos);
+        hangMarker(view.state, mark.from, mark.to + extra, (mark.to + extra - mark.from) + 'ch', 'cm-lp-heading-mark', decos);
       } else {
         styleRange(mark.from, mark.to, 'cm-lp-heading-mark', decos);
       }

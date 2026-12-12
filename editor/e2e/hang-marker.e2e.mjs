@@ -52,6 +52,8 @@ const probe = (page) =>
     resolve({
       head,
       text: v.state.doc.lineAt(head).text,
+      markerFont: getComputedStyle(marker).fontSize,
+      markerTop: marker.getBoundingClientRect().top,
       markerLeft: marker.getBoundingClientRect().left,
       markerRight: marker.getBoundingClientRect().right,
       caretX: v.coordsAtPos(head).left,
@@ -60,7 +62,7 @@ const probe = (page) =>
     });
   })));
 
-for (const prefix of ['# ', '## ', '### ', '#### ', '##### ', '###### ', '> ']) {
+for (const prefix of ['# ', '## ', '### ', '#### ', '##### ', '###### ', '> ', '> > ', '> > > ', '> > > > ']) {
   test(`${prefix.trim()} marker survives composition but hides for ordinary selection`, async (t) => {
     const page = await openBlankLine(t);
     if (!page) return;
@@ -97,13 +99,14 @@ for (const prefix of ['# ', '## ', '### ', '#### ', '##### ', '###### ', '> ']) 
   });
 }
 
-for (const [name, syntax] of [['heading', '## '], ['quote', '> ']]) {
+for (const [name, syntax] of [...Array.from({ length: 6 }, (_, i) => ['heading H' + (i + 1), '#'.repeat(i + 1) + ' ']), ...Array.from({ length: 4 }, (_, i) => ['quote depth ' + (i + 1), '> '.repeat(i + 1)])]) {
   test(`${name} marker stays put while typing and stepping into it`, async (t) => {
     const page = await openBlankLine(t);
     if (!page) return;
     try {
       await page.keyboard.type(syntax);
       const empty = await probe(page);
+      assert.equal(empty.markerFont, '11px');
       assert.equal(empty.caretInMarker, false, 'caret at the text start sits inside the marker box');
       assert.ok(empty.markerRight <= empty.caretX + 1, 'marker overlaps the text start');
 
@@ -117,8 +120,10 @@ for (const [name, syntax] of [['heading', '## '], ['quote', '> ']]) {
       assert.ok(Math.abs(start.caretX - empty.caretX) < 1, 'text start moved');
       await page.keyboard.press('ArrowLeft');
       const inside = await probe(page);
+      assert.equal(inside.markerFont, empty.markerFont, 'marker font changed while editing its syntax');
       assert.equal(inside.head, start.head - 1, '← from the text start should step into the marker');
       assert.ok(Math.abs(inside.markerRight - empty.markerRight) < 1, 'marker moved when the caret stepped in');
+      assert.ok(Math.abs(inside.markerTop - typed.markerTop) < 1, 'widget and source markers use different baselines');
     } finally {
       await page.close();
     }
@@ -147,3 +152,82 @@ test('clicking a hung heading marker puts the caret in it', async (t) => {
     await page.close();
   }
 });
+
+
+for (let level = 1; level <= 6; level++) {
+  test(`H${level} insertion, editing, deletion and history keep the text anchored`, async (t) => {
+    const page = await openBlankLine(t);
+    if (!page) return;
+    try {
+      const stages = await page.evaluate(async (level) => {
+        const v = window.view, prefix = '#'.repeat(level) + ' ';
+        const stages = [];
+        const reset = (heading) => {
+          const doc = '上文\n\n' + (heading ? prefix : '') + '标题中文\n\n下文';
+          v.setState(cm.EditorState.create({
+            doc, selection: { anchor: doc.indexOf('标题中文') + 4 },
+            extensions: [cm.wikiMarkdownLanguage(), cm.history(), cm.EditorView.lineWrapping, cm.liveDecorations()],
+          }));
+          cm.forceParsing(v, doc.length, 200);
+        };
+        const record = async (name) => {
+          const frames = [];
+          for (let i = 0; i < 8; i++) {
+            await new Promise(requestAnimationFrame);
+            const line = v.state.doc.line(3);
+            const lead = /^#{1,6} /.exec(line.text)?.[0].length || 0;
+            const title = v.coordsAtPos(line.from + lead, 1);
+            const next = v.coordsAtPos(v.state.doc.line(5).from, 1);
+            frames.push({ x: title.left, y: title.top, height: v.lineBlockAt(line.from).height,
+              nextY: next.top, scroll: v.scrollDOM.scrollTop });
+          }
+          stages.push({ name, frames });
+        };
+        reset(false);
+        await record('paragraph');
+        let line = v.state.doc.line(3);
+        v.dispatch({ changes: { from: line.from, insert: prefix }, selection: { anchor: line.to + prefix.length } });
+        await record('insert');
+        line = v.state.doc.line(3);
+        v.dispatch({ changes: { from: line.to, insert: '补充' }, selection: { anchor: line.to + 2 } });
+        await record('edit-text');
+        v.dispatch({ selection: { anchor: line.from + level - 1 } });
+        await record('edit-marker');
+        v.dispatch({ selection: { anchor: line.from + prefix.length } });
+        await record('leave-marker');
+        line = v.state.doc.line(3);
+        v.dispatch({ selection: { anchor: line.from + prefix.length, head: line.to } });
+        await record('select-title');
+        v.dispatch({ selection: { anchor: line.to } });
+        await record('collapse-selection');
+        v.dispatch({ changes: { from: line.to - 2, to: line.to }, selection: { anchor: line.to - 2 } });
+        await record('delete-text');
+        reset(true);
+        await record('before-history');
+        line = v.state.doc.line(3);
+        v.dispatch({ changes: { from: line.from, to: line.from + prefix.length }, selection: { anchor: line.to - prefix.length } });
+        await record('remove-heading');
+        cm.cmUndo(v);
+        await record('undo');
+        cm.cmRedo(v);
+        await record('redo');
+        return stages;
+      }, level);
+      const keys = ['x', 'y', 'height', 'nextY', 'scroll'];
+      for (const stage of stages) {
+        for (const key of keys) {
+          const values = stage.frames.map(frame => frame[key]);
+          assert.ok(Math.max(...values) - Math.min(...values) < 1, `${stage.name}: ${key} bounced: ${values}`);
+        }
+        assert.ok(Math.abs(stage.frames[0].x - stages[0].frames[0].x) < 1, `${stage.name}: title shifted horizontally`);
+      }
+      const heading = stages.find(stage => stage.name === 'insert').frames[0];
+      for (const name of ['edit-text', 'edit-marker', 'leave-marker', 'select-title', 'collapse-selection', 'delete-text', 'undo']) {
+        const sample = stages.find(stage => stage.name === name).frames[0];
+        for (const key of keys) assert.ok(Math.abs(sample[key] - heading[key]) < 1, `${name}: ${key} shifted`);
+      }
+    } finally {
+      await page.close();
+    }
+  });
+}

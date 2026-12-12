@@ -20,7 +20,11 @@
     }
     .shorts-side-pane::after {
       content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
-      background: linear-gradient(to top, var(--list-bg), transparent);
+      background: linear-gradient(to top,
+        color-mix(in srgb, var(--list-bg) 86%, transparent),
+        color-mix(in srgb, var(--list-bg) 58%, transparent) 25%,
+        color-mix(in srgb, var(--list-bg) 26%, transparent) 50%,
+        color-mix(in srgb, var(--list-bg) 6%, transparent) 75%, transparent);
       pointer-events: none; z-index: 2;
     }
     .shorts-side-top { flex-shrink: 0; padding: 2px 6px 0; }

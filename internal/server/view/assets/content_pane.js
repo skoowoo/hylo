@@ -1,3 +1,107 @@
+document.addEventListener('alpine:init', function() {
+  Alpine.directive('truncate-fade', function(el, _binding, { cleanup }) {
+    var frame = null, disposed = false, fonts = document.fonts;
+    function schedule() {
+      if (disposed || frame !== null) return;
+      frame = requestAnimationFrame(function() {
+        frame = null;
+        el.toggleAttribute('data-truncated', el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1);
+      });
+    }
+    var resize = new ResizeObserver(schedule);
+    var text = new MutationObserver(schedule);
+    resize.observe(el);
+    text.observe(el, { childList: true, characterData: true, subtree: true });
+    if (fonts) {
+      fonts.addEventListener('loadingdone', schedule);
+      fonts.ready.then(schedule);
+    }
+    schedule();
+    cleanup(function() {
+      disposed = true;
+      resize.disconnect();
+      text.disconnect();
+      if (fonts) fonts.removeEventListener('loadingdone', schedule);
+      if (frame !== null) cancelAnimationFrame(frame);
+    });
+  });
+  Alpine.directive('tab-strip', function(strip, { expression }, { evaluateLater, cleanup }) {
+    var reveal = evaluateLater(expression);
+    var frame = null, dragFrame = null, speed = 0, lastTime = 0, dragSource = null;
+    function schedule() {
+      if (frame !== null) return;
+      frame = requestAnimationFrame(function() {
+        frame = null;
+        if (!dragSource) reveal();
+      });
+    }
+    var resize = new ResizeObserver(schedule);
+    function observeTabs() {
+      if (dragSource && !strip.contains(dragSource)) endDrag();
+      resize.disconnect();
+      resize.observe(strip);
+      strip.querySelectorAll('.content-pane-tab').forEach(function(tab) { resize.observe(tab); });
+      schedule();
+    }
+    var mutations = new MutationObserver(observeTabs);
+    mutations.observe(strip, { childList: true });
+    observeTabs();
+
+    function stopDrag() {
+      if (dragFrame !== null) cancelAnimationFrame(dragFrame);
+      dragFrame = null;
+      speed = 0;
+      lastTime = 0;
+    }
+    function scrollDrag(time) {
+      if (!dragSource || !strip.contains(dragSource)) { endDrag(); return; }
+      var elapsed = lastTime ? Math.min(32, time - lastTime) : 16;
+      lastTime = time;
+      strip.scrollLeft += speed * elapsed;
+      dragFrame = requestAnimationFrame(scrollDrag);
+    }
+    function startDrag(e) {
+      if (!e.defaultPrevented) dragSource = e.target.closest('.content-pane-tab[draggable="true"]');
+    }
+    function dragOver(e) {
+      if (!dragSource) return;
+      if (!strip.contains(dragSource)) { endDrag(); return; }
+      e.preventDefault();
+      var rect = strip.getBoundingClientRect();
+      var edge = Math.min(48, rect.width / 3);
+      speed = e.clientX < rect.left + edge ? -0.6 * (1 - Math.max(0, e.clientX - rect.left) / edge)
+        : e.clientX > rect.right - edge ? 0.6 * (1 - Math.max(0, rect.right - e.clientX) / edge) : 0;
+      if (!speed) stopDrag();
+      else if (dragFrame === null) dragFrame = requestAnimationFrame(scrollDrag);
+    }
+    function endDrag() {
+      if (!dragSource) return;
+      dragSource = null;
+      stopDrag();
+      schedule();
+    }
+    function dragLeave(e) {
+      if (!strip.contains(e.relatedTarget)) stopDrag();
+    }
+    strip.addEventListener('dragstart', startDrag);
+    strip.addEventListener('dragover', dragOver);
+    strip.addEventListener('dragleave', dragLeave);
+    document.addEventListener('dragend', endDrag);
+    document.addEventListener('drop', endDrag);
+    cleanup(function() {
+      resize.disconnect();
+      mutations.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+      stopDrag();
+      strip.removeEventListener('dragstart', startDrag);
+      strip.removeEventListener('dragover', dragOver);
+      strip.removeEventListener('dragleave', dragLeave);
+      document.removeEventListener('dragend', endDrag);
+      document.removeEventListener('drop', endDrag);
+    });
+  });
+});
+
   // Content-pane chrome: tabs, split, rename, compile.
   // The editor session is editor_session.js, concatenated just before this file.
   var __hyloEditorTabSeq = 0;
@@ -121,8 +225,16 @@
   function contentPaneCtrl() {
     return {
       contentPaneOpen: true, tabs: [], activeTab: -1,
-      tabFadeL: false, tabFadeR: false, tabOverflow: false,
-      tabDragIdx: -1, tabDragOverIdx: -1,
+      tabFadeL: false, tabFadeR: false,
+      tabDragId: null, tabDragOverId: null,
+      get tabDragIdx() {
+        var id = this.tabDragId;
+        return this.tabs.findIndex(function(tab) { return tab.id === id; });
+      },
+      get tabDragOverIdx() {
+        var id = this.tabDragOverId;
+        return this.tabs.findIndex(function(tab) { return tab.id === id; });
+      },
       agentWriting: false,
       renaming: false,
       _renameSubmitting: false,
@@ -237,36 +349,53 @@
         } catch(_) {}
       },
 
-      scrollActiveTabIntoView(instant) {
+      scrollActiveTabIntoView() {
         var self = this;
         this.$nextTick(function() {
           var strip = self.$refs && self.$refs.tabStrip;
-          if (!strip) return;
+          if (!strip || !strip.clientWidth) return;
           var active = strip.querySelector('.content-pane-tab.is-active');
           if (active) {
-            var vw = strip.clientWidth;
-            var maxScroll = strip.scrollWidth - vw;
-            if (maxScroll > 0) {
-              var sl = strip.scrollLeft;
-              var left = active.offsetLeft;
-              var right = left + active.offsetWidth;
-              var edge = 20;
-              var hasPrev = !!(active.previousElementSibling && active.previousElementSibling.classList.contains('content-pane-tab'));
-              var hasNext = !!(active.nextElementSibling && active.nextElementSibling.classList.contains('content-pane-tab'));
-              var peekL = hasPrev ? Math.min(48, Math.max(0, vw - active.offsetWidth)) : 0;
-              var peekR = hasNext ? Math.min(48, Math.max(0, vw - active.offsetWidth)) : 0;
-              var target = null;
-              if (left < sl + edge) {
-                target = hasPrev ? Math.max(0, left - peekL) : 0;
-              } else if (right > sl + vw - edge) {
-                target = hasNext ? Math.min(maxScroll, right + peekR - vw) : maxScroll;
-              }
-              if (target !== null && Math.abs(target - sl) > 1) {
-                strip.scrollTo({ left: Math.round(target), behavior: instant ? 'auto' : 'smooth' });
-              }
-            }
+            var viewport = strip.getBoundingClientRect();
+            var rect = active.getBoundingClientRect();
+            var edge = parseFloat(getComputedStyle(strip).getPropertyValue('--tab-edge')) || 0;
+            var left = viewport.left + edge;
+            var right = viewport.right - edge;
+            var delta = rect.width > right - left || rect.left < left
+              ? rect.left - left : Math.max(0, rect.right - right);
+            if (Math.abs(delta) > 1) strip.scrollTo({ left: strip.scrollLeft + delta, behavior: 'auto' });
           }
           self.syncTabOverflow();
+        });
+      },
+
+      tabWheel(e) {
+        var strip = this.$refs.tabStrip;
+        if (e.ctrlKey || e.metaKey || e.deltaX || !e.deltaY || strip.scrollWidth <= strip.clientWidth) return;
+        e.preventDefault();
+        var scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? strip.clientWidth : 1;
+        strip.scrollLeft += e.deltaY * scale;
+      },
+
+      tabKeydown(i, e) {
+        if (e.isComposing || e.keyCode === 229 || !this.tabs.length) return;
+        if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || this.agentWriting) return;
+        var next;
+        if (e.key === 'ArrowLeft') next = (i + this.tabs.length - 1) % this.tabs.length;
+        else if (e.key === 'ArrowRight') next = (i + 1) % this.tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = this.tabs.length - 1;
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+        var origin = e.currentTarget, tabId = this.tabs[next].id;
+        void this.selectTab(next, { keepTabFocus: true });
+        var self = this;
+        this.$nextTick(function() {
+          if (!self.tabs[self.activeTab] || self.tabs[self.activeTab].id !== tabId) return;
+          if (document.activeElement !== origin && document.activeElement !== document.body) return;
+          var active = self.$refs.tabStrip.querySelector('.is-active');
+          if (active) active.focus({ preventScroll: true });
         });
       },
 
@@ -275,32 +404,31 @@
         if (!el) return;
         var l = el.scrollLeft > 1;
         var r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-        var ov = el.scrollWidth > el.clientWidth + 1;
         if (this.tabFadeL !== l) this.tabFadeL = l;
         if (this.tabFadeR !== r) this.tabFadeR = r;
-        if (this.tabOverflow !== ov) this.tabOverflow = ov;
       },
 
       tabDragStart(i, e) {
-        this.tabDragIdx = i;
-        this.tabDragOverIdx = i;
+        var tab = this.tabs[i];
+        if (!tab || this.agentWriting) { e.preventDefault(); return; }
+        this.tabDragId = tab.id;
+        this.tabDragOverId = tab.id;
         if (e.dataTransfer) {
           e.dataTransfer.effectAllowed = 'move';
-          try { e.dataTransfer.setData('text/plain', String(i)); } catch (_) {}
+          try { e.dataTransfer.setData('text/plain', String(tab.id)); } catch (_) {}
         }
       },
 
       tabDragOver(i, e) {
-        if (this.tabDragIdx < 0) return;
+        if (this.tabDragIdx < 0 || !this.tabs[i]) return;
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-        if (this.tabDragOverIdx !== i) this.tabDragOverIdx = i;
+        this.tabDragOverId = this.tabs[i].id;
       },
 
       tabDrop(targetIdx) {
         var from = this.tabDragIdx;
-        this.tabDragIdx = -1;
-        this.tabDragOverIdx = -1;
-        if (from < 0 || from === targetIdx || targetIdx < 0 || targetIdx >= this.tabs.length) return;
+        this.tabDragEnd();
+        if (this.agentWriting || from < 0 || from === targetIdx || targetIdx < 0 || targetIdx >= this.tabs.length) return;
         var activeId = this.tabs[this.activeTab] ? this.tabs[this.activeTab].id : null;
         var moved = this.tabs.splice(from, 1)[0];
         this.tabs.splice(targetIdx, 0, moved);
@@ -312,28 +440,31 @@
       },
 
       tabDragEnd() {
-        this.tabDragIdx = -1;
-        this.tabDragOverIdx = -1;
+        this.tabDragId = null;
+        this.tabDragOverId = null;
       },
 
       openTabMenu(i, e) {
         var tab = this.tabs[i];
         if (!tab || !window.__hyloCardMenu) return;
         var self = this;
+        var tabIndex = function() { return self.tabs.findIndex(function(t) { return t.id === tab.id; }); };
         var items = [];
         if (tab.path) {
-          items.push({ icon: 'pencil', label: 'Rename', run: function() {
-            if (self.activeTab !== i) void self.contentPaneSwitchTab(i).then(function() { self.renameActiveNote(); });
-            else self.renameActiveNote();
+          items.push({ icon: 'pencil', label: 'Rename', run: async function() {
+            var idx = tabIndex();
+            if (idx < 0) return;
+            if (self.activeTab !== idx) await self.contentPaneSwitchTab(idx);
+            if (self.tabs[self.activeTab] && self.tabs[self.activeTab].id === tab.id) self.renameActiveNote();
           }});
           items.push('divider');
         }
-        items.push({ icon: 'close', label: 'Close', run: function() { void self.contentPaneCloseTab(i); } });
+        items.push({ icon: 'close', label: 'Close', run: function() { void self.contentPaneCloseTab(tabIndex()); } });
         if (this.tabs.length > 1) {
-          items.push({ label: 'Close others', run: function() { void self.closeOtherTabs(i); } });
+          items.push({ label: 'Close others', run: function() { void self.closeOtherTabs(tabIndex()); } });
         }
         if (i < this.tabs.length - 1) {
-          items.push({ label: 'Close to the right', run: function() { void self.closeTabsRight(i); } });
+          items.push({ label: 'Close to the right', run: function() { void self.closeTabsRight(tabIndex()); } });
         }
         if (this.tabs.length > 1) {
           items.push('divider');
@@ -353,7 +484,7 @@
             label: t.title || 'Untitled',
             meta: self.tabHint(t),
             sel: i === self.activeTab,
-            run: function() { self.selectTab(i); },
+            run: function() { self.selectTab(self.tabs.findIndex(function(tab) { return tab.id === t.id; })); },
           };
         });
         if (this.tabs.length > 1) {
@@ -457,12 +588,10 @@
           else setTimeout(warmEditor, 300);
         }
 
-        this.$watch('tabs', function(){ self._persist(); self.scrollActiveTabIntoView(); });
+        this.$watch('tabs', function(){ self._persist(); });
         this.$watch('activeTab', function() { self._persist(); self.scrollActiveTabIntoView(); });
-        this.$watch('listWidth', function() { self.syncTabOverflow(); });
-        this.$watch('listCollapsed', function() { setTimeout(function() { self.syncTabOverflow(); }, 340); });
-        window.addEventListener('resize', function() { self.syncTabOverflow(); });
-        this.$nextTick(function() { self.scrollActiveTabIntoView(true); });
+        this.$watch('isEditorVisible()', function(visible) { if (visible) self.scrollActiveTabIntoView(); });
+        this.$nextTick(function() { self.scrollActiveTabIntoView(); });
         this.$watch(function() {
           var t = self.tabs[self.activeTab];
           return t && t.path ? t.path + '\n' + (t.title || '') : '';
@@ -561,6 +690,7 @@
           }
         }
         this.activeTab = idx;
+        this.scrollActiveTabIntoView();
       },
 
       async _openWith(load) {
@@ -578,10 +708,10 @@
         await __hyloContentPaneSetContent(tab._pendingContent || '', tab.id, savedState);
       },
 
-      selectTab(i) {
+      selectTab(i, opts) {
         var tab = this.tabs[i];
         if (!tab || this.agentWriting) return;
-        return this.contentPaneSwitchTab(i);
+        return this.contentPaneSwitchTab(i, opts);
       },
 
       activeTabDir() {
@@ -595,13 +725,13 @@
         return __hyloNoteDir(tab.path).split('/').pop() || '/';
       },
 
-      async contentPaneSwitchTab(i) {
+      async contentPaneSwitchTab(i, opts) {
         if (this.agentWriting) return;
         this.cancelRenameActiveNote(); // see openNoteInContentPane
         // A sidebar row keeps no focus. The editor keeps its own: regaining it would make
         // WebKit scroll to the caret (cm-live/focus.js).
-        if (!__hyloFocusInsideEditor()) __hyloBlurActive();
-        if (i === this.activeTab) return;
+        if (!(opts && opts.keepTabFocus) && !__hyloFocusInsideEditor()) __hyloBlurActive();
+        if (i === this.activeTab) { this.scrollActiveTabIntoView(); return; }
 
         var prevTab = this.tabs[this.activeTab];
         var nextTab = this.tabs[i];
@@ -643,6 +773,7 @@
       },
 
       _removeTab(i) {
+        if (this.tabs[i].id === this.tabDragId) this.tabDragEnd();
         var wasActive = (i === this.activeTab);
         __hyloEditorClearTabState(this.tabs[i].id);
         this.tabs.splice(i, 1);

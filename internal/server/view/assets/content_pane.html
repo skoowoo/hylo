@@ -11,60 +11,64 @@
           {{icon "reading-pane" `x-show="!(isCanvasSection() && canvasViewingNote)"`}}
         </button>
 
-        <div class="content-pane-tabs-wrap" :data-fade-l="tabFadeL ? '' : null" :data-fade-r="tabFadeR ? '' : null">
-          <div class="content-pane-tabs" role="tablist" x-ref="tabStrip"
-               @scroll.passive="syncTabOverflow()"
-               @wheel="if ($event.deltaY && !$event.deltaX && $el.scrollWidth > $el.clientWidth) { $event.preventDefault(); $el.scrollLeft += $event.deltaY; }">
-            <template x-for="(tab, i) in tabs" :key="tab.id">
-              <div class="content-pane-tab" role="tab"
-                   :tabindex="i === activeTab ? 0 : -1"
-                   :aria-selected="i === activeTab"
-                   :class="{
-                     'is-active': i === activeTab,
-                     'is-renaming': renaming && i === activeTab,
-                     'is-dragging': tabDragIdx === i,
-                     'is-drag-over': tabDragOverIdx === i && tabDragIdx !== i
-                   }"
-                   :draggable="!(renaming && i === activeTab) && tabs.length > 1"
-                   :title="tab.path || 'Untitled'"
-                   x-press="selectTab(i)"
-                   @contextmenu.prevent="openTabMenu(i, $event)"
-                   @dragstart="tabDragStart(i, $event)"
-                   @dragover.prevent="tabDragOver(i, $event)"
-                   @drop.prevent="tabDrop(i)"
-                   @dragend="tabDragEnd()"
-                   @keydown.enter.self.prevent="selectTab(i)"
-                   @keydown.space.self.prevent="selectTab(i)"
-                   @mousedown.middle.prevent @auxclick="$event.button === 1 && contentPaneCloseTab(i)">
-                <span class="content-pane-tab-lead"
-                      x-show="!tab.path || tabKind(tab) !== 'note'"
-                      :class="'content-pane-tab-kind--' + tabKind(tab)">
-                  <span class="note-draft-icon" x-show="!tab.path">{{icon "draft"}}</span>
-                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'shorts'">{{icon "shorts"}}</span>
-                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'knowledge'">{{icon "knowledge"}}</span>
-                  <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'memory'">{{icon "memory"}}</span>
-                </span>
-                <span class="content-pane-tab-title"
-                      x-show="!(renaming && i === activeTab)"
-                      @dblclick.stop="i === activeTab && tab.path && renameActiveNote()"
-                      x-text="tab.title"></span>
-                <template x-if="renaming && i === activeTab">
-                  <input type="text" id="content-pane-rename-input" class="content-pane-rename-input"
-                         @pointerdown.stop @click.stop
-                         @input="checkRenameNameAvailable()"
-                         @keydown.enter="submitRenameActiveNote()"
-                         @keydown.escape="cancelRenameActiveNote()"
-                         @blur="submitRenameActiveNote()" />
-                </template>
-                <span class="content-pane-tab-hint" x-show="!(renaming && i === activeTab) && tabHint(tab)" x-text="tabHint(tab)"></span>
-                <svg class="content-pane-tab-pending" x-show="agentWriting && i === activeTab" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-label="Writing"><circle cx="4" cy="4" r="3.5"/></svg>
-                <button type="button" class="content-pane-tab-close" title="Close tab" tabindex="-1"
+        <div class="content-pane-tabs-wrap">
+          <div class="content-pane-tabs-viewport" :data-fade-l="tabFadeL ? '' : null" :data-fade-r="tabFadeR ? '' : null">
+            <div class="content-pane-tabs fade-inline" role="tablist" aria-label="Open notes" x-ref="tabStrip" x-tab-strip="scrollActiveTabIntoView()"
+                 @scroll.passive="syncTabOverflow()"
+                 @wheel="tabWheel($event)">
+              <template x-for="(tab, i) in tabs" :key="tab.id">
+                <div class="content-pane-tab" role="tab"
+                     :tabindex="i === activeTab ? 0 : -1"
+                     :aria-selected="i === activeTab"
+                     :class="{
+                       'is-active': i === activeTab,
+                       'is-renaming': renaming && i === activeTab,
+                       'is-dragging': tabDragIdx === i,
+                       'is-drag-over': tabDragOverIdx === i && tabDragIdx !== i,
+                       'is-drop-after': tabDragIdx >= 0 && tabDragIdx < i
+                     }"
+                     :draggable="!(renaming && i === activeTab) && tabs.length > 1"
+                     :title="tab.path || 'Untitled'"
+                     x-press="selectTab(i)"
+                     @contextmenu.prevent="openTabMenu(i, $event)"
+                     @dragstart="tabDragStart(i, $event)"
+                     @dragover.prevent="tabDragOver(i, $event)"
+                     @drop.prevent="tabDrop(i)"
+                     @dragend="tabDragEnd()"
+                     @keydown="tabKeydown(i, $event)"
+                     @keydown.enter.self.prevent="selectTab(i)"
+                     @keydown.space.self.prevent="selectTab(i)"
+                     @mousedown.middle.prevent @auxclick="$event.button === 1 && contentPaneCloseTab(i)">
+                  <span class="content-pane-tab-lead"
+                        x-show="!tab.path || tabKind(tab) !== 'note'"
+                        :class="'content-pane-tab-kind--' + tabKind(tab)">
+                    <span class="note-draft-icon" x-show="!tab.path">{{icon "draft"}}</span>
+                    <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'shorts'">{{icon "shorts"}}</span>
+                    <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'knowledge'">{{icon "knowledge"}}</span>
+                    <span class="content-pane-tab-icon" x-show="tabKind(tab) === 'memory'">{{icon "memory"}}</span>
+                  </span>
+                  <span class="content-pane-tab-title fade-inline" x-truncate-fade
                         x-show="!(renaming && i === activeTab)"
-                        @pointerdown.stop @click.stop="contentPaneCloseTab(i)">
-                  {{icon "close"}}
-                </button>
-              </div>
-            </template>
+                        @dblclick.stop="i === activeTab && tab.path && renameActiveNote()"
+                        x-text="tab.title"></span>
+                  <template x-if="renaming && i === activeTab">
+                    <input type="text" id="content-pane-rename-input" class="content-pane-rename-input"
+                           @pointerdown.stop @click.stop
+                           @input="checkRenameNameAvailable()"
+                           @keydown.enter="submitRenameActiveNote()"
+                           @keydown.escape="cancelRenameActiveNote()"
+                           @blur="submitRenameActiveNote()" />
+                  </template>
+                  <span class="content-pane-tab-hint" x-show="!(renaming && i === activeTab) && tabHint(tab)" x-text="tabHint(tab)"></span>
+                  <svg class="content-pane-tab-pending" x-show="agentWriting && i === activeTab" width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-label="Writing"><circle cx="4" cy="4" r="3.5"/></svg>
+                  <button type="button" class="content-pane-tab-close" title="Close tab" tabindex="-1"
+                          x-show="!(renaming && i === activeTab)"
+                          @pointerdown.stop @click.stop="contentPaneCloseTab(i)">
+                    {{icon "close"}}
+                  </button>
+                </div>
+              </template>
+            </div>
           </div>
           <button type="button" class="icon-btn-ghost icon-btn-ghost--sm content-pane-tab-add"
                   x-show="tabs.length > 0"
@@ -73,7 +77,7 @@
             {{icon "plus"}}
           </button>
           <button type="button" class="icon-btn-ghost icon-btn-ghost--sm content-pane-tab-overflow"
-                  x-show="tabOverflow || tabs.length >= 6" x-cloak
+                  x-show="tabs.length > 1" x-cloak
                   title="Open tabs" aria-label="Open tabs" aria-haspopup="menu" aria-expanded="false"
                   @click.stop="openTabsOverviewMenu($el, $event)">
             {{icon "chevron-down"}}
