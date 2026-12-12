@@ -205,8 +205,20 @@
         <svg class="sv-logo-svg" viewBox="26 26 204 204" aria-hidden="true">
           <defs>
             <linearGradient id="sv-tile-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#1a1a1d" />
-              <stop offset="1" stop-color="#0c0c0e" />
+              <stop offset="0" stop-color="#FFFFFF" />
+              <stop offset="1" stop-color="#FFFFFF" />
+            </linearGradient>
+            <linearGradient id="sv-back-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFAC67" />
+              <stop offset="1" stop-color="#FF627E" />
+            </linearGradient>
+            <linearGradient id="sv-mid-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#AA96FF" />
+              <stop offset="1" stop-color="#7960E8" />
+            </linearGradient>
+            <linearGradient id="sv-front-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#76D7FA" />
+              <stop offset="1" stop-color="#4379EF" />
             </linearGradient>
             <linearGradient id="sv-sheen-fill" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stop-color="#fff" stop-opacity="0" />
@@ -217,9 +229,9 @@
           </defs>
           <rect class="sv-logo-tile" x="26" y="26" width="204" height="204" rx="48" fill="url(#sv-tile-fill)" />
           <g clip-path="url(#sv-tile-clip)">
-            <rect class="sv-logo-card is-back" x="80.7" y="66.1" width="94.6" height="48.4" rx="11" fill="#56565c" />
-            <rect class="sv-logo-card is-mid" x="70.8" y="82.6" width="114.4" height="48.4" rx="12.1" fill="#9b9ba1" />
-            <rect class="sv-logo-card is-front" x="59.8" y="99.1" width="136.4" height="88" rx="14.3" fill="#e8e8e6" />
+            <rect class="sv-logo-card is-back" x="80.7" y="66.1" width="94.6" height="48.4" rx="11" fill="url(#sv-back-fill)" />
+            <rect class="sv-logo-card is-mid" x="70.8" y="82.6" width="114.4" height="48.4" rx="12.1" fill="url(#sv-mid-fill)" />
+            <rect class="sv-logo-card is-front" x="59.8" y="99.1" width="136.4" height="88" rx="14.3" fill="url(#sv-front-fill)" />
             <rect class="sv-logo-sheen" x="-70" y="10" width="64" height="236" fill="url(#sv-sheen-fill)" />
           </g>
           <rect x="27" y="27" width="202" height="202" rx="47" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="2" />

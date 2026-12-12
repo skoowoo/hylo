@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="sv-tile-fill" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFFFF" />
+<stop offset="1" stop-color="#FFFFFF" />
+</linearGradient>
+<linearGradient id="sv-back-fill" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFAC67" />
+<stop offset="1" stop-color="#FF627E" />
+</linearGradient>
+<linearGradient id="sv-mid-fill" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#AA96FF" />
+<stop offset="1" stop-color="#7960E8" />
+</linearGradient>
+<linearGradient id="sv-front-fill" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#76D7FA" />
+<stop offset="1" stop-color="#4379EF" />
+</linearGradient>
+<clipPath id="sv-tile-clip"><rect x="26" y="26" width="204" height="204" rx="48" /></clipPath>
+</defs>
+<rect x="26" y="26" width="204" height="204" rx="48" fill="url(#sv-tile-fill)" />
+<g clip-path="url(#sv-tile-clip)">
+<rect x="80.7" y="66.1" width="94.6" height="48.4" rx="11" fill="url(#sv-back-fill)" />
+<rect x="70.8" y="82.6" width="114.4" height="48.4" rx="12.1" fill="url(#sv-mid-fill)" />
+<rect x="59.8" y="99.1" width="136.4" height="88" rx="14.3" fill="url(#sv-front-fill)" />
+</g>
+<rect x="27" y="27" width="202" height="202" rx="47" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="2" />
+</svg>
