@@ -113,7 +113,7 @@ test('content roles remain independent in editor, reader and labels across theme
         <span id="edit-tag" class="cm-lp-tag">#tag</span>
         <span id="edit-chip" class="cm-fm-chip">Metadata</span>`);
     });
-    for (const skin of ['default-light', 'default-dark', 'paper', 'nord', 'catppuccin-latte', 'catppuccin-mocha', 'rose-pine-dawn', 'tokyo-night-moon', 'ayu-light', 'ayu-mirage']) {
+    for (const skin of ['default-light', 'default-dark', 'paper', 'nord', 'catppuccin-latte', 'catppuccin-mocha', 'rose-pine-dawn', 'tokyo-night-moon', 'ayu-light', 'ayu-mirage', 'horizon-peach']) {
       const colors = await page.evaluate((skin) => {
         const root = document.documentElement;
         root.dataset.skin = skin;
@@ -283,7 +283,7 @@ test('sidebar tint stays independent of workspace gaps across split layouts', as
       <div class="home-main"></div><div class="home-ai-resizer"></div><aside class="ai-pane"><div class="ai-pane-panel"></div></aside>
       </div></div><i id="shell-probe" style="background:var(--shell-glass-bg)"></i>
       <i id="sidebar-probe" style="background:var(--sidebar-glass-bg)"></i>`);
-    for(const skin of ['default-light','default-dark','paper','nord','catppuccin-latte','catppuccin-mocha','rose-pine-dawn','tokyo-night-moon','ayu-light','ayu-mirage']){
+    for(const skin of ['default-light','default-dark','paper','nord','catppuccin-latte','catppuccin-mocha','rose-pine-dawn','tokyo-night-moon','ayu-light','ayu-mirage','horizon-peach']){
       await page.evaluate((skin)=>{document.documentElement.dataset.skin=skin;document.documentElement.classList.add('macos');},skin);
       for(const state of ['', 'is-side-collapsed','ai-pane-open','is-side-collapsed ai-pane-open','ai-pane-open ai-pane-expanded']){
         const result=await page.evaluate((state)=>{

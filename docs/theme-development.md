@@ -50,6 +50,12 @@ Ayu Light 采用[官方 ayu-colors](https://github.com/ayu-theme/ayu-colors) 9.1
 
 Ayu Mirage 使用同一[官方 ayu-colors](https://github.com/ayu-theme/ayu-colors) 9.1.0 发布包的 [Mirage 色板](https://github.com/ayu-theme/ayu-colors/blob/master/themes/mirage.yaml)。`surface.lift` 为蓝灰阅读画布，`surface.base` 为侧栏与代码背景，`ui.panel.bg` 为卡片、输入框及零记录表面，`ui.popup.bg` 为深色浮层。`common.accent.tint` 为暖金色主操作及热力图，列表与浮层选中态从官方 `ui.selection.active` 的蓝灰源色派生，避免金色透明层在深色画布上偏褐。按钮按下采用官方 Yellow l3，链接使用 `syntax.entity` 的浅蓝色；语法和图谱从官方命名色映射。正文使用 `editor.fg`，次要文字和注释从官方正文色派生以兼顾较亮表面上的可读性。阴影黑色来自官方面板阴影的源色；所有透明色均保留官方 RGB，`ink-color` 是 `editor.fg` 的等价 OKLCH 表示。
 
+## Horizon Peach
+
+基于 [Horizon Bright 官方色板](https://horizontheme.netlify.app/)与[上游主题定义](https://github.com/jolaleye/horizon-theme-vscode/blob/master/themes/horizon-bright.json)的 Hylo 适配，不是原版角色映射。杏桃色 `#F9CBBE` 从原版控件色提升为外壳，阅读画布将官方暖白 `#FDF0ED` 以 35% 混入中性白，保留轻微暖色；输入、代码块、首页横幅及零记录方块统一使用 4% 官方墨色混入画布的柔和表面；莓红 `#DA103F` 用于主操作及热力图，紫色 `#8931B9` 用于链接。侧栏单独配置深色文字，选中项使用暖白透明层。外壳染色不透明度为 98%，保留完整色彩。有色色值来自官方色板或上游主题；中性白用于提亮，透明度、混色与 OKLCH 用于派生表面，不新增色相。
+
+Horizon Peach 的 Bot 身份色独立于正文和状态色：使用上游终端色板的浅杏橙、亮蓝、青、绿、玫瑰与粉色，紫色和莓红以中性白提亮，保证深色眼睛在所有身份色上的辨识度。头像不沿用正文棕色或深青色，也不改变 Bot 的身份槽位和表情。
+
 ## 核心色与默认规则
 
 - `ink-color` 是界面墨色基准，填写完整、不透明的 `oklch(L C H)` 颜色。编译器从它生成内部通道，边界和透明墨色不需要重复配置。默认 `text-primary` 继承墨色，必要时可以单独覆盖；Paper 为了精确保留现有配色使用了独立正文颜色。
