@@ -1,4 +1,5 @@
 mod agent_setup;
+mod brand;
 mod cli;
 mod commands;
 mod config;
@@ -57,6 +58,7 @@ pub fn run() {
                 let _ = config.save(&data_dir);
             }
             let theme = config::theme_choice(&config.appearance.mode);
+            let logo_json = serde_json::to_string(&config.logo)?;
             let appearance_json = serde_json::to_string(&config.appearance)?;
             let compact = config.onboarding.pending;
             onboarding::STARTED_COMPACT.store(compact, Ordering::Relaxed);
@@ -73,7 +75,7 @@ pub fn run() {
             install_menu(app.handle())?;
 
             let script = format!(
-                "window.__HYLO_PLATFORM__=\"{}\";\nwindow.__HYLO_APPEARANCE__={appearance_json};\n{INIT_SCRIPT}",
+                "window.__HYLO_PLATFORM__=\"{}\";\nwindow.__HYLO_APPEARANCE__={appearance_json};\nwindow.__HYLO_LOGO__={logo_json};\n{INIT_SCRIPT}",
                 platform_name()
             );
             let main_size = window_size::launch_main_size(app.handle());
@@ -186,6 +188,13 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running Hylo")
         .run(|app, event| {
+            if let RunEvent::Ready = event {
+                if let Ok(logo) = app.state::<ShellState>().read_config(|cfg| cfg.logo) {
+                    if let Err(error) = brand::apply(logo, || Ok(())) {
+                        eprintln!("Could not apply logo: {error}");
+                    }
+                }
+            }
             if let RunEvent::Reopen { .. } = event {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.show();

@@ -83,6 +83,7 @@ document.addEventListener('alpine:init', function () {
           document.documentElement.classList.remove('is-booting');
           return;
         }
+        await window.hyloBrand.ready.catch(function () {});
         await this.checkOnboarding();
         try {
           await this.reloadServers();

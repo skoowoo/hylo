@@ -109,6 +109,14 @@
     restartServer: function (opts) {
       return invoke("restart_hylo_server", { opts: opts || {} });
     },
+    logo: {
+      get: function () { return invoke("logo_get"); },
+      set: function (id) { return invoke("logo_set", { id: id }); },
+      subscribe: function (callback) {
+        var events = window.__TAURI__ && window.__TAURI__.event;
+        return events ? events.listen("logo-changed", function (event) { callback(event.payload); }) : undefined;
+      },
+    },
     appearance: {
       get: function () { return invoke("appearance_get"); },
       set: function (patch) { return invoke("appearance_set", { patch: patch }); },

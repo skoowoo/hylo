@@ -216,6 +216,28 @@ async fn pick_folder(app: AppHandle, opts: Option<PickOpts>) -> PickResult {
 }
 
 #[tauri::command]
+fn logo_get(state: State<ShellState>) -> Result<crate::brand::LogoVariant, String> {
+    state.read_config(|cfg| cfg.logo)
+}
+
+#[tauri::command]
+fn logo_set(
+    app: AppHandle,
+    state: State<ShellState>,
+    id: String,
+) -> Result<crate::brand::LogoVariant, String> {
+    let logo = crate::brand::LogoVariant::parse(&id)?;
+    crate::brand::apply(logo, || {
+        state.edit_config(|cfg| {
+            cfg.logo = logo;
+            Ok(())
+        })
+    })?;
+    let _ = app.emit("logo-changed", logo);
+    Ok(logo)
+}
+
+#[tauri::command]
 fn appearance_get(state: State<ShellState>) -> Result<Appearance, String> {
     state.read_config(|cfg| cfg.appearance.clone())
 }
@@ -359,6 +381,8 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         restart_hylo_server,
         pick_folder,
         set_view_bg_color,
+        logo_get,
+        logo_set,
         appearance_get,
         appearance_set,
         appearance_mode,

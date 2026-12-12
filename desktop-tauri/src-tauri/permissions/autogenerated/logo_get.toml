@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-logo-get"
+description = "Enables the logo_get command without any pre-configured scope."
+commands.allow = ["logo_get"]
+
+[[permission]]
+identifier = "deny-logo-get"
+description = "Denies the logo_get command without any pre-configured scope."
+commands.deny = ["logo_get"]

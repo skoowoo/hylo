@@ -69,7 +69,7 @@
         });
       },
 
-      destroy() { if (this._appearanceUnsubscribe) this._appearanceUnsubscribe(); this.destroyShortcuts(); },
+      destroy() { if (this._logoUnsubscribe) this._logoUnsubscribe(); if (this._appearanceUnsubscribe) this._appearanceUnsubscribe(); this.destroyShortcuts(); },
 
       async requestClose() {
         if (this.tab === 'agent-bots' && this.agentBotFormMode && !(await this.closeAgentBotForm())) return;

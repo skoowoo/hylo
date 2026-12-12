@@ -1,0 +1,322 @@
+{
+  "default": "chromatic",
+  "variants": {
+    "classic": {
+      "name": "Classic",
+      "tile": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#1A1A1D"
+            },
+            {
+              "offset": 1.0,
+              "color": "#0C0C0E"
+            }
+          ]
+        }
+      ],
+      "back": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#56565C"
+            },
+            {
+              "offset": 1.0,
+              "color": "#56565C"
+            }
+          ]
+        }
+      ],
+      "middle": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#9B9BA1"
+            },
+            {
+              "offset": 1.0,
+              "color": "#9B9BA1"
+            }
+          ]
+        }
+      ],
+      "front": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#E8E8E6"
+            },
+            {
+              "offset": 1.0,
+              "color": "#E8E8E6"
+            }
+          ]
+        }
+      ]
+    },
+    "chromatic": {
+      "name": "Chromatic",
+      "tile": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0.0,
+              "color": "#FFFFFF"
+            },
+            {
+              "offset": 1.0,
+              "color": "#FFFFFF"
+            }
+          ]
+        }
+      ],
+      "back": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            1,
+            0.4
+          ],
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#E69BE1"
+            },
+            {
+              "offset": 0.5,
+              "color": "#F8A6BF"
+            },
+            {
+              "offset": 1,
+              "color": "#FFD477"
+            }
+          ]
+        }
+      ],
+      "middle": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            1,
+            0.4
+          ],
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#F27AD7"
+            },
+            {
+              "offset": 0.48,
+              "color": "#FF929C"
+            },
+            {
+              "offset": 1,
+              "color": "#FFD342"
+            }
+          ]
+        }
+      ],
+      "front": [
+        {
+          "type": "linear",
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0.75,
+            1
+          ],
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#F765D3"
+            },
+            {
+              "offset": 0.55,
+              "color": "#DA60EC"
+            },
+            {
+              "offset": 1,
+              "color": "#9366EA"
+            }
+          ]
+        },
+        {
+          "type": "radial",
+          "center": [
+            0.96,
+            0.02
+          ],
+          "radius": 0.94,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#FFE000",
+              "opacity": 1
+            },
+            {
+              "offset": 0.3,
+              "color": "#FFC500",
+              "opacity": 1
+            },
+            {
+              "offset": 0.55,
+              "color": "#FF971D",
+              "opacity": 0.94
+            },
+            {
+              "offset": 1,
+              "color": "#FF6A55",
+              "opacity": 0
+            }
+          ]
+        },
+        {
+          "type": "radial",
+          "center": [
+            0.02,
+            0.33
+          ],
+          "radius": 0.8,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#FF8BDE",
+              "opacity": 0.9
+            },
+            {
+              "offset": 0.5,
+              "color": "#FF50C8",
+              "opacity": 0.45
+            },
+            {
+              "offset": 1,
+              "color": "#FF50C8",
+              "opacity": 0
+            }
+          ]
+        },
+        {
+          "type": "radial",
+          "center": [
+            0.02,
+            1
+          ],
+          "radius": 0.68,
+          "stops": [
+            {
+              "offset": 0,
+              "color": "#5ED3FF",
+              "opacity": 0.95
+            },
+            {
+              "offset": 0.4,
+              "color": "#7E96FF",
+              "opacity": 0.5
+            },
+            {
+              "offset": 1,
+              "color": "#8586FF",
+              "opacity": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "geometry": {
+    "tile": {
+      "x": 26,
+      "y": 26,
+      "width": 204,
+      "height": 204,
+      "rx": 48
+    },
+    "mark": [
+      {
+        "layer": "back",
+        "x": 80.7,
+        "y": 66.1,
+        "width": 94.6,
+        "height": 48.4,
+        "rx": 11
+      },
+      {
+        "layer": "middle",
+        "x": 70.8,
+        "y": 82.6,
+        "width": 114.4,
+        "height": 48.4,
+        "rx": 12.1
+      },
+      {
+        "layer": "front",
+        "x": 59.8,
+        "y": 99.1,
+        "width": 136.4,
+        "height": 88,
+        "rx": 14.3
+      }
+    ]
+  }
+}

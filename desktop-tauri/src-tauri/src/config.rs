@@ -121,6 +121,8 @@ impl Appearance {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigFile {
+    #[serde(default, deserialize_with = "deserialize_logo")]
+    pub logo: crate::brand::LogoVariant,
     #[serde(default)]
     pub servers: Vec<ServerEntry>,
     #[serde(default)]
@@ -136,6 +138,14 @@ pub struct ConfigFile {
     pub onboarding: Onboarding,
     #[serde(default, deserialize_with = "deserialize_appearance")]
     pub appearance: Appearance,
+}
+
+fn deserialize_logo<'de, D>(deserializer: D) -> Result<crate::brand::LogoVariant, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
 }
 
 fn deserialize_appearance<'de, D>(deserializer: D) -> Result<Appearance, D::Error>
@@ -172,6 +182,7 @@ pub struct Onboarding {
 impl Default for ConfigFile {
     fn default() -> Self {
         let mut cfg = Self {
+            logo: crate::brand::LogoVariant::default(),
             servers: Vec::new(),
             active_id: String::new(),
             auto_start_server: true,
@@ -358,6 +369,24 @@ mod tests {
         let mut cfg: ConfigFile = serde_json::from_str(json).unwrap();
         cfg.ensure_valid();
         cfg
+    }
+
+    #[test]
+    fn logo_preference_migrates_without_changing_other_settings() {
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(42),
+            serde_json::json!("removed-logo"),
+        ] {
+            let cfg = parse(&serde_json::json!({"logo": value, "autoStartServer": false, "appearance": {"mode": "dark"}}).to_string());
+            assert_eq!(cfg.logo, crate::brand::LogoVariant::Chromatic);
+            assert!(!cfg.auto_start_server);
+            assert_eq!(cfg.appearance.mode, "dark");
+        }
+        let mut cfg = parse("{}");
+        cfg.logo = crate::brand::LogoVariant::Classic;
+        assert_eq!(parse(&serde_json::to_string(&cfg).unwrap()), cfg);
+        assert!(crate::brand::LogoVariant::parse("unknown").is_err());
     }
 
     #[test]

@@ -8,7 +8,18 @@
 
       appearance: window.hyloAppearance.preferences,
       appearanceBusy: false,
+      logo: window.hyloBrand?.selected || 'chromatic',
+      logoBusy: false,
+      logoImage(id) { return window.hyloBrand.image(id); },
+      async selectLogo(id) {
+        if (this.logoBusy || id === this.logo) return;
+        this.logoBusy = true;
+        try { this.logo = await window.hyloBrand.set(id); }
+        catch (error) { window.showError('Could not change logo: ' + String(error?.message || error), 'Logo'); }
+        finally { this.logoBusy = false; }
+      },
       initAppearance() {
+        if (window.hyloBrand) this._logoUnsubscribe = window.hyloBrand.subscribe((id) => { this.logo = id; });
         this._appearanceUnsubscribe = window.hyloAppearance.subscribe((state) => { this.appearance = state.preferences; });
       },
 

@@ -10,6 +10,16 @@
                     <button class="seg-btn" :class="{active: appearance.mode==='system'}" :disabled="appearanceBusy" @click="setAppearance({mode:'system'})">System</button>
                   </div></div>
                 </div>
+                <div class="settings-row" x-show="isDesktop">
+                  <div><span class="settings-label">App logo</span><span class="settings-desc">Used in the app and the Dock while Hylo is running.</span></div>
+                  <div class="settings-row-ctrl"><div class="seg" role="group" aria-label="App logo">
+                    <template x-for="option in [{id:'classic',name:'Classic'},{id:'chromatic',name:'Chromatic'}]" :key="option.id">
+                      <button type="button" class="seg-btn settings-logo-option" :class="{active: logo===option.id}" :aria-pressed="logo===option.id" :disabled="logoBusy" @click="selectLogo(option.id)">
+                        <img :src="logoImage(option.id)" width="28" height="28" alt=""><span x-text="option.name"></span>
+                      </button>
+                    </template>
+                  </div></div>
+                </div>
                 {{template "settings-theme-section" "light"}}
                 {{template "settings-theme-section" "dark"}}
                 <div class="settings-row">

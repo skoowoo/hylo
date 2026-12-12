@@ -24,6 +24,8 @@
     "allow-open-manager",
     "allow-restart-hylo-server",
     "allow-pick-folder",
+    "allow-logo-get",
+    "allow-logo-set",
     "allow-appearance-get",
     "allow-appearance-set",
     "allow-appearance-mode",

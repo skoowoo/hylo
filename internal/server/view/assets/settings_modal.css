@@ -210,3 +210,6 @@
     .settings-msg { font-size: var(--text-xs); color: var(--muted); }
     .settings-msg--ok { color: var(--s-ok); font-weight: var(--fw-medium); }
     .settings-msg--err { color: var(--s-err); }
+
+.settings-logo-option { height: var(--btn-h); }
+.settings-logo-option img { display: block; flex: none; }

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hylo</title>
   <script src="appearance.js"></script>
+  <script src="brand.js"></script>
   <link rel="stylesheet" href="fonts.css">
   <!-- Onboarding's display face; served by Fontshare under the ITF FFL, which does not allow shipping the files in this repo. -->
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=erode@500&display=swap">
@@ -202,24 +203,9 @@
     <div class="sv-splash" x-show="splash" x-transition:leave="sv-splash-leave"
       x-transition:leave-end="sv-splash-gone" aria-label="Hylo">
       <div class="sv-logo">
-        <svg class="sv-logo-svg" viewBox="26 26 204 204" aria-hidden="true">
+        <svg data-hylo-mark class="sv-logo-svg" viewBox="26 26 204 204" aria-hidden="true">
+          <defs data-logo-definitions><linearGradient id="sv-tile-0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient><linearGradient id="sv-back-0" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" stop-color="#E69BE1"/><stop offset="0.5" stop-color="#F8A6BF"/><stop offset="1" stop-color="#FFD477"/></linearGradient><linearGradient id="sv-middle-0" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" stop-color="#F27AD7"/><stop offset="0.48" stop-color="#FF929C"/><stop offset="1" stop-color="#FFD342"/></linearGradient><linearGradient id="sv-front-0" x1="0" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#F765D3"/><stop offset="0.55" stop-color="#DA60EC"/><stop offset="1" stop-color="#9366EA"/></linearGradient><radialGradient id="sv-front-1" cx="0.96" cy="0.02" r="0.94"><stop offset="0" stop-color="#FFE000" stop-opacity="1"/><stop offset="0.3" stop-color="#FFC500" stop-opacity="1"/><stop offset="0.55" stop-color="#FF971D" stop-opacity="0.94"/><stop offset="1" stop-color="#FF6A55" stop-opacity="0"/></radialGradient><radialGradient id="sv-front-2" cx="0.02" cy="0.33" r="0.8"><stop offset="0" stop-color="#FF8BDE" stop-opacity="0.9"/><stop offset="0.5" stop-color="#FF50C8" stop-opacity="0.45"/><stop offset="1" stop-color="#FF50C8" stop-opacity="0"/></radialGradient><radialGradient id="sv-front-3" cx="0.02" cy="1" r="0.68"><stop offset="0" stop-color="#5ED3FF" stop-opacity="0.95"/><stop offset="0.4" stop-color="#7E96FF" stop-opacity="0.5"/><stop offset="1" stop-color="#8586FF" stop-opacity="0"/></radialGradient><clipPath id="sv-front-clip"><rect x="59.8" y="99.1" width="136.4" height="88" rx="14.3"/></clipPath></defs>
           <defs>
-            <linearGradient id="sv-tile-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#FFFFFF" />
-              <stop offset="1" stop-color="#FFFFFF" />
-            </linearGradient>
-            <linearGradient id="sv-back-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#FFAC67" />
-              <stop offset="1" stop-color="#FF627E" />
-            </linearGradient>
-            <linearGradient id="sv-mid-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#AA96FF" />
-              <stop offset="1" stop-color="#7960E8" />
-            </linearGradient>
-            <linearGradient id="sv-front-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#76D7FA" />
-              <stop offset="1" stop-color="#4379EF" />
-            </linearGradient>
             <linearGradient id="sv-sheen-fill" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stop-color="#fff" stop-opacity="0" />
               <stop offset="0.5" stop-color="#fff" stop-opacity="0.28" />
@@ -227,11 +213,11 @@
             </linearGradient>
             <clipPath id="sv-tile-clip"><rect x="26" y="26" width="204" height="204" rx="48" /></clipPath>
           </defs>
-          <rect class="sv-logo-tile" x="26" y="26" width="204" height="204" rx="48" fill="url(#sv-tile-fill)" />
+          <g class="sv-logo-tile" data-logo-paint="tile"><rect x="26" y="26" width="204" height="204" rx="48" fill="url(#sv-tile-0)"/></g>
           <g clip-path="url(#sv-tile-clip)">
-            <rect class="sv-logo-card is-back" x="80.7" y="66.1" width="94.6" height="48.4" rx="11" fill="url(#sv-back-fill)" />
-            <rect class="sv-logo-card is-mid" x="70.8" y="82.6" width="114.4" height="48.4" rx="12.1" fill="url(#sv-mid-fill)" />
-            <rect class="sv-logo-card is-front" x="59.8" y="99.1" width="136.4" height="88" rx="14.3" fill="url(#sv-front-fill)" />
+            <g class="sv-logo-card is-back" data-logo-paint="back"><rect x="80.7" y="66.1" width="94.6" height="48.4" rx="11" fill="url(#sv-back-0)"/></g>
+            <g class="sv-logo-card is-mid" data-logo-paint="middle"><rect x="70.8" y="82.6" width="114.4" height="48.4" rx="12.1" fill="url(#sv-middle-0)"/></g>
+            <g class="sv-logo-card is-front" data-logo-paint="front"><g clip-path="url(#sv-front-clip)"><rect x="59.8" y="99.1" width="136.4" height="88" fill="url(#sv-front-0)"/><rect x="59.8" y="99.1" width="136.4" height="88" fill="url(#sv-front-1)"/><rect x="59.8" y="99.1" width="136.4" height="88" fill="url(#sv-front-2)"/><rect x="59.8" y="99.1" width="136.4" height="88" fill="url(#sv-front-3)"/></g></g>
             <rect class="sv-logo-sheen" x="-70" y="10" width="64" height="236" fill="url(#sv-sheen-fill)" />
           </g>
           <rect x="27" y="27" width="202" height="202" rx="47" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="2" />
@@ -243,7 +229,7 @@
     <div class="sv-inner">
       <div class="sv-brand" aria-label="Hylo">
         <div class="sv-lockup">
-          <img class="sv-mark" src="logo.png" alt="" draggable="false">
+          <img data-hylo-logo class="sv-mark" src="logo.png" alt="" draggable="false">
           <span class="sv-wordmark">HYLO</span>
         </div>
       </div>

@@ -17,6 +17,8 @@ fn main() {
             "restart_hylo_server",
             "pick_folder",
             "set_view_bg_color",
+            "logo_get",
+            "logo_set",
             "appearance_get",
             "appearance_set",
             "appearance_mode",
