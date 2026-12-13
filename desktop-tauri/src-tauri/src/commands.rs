@@ -331,15 +331,13 @@ fn notify_preview_sound(sound: String) {
     notify::play_sound(&sound);
 }
 
-#[tauri::command]
-fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
-    let safe_name = std::path::Path::new(&filename)
+fn write_unique_download(dir: &std::path::Path, filename: &str, bytes: &[u8]) -> Result<String, String> {
+    let safe_name = std::path::Path::new(filename)
         .file_name()
         .and_then(|s| s.to_str())
         .filter(|s| !s.is_empty() && *s != "." && *s != "..")
         .unwrap_or("hylo-share.png");
-    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut target = dir.join(safe_name);
     if target.exists() {
         let stem = target
@@ -360,26 +358,35 @@ fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result
             }
         }
     }
-    std::fs::write(&target, &bytes).map_err(|e| e.to_string())?;
+    std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
     Ok(target.to_string_lossy().into_owned())
 }
 
+#[tauri::command]
+fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    write_unique_download(&dir, &filename, &bytes)
+}
+
 static PDF_PREVIEW_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static CARDS_PREVIEW_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[tauri::command]
-async fn pdf_preview(req: crate::pdf::PdfRequest) -> Result<crate::pdf::PdfPreviewResponse, String> {
-    crate::pdf::render_preview_coalesced(req, &PDF_PREVIEW_GEN).await
+async fn pdf_preview(
+    req: crate::share::pdf::PdfRequest,
+) -> Result<crate::share::pdf::PdfPreviewResponse, String> {
+    crate::share::pdf::render_preview_coalesced(req, &PDF_PREVIEW_GEN).await
 }
 
 #[tauri::command]
 async fn pdf_export(
     app: AppHandle,
-    req: crate::pdf::PdfRequest,
+    req: crate::share::pdf::PdfRequest,
     default_filename: Option<String>,
-) -> Result<crate::pdf::PdfExportResponse, String> {
-    let prep = crate::pdf::prepare_pdf(req).await;
+) -> Result<crate::share::pdf::PdfExportResponse, String> {
+    let prep = crate::share::pdf::prepare_pdf(req).await;
     if !prep.cache_misses().is_empty() {
-        return Ok(crate::pdf::PdfExportResponse {
+        return Ok(crate::share::pdf::PdfExportResponse {
             path: None,
             cache_misses: prep.cache_misses().to_vec(),
         });
@@ -407,7 +414,7 @@ async fn pdf_export(
         });
 
     let Some(picked) = rx.await.map_err(|_| "save dialog canceled".to_string())? else {
-        return Ok(crate::pdf::PdfExportResponse {
+        return Ok(crate::share::pdf::PdfExportResponse {
             path: None,
             cache_misses: Vec::new(),
         });
@@ -415,14 +422,66 @@ async fn pdf_export(
     let path = picked
         .into_path()
         .map_err(|e| format!("invalid export path: {e}"))?;
-    let bytes = crate::pdf::compile_prepared_pdf(prep).await?;
+    let bytes = crate::share::pdf::compile_prepared_pdf(prep).await?;
     let write_path = path.clone();
     tokio::task::spawn_blocking(move || std::fs::write(&write_path, &bytes))
         .await
         .map_err(|e| format!("pdf write task failed: {e}"))?
         .map_err(|e| format!("failed to write pdf: {e}"))?;
-    Ok(crate::pdf::PdfExportResponse {
+    Ok(crate::share::pdf::PdfExportResponse {
         path: Some(path.to_string_lossy().into_owned()),
+        cache_misses: Vec::new(),
+    })
+}
+
+#[tauri::command]
+async fn cards_preview(
+    req: crate::share::cards::CardsRequest,
+) -> Result<crate::share::cards::CardsPreviewResponse, String> {
+    crate::share::cards::render_preview_coalesced(req, &CARDS_PREVIEW_GEN).await
+}
+
+#[tauri::command]
+async fn cards_export(
+    app: AppHandle,
+    req: crate::share::cards::CardsRequest,
+    filename_prefix: Option<String>,
+) -> Result<crate::share::cards::CardsExportResponse, String> {
+    let prep = crate::share::cards::prepare_cards(req).await;
+    if !prep.cache_misses().is_empty() {
+        return Ok(crate::share::cards::CardsExportResponse {
+            paths: Vec::new(),
+            cache_misses: prep.cache_misses().to_vec(),
+        });
+    }
+
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let pngs = crate::share::cards::compile_prepared_pngs(prep).await?;
+    let prefix = filename_prefix
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("hylo-share")
+        .to_string();
+
+    let paths = tokio::task::spawn_blocking(move || -> Result<Vec<String>, String> {
+        let total = pngs.len();
+        let mut saved = Vec::with_capacity(total);
+        for (idx, bytes) in pngs.into_iter().enumerate() {
+            let name = if total > 1 {
+                format!("{prefix}-{:02}.png", idx + 1)
+            } else {
+                format!("{prefix}.png")
+            };
+            saved.push(write_unique_download(&dir, &name, &bytes)?);
+        }
+        Ok(saved)
+    })
+    .await
+    .map_err(|e| format!("cards write task failed: {e}"))??;
+
+    Ok(crate::share::cards::CardsExportResponse {
+        paths,
         cache_misses: Vec::new(),
     })
 }
@@ -456,6 +515,8 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         save_to_downloads,
         pdf_preview,
         pdf_export,
+        cards_preview,
+        cards_export,
         toggle_maximize,
         set_traffic_lights_hover,
         crate::onboarding::onboarding_get,

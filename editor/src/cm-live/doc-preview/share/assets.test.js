@@ -27,7 +27,7 @@ test('collectMarkdownAssets resolves markdown and wiki images while skipping cod
   });
 });
 
-test('collectEmbedUrls matches exact embed fences only', () => {
+test('collectEmbedUrls matches exact embed fences and optional bare URL lines', () => {
   const md = [
     '```embed',
     'https://example.com/ok',
@@ -35,8 +35,13 @@ test('collectEmbedUrls matches exact embed fences only', () => {
     '```embedded',
     'https://example.com/wrong',
     '```',
+    'https://example.com/bare',
   ].join('\n');
   assert.deepEqual(collectEmbedUrls(md), ['https://example.com/ok']);
+  assert.deepEqual(collectEmbedUrls(md, { includeBareUrls: true }), [
+    'https://example.com/ok',
+    'https://example.com/bare',
+  ]);
 });
 
 test('suggestPdfFilename prefers frontmatter title then H1 (ignoring code fences) then fallback', () => {

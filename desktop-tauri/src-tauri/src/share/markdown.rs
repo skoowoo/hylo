@@ -3,8 +3,27 @@ use std::collections::{HashMap, HashSet};
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
 use super::mindmap::render_mindmap_svg;
-use super::templates::{escape_string, DocMeta};
 use super::EmbedMeta;
+
+pub struct DocMeta {
+    pub title: String,
+    pub date: String,
+    pub tags: Vec<String>,
+}
+
+pub fn escape_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => {}
+            _ => out.push(ch),
+        }
+    }
+    out
+}
 
 pub struct ConvertContext<'a> {
     pub loaded_assets: &'a HashSet<String>,
@@ -13,6 +32,8 @@ pub struct ConvertContext<'a> {
     pub fallback_title: &'a str,
     pub cover_enabled: bool,
     pub template: &'a str,
+    pub rule_as_pagebreak: bool,
+    pub mindmap_start_idx: usize,
 }
 
 pub struct ConvertedDoc {
@@ -82,7 +103,7 @@ fn find_first_h1_plain(md: &str, opts: Options) -> Option<String> {
     None
 }
 
-fn extract_frontmatter(raw: &str) -> (DocMeta, &str) {
+pub fn extract_frontmatter(raw: &str) -> (DocMeta, &str) {
     let mut meta = DocMeta {
         title: String::new(),
         date: String::new(),
@@ -241,7 +262,7 @@ impl<'a> Writer<'a> {
             in_footnote: None,
             footnote_buf: String::new(),
             footnotes: Vec::new(),
-            mindmap_idx: 0,
+            mindmap_idx: ctx.mindmap_start_idx,
             generated_svgs: HashMap::new(),
         }
     }
@@ -338,7 +359,11 @@ impl<'a> Writer<'a> {
                 }
             }
             Event::Rule => {
-                self.block_target().push_str("\n#hylo-hr()\n\n");
+                if self.ctx.rule_as_pagebreak {
+                    self.block_target().push_str("\n#pagebreak(weak: true)\n\n");
+                } else {
+                    self.block_target().push_str("\n#hylo-hr()\n\n");
+                }
             }
             Event::TaskListMarker(checked) => {
                 // Replace the bullet "- " with a clean indented task row so no redundant bullet shows.
@@ -664,7 +689,7 @@ impl<'a> Writer<'a> {
         if urls.is_empty() {
             return;
         }
-        let mut snippet = String::from("\n");
+        let mut entries = Vec::with_capacity(urls.len());
         for raw_url in urls {
             let meta = self.ctx.embeds.get(raw_url);
             let href = meta
@@ -684,21 +709,50 @@ impl<'a> Writer<'a> {
                 .filter(|s| !s.is_empty())
                 .unwrap_or(host);
             let thumb_key = format!("embed:{raw_url}");
-            let thumb_arg = self
+            let thumb = self
                 .ctx
                 .asset_url_to_key
                 .get(&thumb_key)
                 .filter(|k| self.ctx.loaded_assets.contains(*k))
-                .map(|k| format!(", thumb: \"/assets/{k}\""))
-                .unwrap_or_default();
-            snippet.push_str(&format!(
-                "#hylo-embed(\"{}\", \"{}\", \"{}\", \"{}\"{})\n",
-                escape_string(href),
-                escape_string(title),
-                escape_string(&desc),
-                escape_string(site),
-                thumb_arg,
-            ));
+                .map(|k| format!("/assets/{k}"));
+            entries.push((href, title, desc, site, thumb));
+        }
+
+        let mut snippet = String::from("\n");
+        let row_size = if entries.len() == 4 { 2 } else { 3 };
+        for row in entries.chunks(row_size) {
+            if row.len() == 1 {
+                let (href, title, desc, site, thumb) = &row[0];
+                let thumb_arg = thumb
+                    .as_deref()
+                    .map(|p| format!(", thumb: \"{}\"", escape_string(p)))
+                    .unwrap_or_default();
+                snippet.push_str(&format!(
+                    "#hylo-embed(\"{}\", \"{}\", \"{}\", \"{}\"{})\n",
+                    escape_string(href),
+                    escape_string(title),
+                    escape_string(desc),
+                    escape_string(site),
+                    thumb_arg,
+                ));
+            } else {
+                snippet.push_str("#hylo-embed-row((\n");
+                for (href, title, desc, site, thumb) in row {
+                    let thumb_val = thumb
+                        .as_deref()
+                        .map(|p| format!("\"{}\"", escape_string(p)))
+                        .unwrap_or_else(|| "none".to_string());
+                    snippet.push_str(&format!(
+                        "  (url: \"{}\", title: \"{}\", desc: \"{}\", site: \"{}\", thumb: {}),\n",
+                        escape_string(href),
+                        escape_string(title),
+                        escape_string(desc),
+                        escape_string(site),
+                        thumb_val,
+                    ));
+                }
+                snippet.push_str("))\n");
+            }
         }
         snippet.push('\n');
         self.block_target().push_str(&snippet);

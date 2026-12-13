@@ -1,17 +1,7 @@
+import { isSameOriginOrLocal } from '../../assets.js';
+
 const MAX_IMAGE_WIDTH = 1200;
 const JPEG_QUALITY = 0.86;
-
-function isLocalImageSrc(src) {
-  if (!src || src.startsWith('data:')) return false;
-  if (src.startsWith('/')) return true;
-  try {
-    const parsed = new URL(src, location.href);
-    if (parsed.origin === location.origin) return true;
-    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-  } catch {
-    return false;
-  }
-}
 
 function loadBitmap(url) {
   return new Promise((resolve, reject) => {
@@ -79,7 +69,7 @@ export async function inlineLocalImagesForWechat(html) {
   const imgs = [...host.querySelectorAll('img')];
   await Promise.all(imgs.map(async (img) => {
     const src = img.getAttribute('src') || '';
-    if (!isLocalImageSrc(src)) return;
+    if (!isSameOriginOrLocal(src)) return;
     try {
       const dataUrl = await compressLocalImageToDataUrl(src);
       if (dataUrl) img.setAttribute('src', dataUrl);

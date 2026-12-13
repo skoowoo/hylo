@@ -1,6 +1,6 @@
-// Collects image asset URLs, embed card metadata, and a default filename
-// from a Markdown note before handing it to the desktop Typst PDF compiler.
-import { embedURLs, requestEmbed } from '../../../../fence-card/embed.js';
+// Collects image asset URLs, embed card metadata, and default filenames
+// from a Markdown note before handing it to Tauri's Rust Typst share engine.
+import { embedURLs, requestEmbed } from '../../fence-card/embed.js';
 
 function toAbsoluteUrl(src) {
   if (!src) return '';
@@ -82,9 +82,11 @@ export function invalidateUploadedAssets(urls = []) {
   for (const u of urls) uploadedToRust.delete(u);
 }
 
-function isSameOriginOrLocal(url) {
+export function isSameOriginOrLocal(url) {
+  if (!url || url.startsWith('data:')) return false;
+  if (url.startsWith('/')) return true;
   try {
-    const parsed = new URL(url);
+    const parsed = new URL(url, typeof window !== 'undefined' && window.location ? window.location.href : 'http://localhost/');
     if (typeof window !== 'undefined' && window.location && parsed.origin === window.location.origin) {
       return true;
     }
@@ -116,16 +118,26 @@ async function fetchAsDataUrl(url) {
   }
 }
 
-export function collectEmbedUrls(markdown) {
+export function collectEmbedUrls(markdown, { includeBareUrls = false } = {}) {
   const urls = [];
   const seen = new Set();
+  const text = String(markdown || '');
   const re = /^[ \t]*(`{3,}|~{3,})embed(?:[ \t]+[^\n]*)?\r?\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm;
   let m;
-  while ((m = re.exec(String(markdown || '')))) {
+  while ((m = re.exec(text))) {
     for (const u of embedURLs(m[2])) {
       if (!seen.has(u)) {
         seen.add(u);
         urls.push(u);
+      }
+    }
+  }
+  if (includeBareUrls) {
+    for (const line of stripFencedCodeBlocks(text).split('\n')) {
+      const t = line.trim();
+      if (/^https?:\/\/\S+$/i.test(t) && !seen.has(t)) {
+        seen.add(t);
+        urls.push(t);
       }
     }
   }
@@ -136,9 +148,9 @@ export function collectEmbedUrls(markdown) {
 // session cookie) once, then sends lightweight `cached:<url>` references on subsequent
 // keystrokes so multi-MB base64 payloads aren't resent over IPC.
 // Also resolves ```embed URLs via Hylo's shared /api/embeds cache.
-export async function resolveAssetsForPdf(markdown, opts = {}) {
+export async function resolveAssetsForShare(markdown, opts = {}) {
   const rawAssets = collectMarkdownAssets(markdown, opts);
-  const embedList = collectEmbedUrls(markdown);
+  const embedList = collectEmbedUrls(markdown, { includeBareUrls: !!opts.includeBareUrls });
   const embeds = {};
 
   if (embedList.length) {
@@ -200,6 +212,20 @@ export function suggestPdfFilename(markdown) {
     if (cleaned) return `${cleaned}.pdf`;
   }
   return 'document.pdf';
+}
+
+export function buildCardsExportPrefix(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = [
+    now.getFullYear(),
+    pad(now.getMonth() + 1),
+    pad(now.getDate()),
+    '-',
+    pad(now.getHours()),
+    pad(now.getMinutes()),
+    pad(now.getSeconds()),
+  ].join('');
+  return `hylo-share-${stamp}`;
 }
 
 function sanitizeFilename(name) {

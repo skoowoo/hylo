@@ -3,11 +3,11 @@ import { iconButton } from '../../../../fence-card/shell.js';
 import { lineIconNode } from '../../../../../line-icons.js';
 import { ensureShareToolbarStyle, createMenuGroup } from '../../toolbar.js';
 import {
-  resolveAssetsForPdf,
+  resolveAssetsForShare,
   markUploadedAssets,
   invalidateUploadedAssets,
   suggestPdfFilename,
-} from './assets.js';
+} from '../../assets.js';
 
 const STYLE_ID = 'hy-share-pdf-style';
 const PREF_STORE_KEY = 'hylo.share.pdf.prefs.v1';
@@ -16,17 +16,6 @@ const TEMPLATES = [
   { value: 'clean', label: 'Clean' },
   { value: 'book', label: 'Book' },
   { value: 'technical', label: 'Technical' },
-];
-
-const PAGE_SIZES = [
-  { value: 'a4', label: 'A4' },
-  { value: 'letter', label: 'Letter' },
-];
-
-const MARGINS = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'narrow', label: 'Narrow' },
-  { value: 'wide', label: 'Wide' },
 ];
 
 const CSS = `
@@ -108,8 +97,6 @@ const CSS = `
 function loadPrefs() {
   const defaults = {
     template: 'clean',
-    pageSize: 'a4',
-    margin: 'normal',
     headerFooter: true,
     cover: true,
     toc: false,
@@ -120,8 +107,6 @@ function loadPrefs() {
     const parsed = JSON.parse(raw);
     return {
       template: TEMPLATES.some((t) => t.value === parsed.template) ? parsed.template : defaults.template,
-      pageSize: PAGE_SIZES.some((p) => p.value === parsed.pageSize) ? parsed.pageSize : defaults.pageSize,
-      margin: MARGINS.some((m) => m.value === parsed.margin) ? parsed.margin : defaults.margin,
       headerFooter: typeof parsed.headerFooter === 'boolean' ? parsed.headerFooter : defaults.headerFooter,
       cover: typeof parsed.cover === 'boolean' ? parsed.cover : defaults.cover,
       toc: typeof parsed.toc === 'boolean' ? parsed.toc : defaults.toc,
@@ -203,32 +188,6 @@ export function mount(el, markdown, ctx = {}) {
     },
   });
 
-  const sizePicker = menus.makePicker({
-    title: 'Page size',
-    getValue: () => prefs.pageSize,
-    getItems: () => PAGE_SIZES,
-    onSelect: (val) => {
-      if (prefs.pageSize === val) return;
-      prefs.pageSize = val;
-      savePrefs(prefs);
-      syncLabels();
-      scheduleRender(true);
-    },
-  });
-
-  const marginPicker = menus.makePicker({
-    title: 'Page margin',
-    getValue: () => prefs.margin,
-    getItems: () => MARGINS,
-    onSelect: (val) => {
-      if (prefs.margin === val) return;
-      prefs.margin = val;
-      savePrefs(prefs);
-      syncLabels();
-      scheduleRender(true);
-    },
-  });
-
   const layoutPicker = menus.makePicker({
     title: 'Layout options',
     getValue: () => '',
@@ -289,8 +248,6 @@ export function mount(el, markdown, ctx = {}) {
 
   controls.append(
     templatePicker.holder,
-    sizePicker.holder,
-    marginPicker.holder,
     layoutPicker.holder,
     exportBtn,
   );
@@ -298,11 +255,7 @@ export function mount(el, markdown, ctx = {}) {
 
   const syncLabels = () => {
     const t = TEMPLATES.find((x) => x.value === prefs.template);
-    const p = PAGE_SIZES.find((x) => x.value === prefs.pageSize);
-    const m = MARGINS.find((x) => x.value === prefs.margin);
     templatePicker.setLabel(t ? t.label : prefs.template);
-    sizePicker.setLabel(p ? p.label : prefs.pageSize);
-    marginPicker.setLabel(m ? m.label : prefs.margin);
   };
 
   const syncExportBtn = () => {
@@ -318,7 +271,7 @@ export function mount(el, markdown, ctx = {}) {
   };
 
   const buildRequest = async () => {
-    const { assets, assetKeys, embeds, newlyUploaded } = await resolveAssetsForPdf(currentMd, {
+    const { assets, assetKeys, embeds, newlyUploaded } = await resolveAssetsForShare(currentMd, {
       resolveImageSrc: ctx.resolveImageSrc,
       resolveMarkdownImageSrc: ctx.resolveMarkdownImageSrc,
     });
@@ -329,8 +282,6 @@ export function mount(el, markdown, ctx = {}) {
         title: null,
         options: {
           template: prefs.template,
-          pageSize: prefs.pageSize,
-          margin: prefs.margin,
           headerFooter: prefs.headerFooter,
           cover: prefs.cover,
           toc: prefs.toc,

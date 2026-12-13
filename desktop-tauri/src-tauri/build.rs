@@ -29,6 +29,8 @@ fn main() {
             "save_to_downloads",
             "pdf_preview",
             "pdf_export",
+            "cards_preview",
+            "cards_export",
             "toggle_maximize",
             "onboarding_get",
             "onboarding_set_step",

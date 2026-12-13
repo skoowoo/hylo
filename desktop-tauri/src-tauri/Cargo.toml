@@ -32,6 +32,7 @@ typst = "0.15.1"
 typst-kit = { version = "0.15.1", default-features = false, features = ["scan-fonts", "embedded-fonts"] }
 typst-layout = "0.15.1"
 typst-pdf = "0.15.1"
+typst-render = "0.15.1"
 typst-svg = "0.15.1"
 url = "2"
 
@@ -48,3 +49,15 @@ windows-sys = { version = "0.60", features = ["Win32_Globalization", "Win32_UI_I
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+
+# Keep rasterization and PNG compression fast during `tauri dev`.
+[profile.dev.package.typst-render]
+opt-level = 2
+[profile.dev.package.tiny-skia]
+opt-level = 2
+[profile.dev.package.png]
+opt-level = 2
+[profile.dev.package.fdeflate]
+opt-level = 2
+[profile.dev.package.flate2]
+opt-level = 2

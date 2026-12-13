@@ -1,39 +1,26 @@
-mod assets;
-mod fonts;
-mod markdown;
-mod mindmap;
 mod templates;
-mod world;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::Semaphore;
-use typst_layout::PagedDocument;
 use typst_pdf::PdfOptions as TypstPdfOptions;
 
-use self::assets::{detect_image_ext, prefetch_assets};
-use self::markdown::{markdown_to_typst, ConvertContext};
 use self::templates::build_preamble;
-use self::world::HyloWorld;
+use crate::share::markdown::{markdown_to_typst, ConvertContext};
+use crate::share::{
+    compile_gate, compile_or_reuse_doc, render_svg_preview_with_gate, resolve_assets, EmbedMeta,
+    PreparedDoc, PreviewResponse,
+};
 
-static COMPILE_GATE: OnceLock<Semaphore> = OnceLock::new();
-
-fn compile_gate() -> &'static Semaphore {
-    COMPILE_GATE.get_or_init(|| Semaphore::new(1))
-}
+pub type PdfPreviewResponse = PreviewResponse;
+pub type PreparedPdf = PreparedDoc;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfOptions {
     #[serde(default = "default_template")]
     pub template: String,
-    #[serde(default = "default_page_size")]
-    pub page_size: String,
-    #[serde(default = "default_margin")]
-    pub margin: String,
     #[serde(default = "default_true")]
     pub header_footer: bool,
     #[serde(default = "default_true")]
@@ -46,8 +33,6 @@ impl Default for PdfOptions {
     fn default() -> Self {
         Self {
             template: default_template(),
-            page_size: default_page_size(),
-            margin: default_margin(),
             header_footer: true,
             cover: true,
             toc: false,
@@ -58,27 +43,8 @@ impl Default for PdfOptions {
 fn default_template() -> String {
     "clean".into()
 }
-fn default_page_size() -> String {
-    "a4".into()
-}
-fn default_margin() -> String {
-    "normal".into()
-}
 fn default_true() -> bool {
     true
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EmbedMeta {
-    #[serde(default)]
-    pub title: String,
-    #[serde(default)]
-    pub description: String,
-    #[serde(default)]
-    pub site_name: String,
-    #[serde(default)]
-    pub final_url: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -89,13 +55,10 @@ pub struct PdfRequest {
     pub title: Option<String>,
     #[serde(default)]
     pub options: PdfOptions,
-    /// Map from original markdown/wiki image ref to resolved URL, `data:` URI, or `cached:<url>`.
     #[serde(default)]
     pub assets: HashMap<String, String>,
-    /// Optional map from original image ref to canonical URL for Rust-side caching of `data:` URIs.
     #[serde(default)]
     pub asset_keys: HashMap<String, String>,
-    /// Resolved metadata for URLs inside ```embed blocks.
     #[serde(default)]
     pub embeds: HashMap<String, EmbedMeta>,
 }
@@ -109,89 +72,34 @@ pub struct PdfExportResponse {
     pub cache_misses: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PdfPreviewResponse {
-    pub pages: Vec<String>,
-    pub page_count: usize,
-    pub warnings: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cache_misses: Vec<String>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub superseded: bool,
-}
-
-pub struct PreparedPdf {
-    source: String,
-    binary_files: HashMap<String, Vec<u8>>,
-    cache_misses: Vec<String>,
-}
-
-impl PreparedPdf {
-    pub fn cache_misses(&self) -> &[String] {
-        &self.cache_misses
-    }
-}
-
 pub async fn prepare_pdf(req: PdfRequest) -> PreparedPdf {
-    let fetched = prefetch_assets(&req.assets, &req.asset_keys).await;
-    let mut url_to_key = HashMap::new();
-    let mut loaded_assets = HashSet::new();
-    let mut binary_files = HashMap::new();
-
-    for (idx, (orig_ref, data)) in fetched.loaded.into_iter().enumerate() {
-        let Some(ext) = detect_image_ext(&data) else {
-            continue;
-        };
-        // Keep virtual paths small and reusable so Typst's u16 FileId interner never saturates.
-        let key = format!("img-{idx}.{ext}");
-        url_to_key.insert(orig_ref, key.clone());
-        loaded_assets.insert(key.clone());
-        binary_files.insert(format!("assets/{key}"), data);
-    }
-
+    let mut resolved = resolve_assets(&req.assets, &req.asset_keys).await;
     let fallback_title = req.title.as_deref().unwrap_or("");
     let ctx = ConvertContext {
-        loaded_assets: &loaded_assets,
-        asset_url_to_key: &url_to_key,
+        loaded_assets: &resolved.loaded_assets,
+        asset_url_to_key: &resolved.url_to_key,
         embeds: &req.embeds,
         fallback_title,
         cover_enabled: req.options.cover,
         template: &req.options.template,
+        rule_as_pagebreak: false,
+        mindmap_start_idx: 0,
     };
     let converted = markdown_to_typst(&req.markdown, &ctx);
-    binary_files.extend(converted.generated_svgs);
+    resolved.binary_files.extend(converted.generated_svgs);
     let preamble = build_preamble(&req.options, &converted.meta);
 
-    PreparedPdf {
+    PreparedDoc {
         source: format!("{preamble}\n{}", converted.body),
-        binary_files,
-        cache_misses: fetched.cache_misses,
+        binary_files: resolved.binary_files,
+        cache_misses: resolved.cache_misses,
     }
-}
-
-fn compile_doc(prep: PreparedPdf) -> Result<(PagedDocument, Vec<String>), String> {
-    let world = HyloWorld::new(prep.source, prep.binary_files);
-    let warned = typst::compile::<PagedDocument>(&world);
-    // Evict stale global comemo entries so long-running desktop sessions keep bounded memory.
-    typst::comemo::evict(10);
-    let warnings = warned
-        .warnings
-        .into_iter()
-        .map(|w| w.message.to_string())
-        .collect();
-    let doc = warned.output.map_err(|errs| {
-        errs.into_iter()
-            .map(|e| e.message.to_string())
-            .collect::<Vec<_>>()
-            .join("; ")
-    })?;
-    Ok((doc, warnings))
 }
 
 #[cfg(test)]
 pub async fn render_preview(req: PdfRequest) -> Result<PdfPreviewResponse, String> {
-    render_preview_with_gate(req, None, 0).await
+    let prep = prepare_pdf(req).await;
+    render_svg_preview_with_gate(prep, None, 0).await
 }
 
 pub async fn render_preview_coalesced(
@@ -199,54 +107,8 @@ pub async fn render_preview_coalesced(
     latest: &AtomicU64,
 ) -> Result<PdfPreviewResponse, String> {
     let gen = latest.fetch_add(1, Ordering::SeqCst) + 1;
-    render_preview_with_gate(req, Some(latest), gen).await
-}
-
-async fn render_preview_with_gate(
-    req: PdfRequest,
-    latest: Option<&AtomicU64>,
-    gen: u64,
-) -> Result<PdfPreviewResponse, String> {
-    let superseded = || {
-        Ok(PdfPreviewResponse {
-            pages: Vec::new(),
-            page_count: 0,
-            warnings: Vec::new(),
-            cache_misses: Vec::new(),
-            superseded: true,
-        })
-    };
     let prep = prepare_pdf(req).await;
-    if latest.is_some_and(|l| l.load(Ordering::SeqCst) != gen) {
-        return superseded();
-    }
-    let _permit = compile_gate()
-        .acquire()
-        .await
-        .map_err(|e| format!("pdf compile gate closed: {e}"))?;
-    if latest.is_some_and(|l| l.load(Ordering::SeqCst) != gen) {
-        return superseded();
-    }
-    let cache_misses = prep.cache_misses.clone();
-    tokio::task::spawn_blocking(move || {
-        let (doc, warnings) = compile_doc(prep)?;
-        let svg_opts = typst_svg::SvgOptions::default();
-        let pages: Vec<String> = doc
-            .pages()
-            .iter()
-            .map(|p| typst_svg::svg(p, &svg_opts))
-            .collect();
-        let page_count = pages.len();
-        Ok(PdfPreviewResponse {
-            pages,
-            page_count,
-            warnings,
-            cache_misses,
-            superseded: false,
-        })
-    })
-    .await
-    .map_err(|e| format!("pdf preview task failed: {e}"))?
+    render_svg_preview_with_gate(prep, Some(latest), gen).await
 }
 
 pub async fn compile_prepared_pdf(prep: PreparedPdf) -> Result<Vec<u8>, String> {
@@ -255,7 +117,7 @@ pub async fn compile_prepared_pdf(prep: PreparedPdf) -> Result<Vec<u8>, String> 
         .await
         .map_err(|e| format!("pdf compile gate closed: {e}"))?;
     tokio::task::spawn_blocking(move || {
-        let (doc, _) = compile_doc(prep)?;
+        let (doc, _) = compile_or_reuse_doc(prep)?;
         typst_pdf::pdf(&doc, &TypstPdfOptions::default()).map_err(|errs| {
             errs.into_iter()
                 .map(|e| e.message.to_string())
@@ -276,6 +138,7 @@ pub async fn render_pdf_bytes(req: PdfRequest) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
 
     #[tokio::test]
     async fn compiles_chinese_and_hylo_syntax_to_svg_and_pdf() {
@@ -359,6 +222,8 @@ fn main() {
             fallback_title: "标题测试",
             cover_enabled: true,
             template: "clean",
+            rule_as_pagebreak: false,
+            mindmap_start_idx: 0,
         };
         let converted = markdown_to_typst(md, &ctx);
         assert_eq!(converted.meta.title, "标题测试");
@@ -540,6 +405,8 @@ https://example.com/article
             fallback_title: "",
             cover_enabled: true,
             template: "clean",
+            rule_as_pagebreak: false,
+            mindmap_start_idx: 0,
         };
         let converted = markdown_to_typst(md, &ctx);
         assert_eq!(converted.meta.title, "边界测试 code");

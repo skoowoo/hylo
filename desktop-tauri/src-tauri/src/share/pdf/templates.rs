@@ -1,10 +1,5 @@
 use super::PdfOptions;
-
-pub struct DocMeta {
-    pub title: String,
-    pub date: String,
-    pub tags: Vec<String>,
-}
+use crate::share::markdown::{escape_string, DocMeta};
 
 struct Palette {
     body_font: &'static str,
@@ -105,18 +100,9 @@ fn palette_for(template: &str) -> Palette {
 /// Builds the Typst preamble (page setup, typography, helpers, optional header & TOC).
 pub fn build_preamble(opts: &PdfOptions, meta: &DocMeta) -> String {
     let p = palette_for(&opts.template);
-
-    let paper = match opts.page_size.as_str() {
-        "letter" => "us-letter",
-        _ => "a4",
-    };
-
+    let paper = "a4";
     // Publication-grade margins keep CJK measure around 34-39 chars per line on A4.
-    let (mx, my) = match opts.margin.as_str() {
-        "narrow" => ("1.8cm", "2.1cm"),
-        "wide" => ("3.3cm", "3.2cm"),
-        _ => ("2.8cm", "3.0cm"),
-    };
+    let (mx, my) = ("2.8cm", "3.0cm");
 
     let escaped_title = escape_string(&meta.title);
     let header_block = if opts.header_footer {
@@ -401,6 +387,57 @@ pub fn build_preamble(opts: &PdfOptions, meta: &DocMeta) -> String {
     }}),
   )
 }}
+#let hylo-embed-row(items) = {{
+  show link: it => it
+  let n = items.len()
+  let cols = if n == 2 {{ (1fr, 1fr) }} else {{ (1fr, 1fr, 1fr) }}
+  let card(item, h: auto) = block(
+    width: 100%,
+    height: h,
+    fill: rgb("{surface}"),
+    stroke: 0.5pt + rgb("{border}"),
+    radius: 8pt,
+    clip: true,
+    link(item.url, stack(
+      dir: ttb,
+      if item.thumb != none {{
+        image(item.thumb, width: 100%, height: 84pt, fit: "cover")
+      }},
+      block(width: 100%, inset: (x: 9pt, y: 8pt), grid(
+        columns: (1fr,),
+        rows: (auto, auto, auto),
+        row-gutter: 4pt,
+        [
+          #set par(leading: 0.55em, spacing: 0pt, justify: false)
+          #text(size: 0.9em, weight: "semibold", fill: rgb("{heading_ink}"), item.title)
+        ],
+        if item.desc != "" [
+          #set par(leading: 0.55em, spacing: 0pt, justify: false)
+          #text(size: 0.8em, fill: rgb("{muted}"), item.desc)
+        ],
+        if item.site != "" [
+          #text(size: 0.75em, fill: rgb("{muted}").lighten(15%), item.site)
+        ],
+      )),
+    )),
+  )
+  block(
+    width: 100%,
+    above: 0.7em,
+    below: 0.7em,
+    breakable: false,
+    layout(avail => {{
+      let col-count = if n == 2 {{ 2 }} else {{ 3 }}
+      let col-w = (avail.width - 8pt * (col-count - 1)) / col-count
+      let max-h = calc.max(..items.map(it => measure(card(it), width: col-w).height))
+      grid(
+        columns: cols,
+        gutter: 8pt,
+        ..items.map(it => card(it, h: max-h)),
+      )
+    }}),
+  )
+}}
 #let hylo-choices(items) = block(
   width: 100%,
   above: 1.0em,
@@ -593,18 +630,4 @@ fn build_cover(p: &Palette, meta: &DocMeta) -> String {
             s
         }
     }
-}
-
-pub fn escape_string(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => {}
-            _ => out.push(ch),
-        }
-    }
-    out
 }

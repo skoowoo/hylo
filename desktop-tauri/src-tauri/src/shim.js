@@ -34,6 +34,14 @@
         return invoke("pdf_export", { req: req, defaultFilename: defaultFilename || null });
       },
     },
+    cards: {
+      preview: function (req) {
+        return invoke("cards_preview", { req: req });
+      },
+      export: function (req, filenamePrefix) {
+        return invoke("cards_export", { req: req, filenamePrefix: filenamePrefix || null });
+      },
+    },
     stopServer: function (opts) {
       return invoke("stop_hylo_server", { opts: opts || {} });
     },

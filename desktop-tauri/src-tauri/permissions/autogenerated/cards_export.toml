@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cards-export"
+description = "Enables the cards_export command without any pre-configured scope."
+commands.allow = ["cards_export"]
+
+[[permission]]
+identifier = "deny-cards-export"
+description = "Denies the cards_export command without any pre-configured scope."
+commands.deny = ["cards_export"]
