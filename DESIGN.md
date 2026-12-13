@@ -416,7 +416,7 @@ Nothing else is rounded by default: a box that only clips or scrolls, a divider,
 
 **Fence cards** (`editor/src/cm-live/fence-card/`) — receipt, proposal, embed and mindmap share one shape: `--surface-soft`, `{rounded.lg}`, title at 600. The mindmap root node sits on `--surface-2` with `--fg` ink; nothing in a card is a solid `--fg` block.
 
-**`choices`** — Reply suggestions in chat. Short options that fit one line stay `--btn-bg` chips (13px, 400). Anything longer becomes a list card: `--surface-soft`, 4px inset, full-width rows in body type (14px, 400, `--prose-body`) split by hairlines, each led by a muted `reply` arrow (a box for multi-select). Hover is the ink wash; once answered, the pick keeps a `--btn-bg` row and an accent check while the rest drop to `--muted-soft`. Never heavier than the answer above it, and never shaped like the user's own bubble.
+**`choices`** — Reply suggestions in chat. Short options that fit one line stay `--btn-bg` chips (13px, 400); once answered, the pick keeps `--btn-bg` with an accent check while the rest soften to `--muted-soft`. Anything longer becomes a list card: `--surface-soft`, 4px inset, full-width rows in body type (14px, 400, `--prose-body`) split by hairlines, each led by a muted `reply` arrow (a box for multi-select). Hover is the ink wash; once answered, the pick keeps a `--btn-bg` row and an accent check while the rest drop to `--muted-soft`. Never heavier than the answer above it, and never shaped like the user's own bubble.
 
 **`status-pill`** — ok/err/warn tinted pill: low-opacity tinted background + matching-opacity border + bright text, `{rounded.xs}`, `{typography.caption}`.
 

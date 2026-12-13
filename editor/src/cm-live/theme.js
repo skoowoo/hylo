@@ -175,10 +175,11 @@ export const livePreviewTheme = EditorView.theme({
   '.cm-lp-linkref': { color: 'var(--muted, #696b75)' },
   // Clicked like a link (link-click.js); the '#' stays, as in Obsidian.
   '.cm-lp-tag': {
+    fontSize: '0.85em',
     color: 'var(--cnt-tx, #696b75)',
     background: 'var(--cnt-bg, rgba(23,24,27,0.07))',
     borderRadius: 'var(--r-full, 999px)',
-    padding: '0.1em 0.45em',
+    padding: '0.12em 0.5em',
     cursor: 'pointer',
     transition: 'color 0.12s ease, background-color 0.12s ease',
   },

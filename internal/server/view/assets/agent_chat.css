@@ -1,8 +1,5 @@
     /* .sec (home.css) is also the positioning context for .chat-input-outer,
        which floats over the bottom of .chat-scroll — see .chat-input-outer. */
-    .chat-main {
-      background: transparent;
-    }
     .chat-main::before {
       content: "";
       position: absolute;
@@ -42,7 +39,7 @@
     .chat-switch:disabled { cursor: default; }
     .chat-switch-avatar { flex-shrink: 0; width: 18px; height: 18px; }
     .chat-switch-bot { flex-shrink: 0; color: var(--muted); font-weight: var(--fw-regular); }
-    .chat-switch-sep { flex-shrink: 0; color: var(--muted-soft); opacity: 0.7; }
+    .chat-switch-sep { flex-shrink: 0; color: color-mix(in srgb, var(--muted-soft) 70%, transparent); }
     .chat-switch-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-medium); color: var(--fg); }
     .chat-switch > svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--muted); }
 
@@ -838,7 +835,7 @@
 
     .seg-note-chip.is-write {
       color: var(--fg);
-      background: var(--btn-bg-on);
+      background: var(--btn-bg-hov);
     }
 
     .seg-note-chip.is-fresh {

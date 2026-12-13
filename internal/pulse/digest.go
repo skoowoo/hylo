@@ -82,6 +82,9 @@ func (p *Pulse) digest(m *mate.Mate, last, since, now time.Time) (string, []live
 		}
 	}
 	section("Your agenda", agenda, "Empty.")
+	if events := p.eventsText(); events != "" {
+		section("Upcoming life events (from /_memory/_events.md)", []string{events}, "")
+	}
 
 	for _, sec := range sv.sections {
 		section(sec.title, sec.lines, sec.empty)
@@ -162,14 +165,32 @@ func (p *Pulse) changedLines(changed []change) []string {
 	return out
 }
 
-func notePreview(raw string) string {
+func stripFrontmatter(raw string) string {
 	s := strings.TrimSpace(raw)
 	if strings.HasPrefix(s, "---\n") || strings.HasPrefix(s, "---\r\n") {
 		if end := strings.Index(s[4:], "\n---"); end >= 0 {
 			s = strings.TrimSpace(s[4+end+4:])
 		}
 	}
-	return excerptN(s, digestPreviewLen)
+	return s
+}
+
+func (p *Pulse) eventsText() string {
+	if p.readNote == nil {
+		return ""
+	}
+	raw := stripFrontmatter(p.readNote("/_memory/_events.md"))
+	if raw == "" {
+		return ""
+	}
+	if r := []rune(raw); len(r) > 1000 {
+		return string(r[:1000]) + "…"
+	}
+	return raw
+}
+
+func notePreview(raw string) string {
+	return excerptN(stripFrontmatter(raw), digestPreviewLen)
 }
 
 func (p *Pulse) chatLines(mateID string, now time.Time) []string {
@@ -288,6 +309,9 @@ func (p *Pulse) topicLines(mateID string, now time.Time) []string {
 			status = "in flight"
 		} else if status == "silent" {
 			status = "skipped by chat"
+		}
+		if t.Mode != "" {
+			status += ", " + t.Mode
 		}
 		out = append(out, fmt.Sprintf("- %s [%s]: %s", t.At.Format("Mon 15:04"), status, t.Topic))
 	}

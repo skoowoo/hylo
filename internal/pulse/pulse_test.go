@@ -423,28 +423,28 @@ func TestDisabledProactiveAllowsEmptyHours(t *testing.T) {
 	}
 }
 
-func TestSpeakCooldownHotSignalAndCap(t *testing.T) {
+func TestSpeakCooldownAndCap(t *testing.T) {
 	r := newRig(t)
 	r.odds = 0
 	// Record one sent speak at 09:00.
 	p1, _ := r.store.StartPulse(r.bot.ID, "Nothing in particular woke you.", at(9, 0))
 	p1.Decision, p1.Brief, p1.EndedAt = mate.PulseSpeak, "b1", at(9, 1)
 	_ = r.store.EndPulse(p1)
-	// Simulate delivery at 09:02 (SetPulseDelivery stamps time.Now, so we test via in-flight delivery='' whose timestamp is ended_at).
 
-	// At 10:00 (59m after 09:01): idle round is blocked by 2h speakCooldown.
+	// At 10:00 (59m after 09:01): even a fresh note change waits out speakCooldown (3h).
 	r.clock = at(10, 0)
+	r.Notify(plugin.Event{Type: plugin.EventVaultWrite, Path: "/draft.md", Time: at(9, 55)})
 	if why, _ := r.weighs(t); why != "" || !strings.HasPrefix(r.last.Skip, "message cooldown") {
 		t.Fatalf("expected message cooldown at 10:00: why=%q odds=%+v", why, r.last)
 	}
 
-	// A fresh note change makes it hot -> speakHotCooldown (45m) is satisfied at 10:00.
-	r.Notify(plugin.Event{Type: plugin.EventVaultWrite, Path: "/draft.md", Time: at(9, 55)})
-	if why, _ := r.weighs(t); why == "" || !strings.Contains(why, "1 note changed") {
-		t.Fatalf("hot signal should pass 45m cooldown: why=%q odds=%+v", why, r.last)
+	// At 12:05 (past 3h speakCooldown): round can start.
+	r.clock = at(12, 5)
+	if why, _ := r.weighs(t); why == "" {
+		t.Fatalf("expected round after 3h cooldown: odds=%+v", r.last)
 	}
 
-	// Fill up to maxSpeaksPerDay (4 total).
+	// Fill up to maxSpeaksPerDay (3 total).
 	for i := 1; i < maxSpeaksPerDay; i++ {
 		p, _ := r.store.StartPulse(r.bot.ID, "Nothing in particular woke you.", at(9+i, 0))
 		p.Decision, p.Brief, p.EndedAt = mate.PulseSpeak, "b", at(9+i, 1)
@@ -497,31 +497,34 @@ func TestIgnoredBackoffAndReset(t *testing.T) {
 	if n := r.consecutiveIgnored(r.bot.ID, r.clock); n != 2 {
 		t.Fatalf("consecutiveIgnored = %d, want 2", n)
 	}
-	// User writes a message newer than the latest pulse -> streak resets to 0.
+	// A quick reply (within quickReplyWindow of the pulse) resets the streak.
 	time.Sleep(2 * time.Millisecond)
 	_, _ = r.store.InsertMessage(mate.Message{ConversationID: conv.ID, Role: "user", MateID: r.bot.ID, Content: "hi"})
 	if n := r.consecutiveIgnored(r.bot.ID, r.clock); n != 0 {
-		t.Fatalf("consecutiveIgnored after user message = %d, want 0", n)
+		t.Fatalf("consecutiveIgnored after quick reply = %d, want 0", n)
 	}
 }
 
-func TestTopicExtractedAndDigestPreviewFocusFellows(t *testing.T) {
+func TestTopicModeEventsAndFailureSummary(t *testing.T) {
 	r := newRig(t)
 	r.readNote = func(path string) string {
-		if path == "/draft.md" {
+		switch path {
+		case "/draft.md":
 			return "---\ntags: [test]\n---\n\n# My Draft\nThis is the core idea."
+		case "/_memory/_events.md":
+			return "---\nupdated: 2026-12-13\n---\n\n- 2026-12-14..12-19 三亚度假"
 		}
 		return ""
 	}
 	now := time.Now()
 	r.clock = now
-	r.reply = mate.RunResult{Success: true, LastMessage: "Great angle on the draft.\n\n[topic: Draft blind spot]"}
+	r.reply = mate.RunResult{Success: true, LastMessage: "Great angle on the draft.\n\n[mode: radar]\n[topic: Draft blind spot]"}
 	p := r.round(t)
-	if p.Topic != "Draft blind spot" || strings.Contains(p.Brief, "[topic:") {
-		t.Fatalf("topic extraction failed: %+v", p)
+	if p.Topic != "Draft blind spot" || p.Mode != "radar" || strings.Contains(p.Brief, "[topic:") || strings.Contains(p.Brief, "[mode:") {
+		t.Fatalf("topic/mode extraction failed: %+v", p)
 	}
-	if len(r.woken) != 1 || strings.Contains(r.woken[0].Prompt, "[topic:") {
-		t.Fatalf("topic leaked into wake prompt: %+v", r.woken)
+	if len(r.woken) != 1 || strings.Contains(r.woken[0].Prompt, "[topic:") || strings.Contains(r.woken[0].Prompt, "[mode:") || !strings.Contains(r.woken[0].Prompt, "Mode: **radar**") {
+		t.Fatalf("wake prompt missing mode or leaked tag: %+v", r.woken)
 	}
 	r.WakeEnded(p.ID, "succeeded", true) // skipped by chat
 
@@ -538,16 +541,25 @@ func TestTopicExtractedAndDigestPreviewFocusFellows(t *testing.T) {
 
 	d, _ := r.digest(r.bot, now, now, now.Add(2*time.Minute))
 	for _, want := range []string{
+		"## Upcoming life events (from /_memory/_events.md)",
+		"三亚度假",
 		"/draft.md: changed",
 		"# My Draft This is the core idea.",
 		"## Recent focus (last 7 days)",
 		"/focus.md (1 edits",
 		"latest: AI chip roundup",
 		"## Topics already sent or skipped (last 7 days — do not repeat)",
-		"[skipped by chat]: Draft blind spot",
+		"[skipped by chat, radar]: Draft blind spot",
 	} {
 		if !strings.Contains(d, want) {
 			t.Errorf("digest missing %q:\n%s", want, d)
 		}
+	}
+
+	// Failed run records res.Error when LastMessage is empty.
+	r.reply = mate.RunResult{Success: false, Error: "agent pi (failed, exit 1)"}
+	failed := r.round(t)
+	if failed.Decision != mate.PulseFailed || failed.Summary != "agent pi (failed, exit 1)" {
+		t.Fatalf("failed run = %+v", failed)
 	}
 }

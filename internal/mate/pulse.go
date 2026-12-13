@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS pulse_runs (
     delivered_at INTEGER NOT NULL DEFAULT 0,
     run_id      TEXT    NOT NULL DEFAULT '',
     nudged      TEXT    NOT NULL DEFAULT '',
-    topic       TEXT    NOT NULL DEFAULT ''
+    topic       TEXT    NOT NULL DEFAULT '',
+    mode        TEXT    NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS pulse_runs_mate_idx ON pulse_runs(mate_id, at);
 `
@@ -83,6 +84,8 @@ type PulseRun struct {
 	Nudged map[string][]string `json:"nudged,omitempty"`
 	// Topic is a short identifier for the brief's subject, used to avoid repeating it.
 	Topic string `json:"topic,omitempty"`
+	// Mode is the proactive stance chosen for the brief (companion, help, radar, sparring).
+	Mode string `json:"mode,omitempty"`
 	// Delivery is how the chat turn the brief started ended: sent, silent or failed.
 	Delivery string `json:"delivery"`
 	RunID    string `json:"runId"`
@@ -180,8 +183,8 @@ func (s *Store) EndPulse(p PulseRun) error {
 		return fmt.Errorf("mate: end pulse tx: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	if _, err := tx.Exec(`UPDATE pulse_runs SET ended_at = ?, decision = ?, summary = ?, brief = ?, wrote = ?, run_id = ?, nudged = ?, topic = ? WHERE id = ?`,
-		unixMs(p.EndedAt), p.Decision, p.Summary, p.Brief, wrote, p.RunID, nudged, p.Topic, p.ID); err != nil {
+	if _, err := tx.Exec(`UPDATE pulse_runs SET ended_at = ?, decision = ?, summary = ?, brief = ?, wrote = ?, run_id = ?, nudged = ?, topic = ?, mode = ? WHERE id = ?`,
+		unixMs(p.EndedAt), p.Decision, p.Summary, p.Brief, wrote, p.RunID, nudged, p.Topic, p.Mode, p.ID); err != nil {
 		return fmt.Errorf("mate: end pulse: %w", err)
 	}
 	for _, path := range p.Wrote {
@@ -205,7 +208,7 @@ func (s *Store) SetPulseDelivery(id, delivery string) error {
 
 // ListPulses returns a bot's latest rounds, newest first.
 func (s *Store) ListPulses(mateID string, limit int) ([]PulseRun, error) {
-	rows, err := s.db.Query(`SELECT id, mate_id, at, ended_at, why, decision, summary, brief, wrote, delivery, run_id, nudged, topic
+	rows, err := s.db.Query(`SELECT id, mate_id, at, ended_at, why, decision, summary, brief, wrote, delivery, run_id, nudged, topic, mode
 		FROM pulse_runs WHERE mate_id = ? ORDER BY at DESC LIMIT ?`, mateID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("mate: list pulses: %w", err)
@@ -216,7 +219,7 @@ func (s *Store) ListPulses(mateID string, limit int) ([]PulseRun, error) {
 		var p PulseRun
 		var at, ended int64
 		var wrote, nudged string
-		if err := rows.Scan(&p.ID, &p.MateID, &at, &ended, &p.Why, &p.Decision, &p.Summary, &p.Brief, &wrote, &p.Delivery, &p.RunID, &nudged, &p.Topic); err != nil {
+		if err := rows.Scan(&p.ID, &p.MateID, &at, &ended, &p.Why, &p.Decision, &p.Summary, &p.Brief, &wrote, &p.Delivery, &p.RunID, &nudged, &p.Topic, &p.Mode); err != nil {
 			return nil, err
 		}
 		p.At, p.EndedAt = fromMs(at), fromMs(ended)
@@ -380,12 +383,13 @@ func (s *Store) PulseSentCount(mateID string, since time.Time) (n int, last time
 type PulseTopic struct {
 	At       time.Time
 	Topic    string
+	Mode     string
 	Delivery string
 }
 
 // RecentTopics lists recent speak rounds that carried a topic tag, newest first.
 func (s *Store) RecentTopics(mateID string, since time.Time, limit int) ([]PulseTopic, error) {
-	rows, err := s.db.Query(`SELECT at, topic, delivery FROM pulse_runs
+	rows, err := s.db.Query(`SELECT at, topic, mode, delivery FROM pulse_runs
 		WHERE mate_id = ? AND at >= ? AND decision = 'speak' AND topic != ''
 		ORDER BY at DESC LIMIT ?`, mateID, since.UnixMilli(), limit)
 	if err != nil {
@@ -396,7 +400,7 @@ func (s *Store) RecentTopics(mateID string, since time.Time, limit int) ([]Pulse
 	for rows.Next() {
 		var pt PulseTopic
 		var atMs int64
-		if err := rows.Scan(&atMs, &pt.Topic, &pt.Delivery); err != nil {
+		if err := rows.Scan(&atMs, &pt.Topic, &pt.Mode, &pt.Delivery); err != nil {
 			return nil, err
 		}
 		pt.At = fromMs(atMs)

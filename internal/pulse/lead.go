@@ -35,7 +35,7 @@ type finding struct {
 	done  time.Time // when the user last did the thing: pacing starts over
 }
 
-var leads = []lead{shortsLead, notesLead, readsLead, returnLead, fellowBotsLead, writingNudge, readingNudge}
+var leads = []lead{shortsLead, notesLead, readsLead, returnLead, writingNudge, readingNudge}
 
 // scene is the moment the leads look at, gathered once.
 type scene struct {
@@ -99,7 +99,6 @@ func (s *scene) aroundDays() map[string]bool {
 // survey is what every lead found at one moment.
 type survey struct {
 	boost    float64
-	hot      bool // fresh user writing/short signals shorten speak cooldown
 	because  []string
 	sections []section
 	nudges   []liveNudge // nudges a round may raise now
@@ -139,9 +138,6 @@ func (p *Pulse) survey(s *scene) survey {
 		if !l.nudge {
 			f := p.look(l, s)
 			sv.boost += f.pull
-			if f.pull > 0 && (l.name == "shorts" || l.name == "notes") {
-				sv.hot = true
-			}
 			if f.because != "" {
 				sv.because = append(sv.because, f.because)
 			}

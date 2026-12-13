@@ -117,7 +117,7 @@
       flex: none; width: 0; min-width: 0;
       overflow: clip;
       transition: width var(--pane-motion);
-      contain: layout paint style;
+      contain: layout style;
     }
     .home-shell.ai-pane-open .ai-pane { width: var(--ai-w, 396px); }
     .home-shell.ai-pane-expanded .ai-pane { flex: 1 1 0; width: auto; }
@@ -129,7 +129,13 @@
       box-shadow: var(--sheet-shadow);
       display: flex; flex-direction: column; overflow: hidden;
     }
-    .ai-pane-head { padding: 0 10px 0 14px; gap: 4px; }
+    .ai-pane-head {
+      position: relative;
+      z-index: 3;
+      background: var(--bg);
+      padding: 0 10px 0 14px;
+      gap: 4px;
+    }
 
     /* ── Sidebar ──────────────────────────────────────────────── */
     .home-side {

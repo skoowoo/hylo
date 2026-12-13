@@ -44,14 +44,15 @@ func PulseRound(why, digest string) string {
 var pulseWakeTmpl = parse("proactive/pulse_wake")
 
 // PulseWake carries a round's brief into the bot's chat. A round that wrote
-// notes must say so, so its chat turn may not stay silent. phone: the reply
-// lands on the user's phone as a notification. nudge: the brief raises a
-// nudge, which asks something of the user.
-func PulseWake(brief string, wrote []string, phone, nudge bool) string {
+// notes must say so, so its chat turn may not stay silent. mode names the
+// proactive stance (companion, help, radar, sparring). phone: the reply lands
+// on the user's phone as a notification. nudge: the brief raises a nudge,
+// which asks something of the user.
+func PulseWake(brief, mode string, wrote []string, phone, nudge bool) string {
 	return execute(pulseWakeTmpl, struct {
-		Brief, Wrote string
-		Phone, Nudge bool
-	}{brief, quoted(wrote), phone, nudge})
+		Brief, Mode, Wrote string
+		Phone, Nudge       bool
+	}{brief, mode, quoted(wrote), phone, nudge})
 }
 
 // Nudge is how a round raises nudge name (internal/pulse), from text/proactive/nudge_<name>.md.
@@ -77,7 +78,12 @@ var (
 // former text word for word is moved to the new text; edited ones stay.
 var Superseded = map[string]string{
 	"Please update my personal memory from my recent notes.":                                                       TriggerMemory,
+	"Use the hylo-memory skill to update my personal memory from recent notes and conversations with all my bots.": TriggerMemory,
+	"Use the hylo-curate-knowledge skill to curate one batch of my knowledge base: trim repetition, merge duplicate units and delete units without independent collection value. Keep original notes unchanged.": TriggerCurate,
 	"Use the hylo-recall skill for a random look back: a few things from my history that I have likely forgotten.": TriggerRecallRandom,
+	"Use the hylo-recall skill to bring back a few worthwhile passages I may have forgotten from across my whole history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.": TriggerRecallRandom,
+	"Use the hylo-recall skill to review everything I wrote this past week.":                                                                                                                                                   TriggerRecallWeekly,
+	"Use the hylo-recall skill to reflect on this short note of mine against everything I've written before.\n\nIf my notes give you nothing worth saying about it, reply with exactly `[silent]` and nothing else.\n\nShort note content: `{Content}`": TriggerRecallShort,
 	"Use the hylo-recall skill to find what in my knowledge base backs up or pushes against this short note of mine.\n\nIf nothing in my notes is related or in conflict, reply with exactly `[silent]` and nothing else.\n\nShort note content: `{Content}`":                                                                                                                                                                                      TriggerRecallShort,
 	"Compile note `{Path}` into structured knowledge under `/_knowledge`. Steps:\n\n1. Use the `hylo-compile-note` skill to compile the note\n2. Once compiled, use the `hylo-index-knowledge` skill to create or update the index\n3. Finally, if the `humanizer` skill is available, use it to polish the wording of the newly generated knowledge unit(s) — you must preserve the `frontmatter`, `link`, `wiki link`, and paragraph structure.": TriggerCompile,
 	"Use the hylo-recall skill to compare this short note of mine with my knowledge base — anything that backs it up or pushes against it?\n\nIf nothing in my notes is related or in conflict, reply with exactly `[silent]` and nothing else.\n\nShort note content: `{Content}`":                                                                                                                                                                TriggerRecallShort,

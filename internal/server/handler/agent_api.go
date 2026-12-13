@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -641,7 +642,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: "unknown agent"}
 	}
 
 	dir, cwd, err := a.workdir(dir)
@@ -656,7 +657,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: err.Error()}
 	}
 
 	sessionID, firstSession, resumeTurn := a.resolveAgentSession(body.ConversationID, def, cwd)
@@ -695,7 +696,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: e.Message}
 	}
 	if body.Message == "" && len(body.ImagePaths) == 0 {
 		a.logger.Warn("agent aborted",
@@ -707,7 +708,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: "message required"}
 	}
 
 	safeModel := pickModel(def, body.Model)
@@ -731,7 +732,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: def.Name + " binary not found on PATH"}
 	}
 
 	env := agent.SpawnEnvForAgent(def.ID, agent.ShellEnv(), envCfg)
@@ -781,7 +782,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 			if assistantMsgID != "" && a.store != nil {
 				_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 			}
-			return mate.RunResult{Success: false}
+			return mate.RunResult{Success: false, Error: "instruction injection failed: " + err.Error()}
 		}
 		argv = append(argv, inj.Args...)
 		for k, v := range inj.Env {
@@ -798,7 +799,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: e.Message}
 	}
 	if e := agent.CheckWindowsDirectExeCommandLineBudget(def, bin, argv); e != nil {
 		a.logger.Warn("agent aborted",
@@ -810,7 +811,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, "", "", "failed")
 		}
-		return mate.RunResult{Success: false}
+		return mate.RunResult{Success: false, Error: e.Message}
 	}
 
 	run.Start()
@@ -878,7 +879,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 				_ = a.store.InsertMessageNoteAccess(assistantMsgID, toMateNoteAccess(noteTracker.Entries()))
 			}
 			a.hub.Finish(run, "failed", map[string]any{})
-			return mate.RunResult{Success: false, LastMessage: turn.Answer(), Wrote: wrote(noteTracker.Entries())}
+			return mate.RunResult{Success: false, LastMessage: turn.Answer(), Error: truncateStr(err.Error(), 256), Wrote: wrote(noteTracker.Entries())}
 		}
 	}
 	st := "succeeded"
@@ -908,7 +909,11 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		slog.String("status", st),
 		slog.Int("exitCode", code))
 	a.hub.Finish(run, st, map[string]any{"exitCode": code})
-	return mate.RunResult{Success: st == "succeeded", LastMessage: turn.Answer(), Wrote: wrote(noteTracker.Entries())}
+	var errText string
+	if st != "succeeded" {
+		errText = fmt.Sprintf("agent %s (%s, exit %d)", def.ID, st, code)
+	}
+	return mate.RunResult{Success: st == "succeeded", LastMessage: turn.Answer(), Error: errText, Wrote: wrote(noteTracker.Entries())}
 }
 
 // wrote lists the notes a run wrote, each once.

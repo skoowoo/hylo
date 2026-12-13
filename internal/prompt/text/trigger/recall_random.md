@@ -1,1 +1,1 @@
-Use the hylo-recall skill to bring back a few worthwhile passages I may have forgotten from across my whole history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.
+Use the hylo-recall skill to bring back a few worthwhile passages the user may have forgotten from across their history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.

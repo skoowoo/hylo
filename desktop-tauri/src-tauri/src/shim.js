@@ -161,20 +161,42 @@
     for (var i = 0; i < tagged.length; i++) tagged[i].removeAttribute("data-tauri-drag-region");
   }
   function mark(root) {
-    if (blocked(root)) root.removeAttribute("data-tauri-drag-region");
-    else root.setAttribute("data-tauri-drag-region", "");
+    tagDrag(root);
     var nodes = root.querySelectorAll("*");
-    for (var i = 0; i < nodes.length; i++) {
-      if (blocked(nodes[i])) nodes[i].removeAttribute("data-tauri-drag-region");
-      else nodes[i].setAttribute("data-tauri-drag-region", "");
+    for (var i = 0; i < nodes.length; i++) tagDrag(nodes[i]);
+  }
+  function tagDrag(node) {
+    var drag = !blocked(node);
+    if (node.hasAttribute("data-tauri-drag-region") !== drag) {
+      node.toggleAttribute("data-tauri-drag-region", drag);
     }
+  }
+  var dragRoots = ".home-side, .home-list-head, .content-pane-tool-bar";
+  var dragScope = ".home-shell, " + dragRoots;
+  function affectsDrag(record) {
+    var target = record.target;
+    if (!target || target.nodeType !== 1) return false;
+    if (target.closest(dragRoots)) return true;
+    if (record.type === "attributes") {
+      return target.matches(".home-shell, .content-pane, .content-pane-is-opening");
+    }
+    if (target.closest(".cm-editor")) return false;
+    var added = record.addedNodes;
+    if (!added) return false;
+    for (var j = 0; j < added.length; j++) {
+      var node = added[j];
+      if (node.nodeType === 1 && (node.matches(dragScope) || node.querySelector(dragScope))) {
+        return true;
+      }
+    }
+    return false;
   }
   function applyDragRegions() {
     if (platform !== "darwin") return;
     // Only the shell itself, not its subtree: a press there is the gap around the inset sheet.
     var shell = document.querySelector(".home-shell");
-    if (shell) shell.setAttribute("data-tauri-drag-region", "");
-    var roots = document.querySelectorAll(".home-side, .home-list-head, .content-pane-tool-bar");
+    if (shell && !shell.hasAttribute("data-tauri-drag-region")) shell.setAttribute("data-tauri-drag-region", "");
+    var roots = document.querySelectorAll(dragRoots);
     for (var i = 0; i < roots.length; i++) {
       var root = roots[i];
       // Settings reuses .home-list-head as the drag strip. The close button
@@ -236,8 +258,15 @@
 
   function bootDrag() {
     applyDragRegions();
-    if (!document.documentElement) return;
-    new MutationObserver(scheduleDrag).observe(document.documentElement, {
+    if (platform !== "darwin" || !document.documentElement) return;
+    new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        if (affectsDrag(records[i])) {
+          scheduleDrag();
+          return;
+        }
+      }
+    }).observe(document.documentElement, {
       subtree: true,
       childList: true,
       attributes: true,

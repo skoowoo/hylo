@@ -41,6 +41,7 @@ test-js:
 	cd editor && npm test
 	node --test "internal/server/view/assets/**/*.test.js"
 	node --test internal/ui/theme/runtime.test.js
+	node --test desktop-tauri/src-tauri/src/shim.test.js
 	cd editor && npm run test:e2e
 
 ## icons: compile internal/server/view/icons/*.svg into shared_icons_line.go

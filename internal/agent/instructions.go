@@ -43,6 +43,14 @@ func RedactInstructionArgs(args []string) []string {
 	return out
 }
 
+// piToolGuidelines preserves Pi's built-in file-tool discipline when
+// --system-prompt replaces its coding-assistant preamble and harness docs.
+const piToolGuidelines = `File tools:
+- Use read to examine files instead of cat or sed.
+- Use edit for targeted changes; batch edits to one file in one call and keep oldText short, exact, and unique.
+- Use write only for new files or complete rewrites.
+- Use bash for listing, searching, or running CLI/skill commands when no dedicated tool applies.`
+
 func PrepareInstructions(ctx context.Context, agentID, bin, cwd, instructions string, env []string) (inj InstructionInjection, err error) {
 	if err := ctx.Err(); err != nil {
 		return inj, err
@@ -75,13 +83,21 @@ func PrepareInstructions(ctx context.Context, agentID, bin, cwd, instructions st
 	if err != nil {
 		return inj, err
 	}
+	content := instructions
+	if agentID == "pi" {
+		if strings.TrimSpace(content) != "" {
+			content += "\n\n" + piToolGuidelines
+		} else {
+			content = piToolGuidelines
+		}
+	}
 	path := filepath.Join(inj.dir, "instructions.md")
-	if err = os.WriteFile(path, []byte(instructions), 0600); err != nil {
+	if err = os.WriteFile(path, []byte(content), 0600); err != nil {
 		return inj, err
 	}
 	switch agentID {
 	case "pi":
-		inj.Args = []string{"--append-system-prompt", path}
+		inj.Args = []string{"--system-prompt", path}
 	case "claude":
 		inj.Args = []string{"--append-system-prompt-file", path, "--system-prompt-snapshot", "off"}
 	case "opencode":

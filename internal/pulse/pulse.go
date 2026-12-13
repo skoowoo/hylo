@@ -278,9 +278,6 @@ func (p *Pulse) weigh() (m *mate.Mate, why string, due []mate.AgendaItem) {
 	}
 	ignored := p.consecutiveIgnored(m.ID, now)
 	cool := speakCooldown
-	if sv.hot {
-		cool = speakHotCooldown
-	}
 	if ignored >= ignoredBackoffAfter {
 		cool *= ignoredBackoffFactor
 	}
@@ -382,6 +379,9 @@ func (p *Pulse) run(ctx context.Context, m *mate.Mate, why string, due []mate.Ag
 	}
 	switch {
 	case !res.Success && len(res.Wrote) == 0:
+		if reply == "" {
+			reply = res.Error
+		}
 		pr.Decision, pr.Summary = mate.PulseFailed, reply
 	case silent && len(res.Wrote) == 0:
 		pr.Decision, pr.Summary = mate.PulseSilent, reply
@@ -389,8 +389,10 @@ func (p *Pulse) run(ctx context.Context, m *mate.Mate, why string, due []mate.Ag
 		// Whatever a round wrote, the user hears about.
 		pr.Decision = mate.PulseSpeak
 		brief, topic := extractTopic(reply)
+		brief, mode := extractMode(brief)
 		pr.Brief, pr.Nudged = nudged(brief, nudges)
 		pr.Topic = topic
+		pr.Mode = mode
 	}
 	if err := p.store.EndPulse(pr); err != nil {
 		p.logger.Warn("pulse: end", "err", err)
@@ -406,7 +408,7 @@ func (p *Pulse) run(ctx context.Context, m *mate.Mate, why string, due []mate.Ag
 	}
 	phone := p.reach(m.ID, p.desk.Now(p.now()), p.now()).onPhone()
 	// No key: each brief is its own news, and its delivery is told back by Ref.
-	w := mate.Wake{Event: mate.MateEventPulse, Prompt: prompt.PulseWake(brief, pr.Wrote, phone, len(pr.Nudged) > 0), Ref: pr.ID}
+	w := mate.Wake{Event: mate.MateEventPulse, Prompt: prompt.PulseWake(brief, pr.Mode, pr.Wrote, phone, len(pr.Nudged) > 0), Ref: pr.ID}
 	if err := p.wake(m, w); err != nil {
 		p.logger.Warn("pulse: hand brief to chat", "err", err)
 		_ = p.store.SetPulseDelivery(pr.ID, "dropped")
@@ -465,6 +467,9 @@ var nudgedLine = regexp.MustCompile(`(?m)^\s*\[nudged:\s*([^\]]*?)\s*\]\s*$`)
 // topicLine tags a brief's subject for 7-day dedup: `[topic: Podwise Odd Lots 9534367]`.
 var topicLine = regexp.MustCompile(`(?m)^\s*\[topic:\s*([^\]]*?)\s*\]\s*$`)
 
+// modeLine tags a brief's proactive stance: `[mode: companion]`.
+var modeLine = regexp.MustCompile(`(?m)^\s*\[mode:\s*([^\]]*?)\s*\]\s*$`)
+
 func extractTopic(brief string) (string, string) {
 	var topic string
 	if m := topicLine.FindStringSubmatch(brief); m != nil {
@@ -473,8 +478,18 @@ func extractTopic(brief string) (string, string) {
 	return strings.TrimSpace(topicLine.ReplaceAllString(brief, "")), topic
 }
 
+func extractMode(brief string) (string, string) {
+	var mode string
+	if m := modeLine.FindStringSubmatch(brief); m != nil {
+		switch v := strings.ToLower(strings.TrimSpace(m[1])); v {
+		case "companion", "help", "radar", "sparring":
+			mode = v
+		}
+	}
+	return strings.TrimSpace(modeLine.ReplaceAllString(brief, "")), mode
+}
+
 // consecutiveIgnored counts trailing pulse messages with no quick follow-up.
-// Any user message newer than the latest pulse resets the streak.
 func (p *Pulse) consecutiveIgnored(mateID string, now time.Time) int {
 	sent, err := p.store.SentWakes(mateID, now.Add(-sentWithin), now)
 	if err != nil {
@@ -487,9 +502,6 @@ func (p *Pulse) consecutiveIgnored(mateID string, now time.Time) int {
 		}
 	}
 	if len(pulses) == 0 {
-		return 0
-	}
-	if lastUser, err := p.store.LastUserMessageAt(mateID); err == nil && lastUser.After(pulses[len(pulses)-1].At) {
 		return 0
 	}
 	n := 0

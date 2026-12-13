@@ -30,12 +30,12 @@ Give them a Recall bot that brings their own notes back to them, as messages in 
        - **Weekly review**: schedule `weekly mon 09:05` (after the main bot's daily memory update).
 
           ```
-          Use the hylo-recall skill to review everything I wrote this past week.
+          Use the hylo-recall skill to review everything the user wrote this past week.
           ```
        - **Look back**: schedule `daily 15:00`.
 
           ```
-          Use the hylo-recall skill to bring back a few worthwhile passages I may have forgotten from across my whole history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.
+          Use the hylo-recall skill to bring back a few worthwhile passages the user may have forgotten from across their history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.
           ```
      - Run one scheduled trigger once now, so they see what it brings: Look back if they picked it and have notes older than 90 days (`list {"end": "<the date 90 days ago>", "limit": 1}`), else Weekly review if they picked it and wrote or changed notes in the past week (`list {"latest": 7, "limit": 1}`), else none.
 

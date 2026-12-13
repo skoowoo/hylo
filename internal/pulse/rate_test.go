@@ -69,10 +69,10 @@ func TestSignals(t *testing.T) {
 		{Path: "/b.md", Action: mate.NoteAccessRead, At: at(14, 58)},
 	}
 	boost, why := signals(t, changed, user, desktop.State{}, reach{}, time.Time{}, settled, now)
-	if why != "2 short notes were written, 1 note changed and the user read 1 note" {
+	if why != "2 short notes were written and 1 note changed" {
 		t.Fatalf("why = %q", why)
 	}
-	if boost < 2*shortWeight || boost > 2*shortWeight+writeWeight+readWeight {
+	if boost < 2*shortWeight || boost > 2*shortWeight+writeWeight {
 		t.Fatalf("boost = %v", boost)
 	}
 	if b, why := signals(t, changed[:1], nil, desktop.State{}, reach{}, time.Time{}, settled, now); b != 0 || why != "" {
@@ -84,12 +84,12 @@ func TestSignalsBackAfterAway(t *testing.T) {
 	now := at(15, 0)
 	back := []mate.NoteActivity{{Path: "/a.md", Action: mate.NoteAccessRead, At: at(14, 50)}}
 	_, why := signals(t, nil, back, desktop.State{}, reach{}, at(9, 0), at(12, 0), now)
-	if why != "the user read 1 note and the user is back after a while away" {
+	if why != "the user is back after a while away" {
 		t.Fatalf("why = %q", why)
 	}
 	steady := append([]mate.NoteActivity{{Path: "/c.md", Action: mate.NoteAccessRead, At: at(13, 0)}}, back...)
-	if _, why := signals(t, nil, steady, desktop.State{}, reach{}, time.Time{}, at(12, 0), now); why != "the user read 2 notes" {
-		t.Fatalf("steady why = %q", why)
+	if _, why := signals(t, nil, steady, desktop.State{}, reach{}, time.Time{}, at(12, 0), now); why != "" {
+		t.Fatalf("steady reads should not pull: why = %q", why)
 	}
 	if _, why := signals(t, nil, back, desktop.State{}, reach{}, time.Time{}, at(14, 55), now); why != "" {
 		t.Fatalf("seen return why = %q", why)
@@ -107,9 +107,9 @@ func TestSignalsFromTheDesktop(t *testing.T) {
 	if _, why := signals(t, nil, nil, coffee, reach{}, time.Time{}, at(12, 0), now); why != "" {
 		t.Fatalf("a short break counted: %q", why)
 	}
-	// With the desktop known, a gap in note activity is no return.
+	// With the desktop known, note reads stay passive and do not pull.
 	notes := []mate.NoteActivity{{Path: "/a.md", Action: mate.NoteAccessRead, At: at(14, 50)}}
-	if _, why := signals(t, nil, notes, desktop.State{Known: true, Present: true}, reach{}, time.Time{}, at(12, 0), now); why != "the user read 1 note" {
-		t.Fatalf("why = %q", why)
+	if _, why := signals(t, nil, notes, desktop.State{Known: true, Present: true}, reach{}, time.Time{}, at(12, 0), now); why != "" {
+		t.Fatalf("passive reads pulled: %q", why)
 	}
 }

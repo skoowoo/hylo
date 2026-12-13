@@ -50,26 +50,12 @@ var notesLead = lead{
 	},
 }
 
-// readsLead is the notes the user read that didn't change; a change says more.
+// readsLead keeps recently read notes in the digest as passive context without
+// pulling a round on its own.
 var readsLead = lead{
 	name: "reads", title: "Notes the user read since then", empty: "None.",
 	look: func(s *scene) finding {
-		var f finding
-		notes := freshNotes(s)
-		reads := map[string]time.Time{}
-		for _, a := range s.user {
-			if a.Action == mate.NoteAccessRead && s.fresh(a.At) && notes[a.Path].IsZero() && a.At.After(reads[a.Path]) {
-				reads[a.Path] = a.At
-			}
-		}
-		for _, at := range reads {
-			f.pull += fade(readWeight, at, s.now)
-		}
-		if len(reads) > 0 {
-			f.because = "the user read " + count(len(reads), "note")
-		}
-		f.lines = readLines(s)
-		return f
+		return finding{lines: readLines(s)}
 	},
 }
 
@@ -103,25 +89,6 @@ var returnLead = lead{
 			return finding{pull: returnWeight, because: "the user is back after a while away"}
 		}
 		return finding{}
-	},
-}
-
-// fellowBotsLead pulls when another enabled bot produced a fresh unread message.
-var fellowBotsLead = lead{
-	name: "fellows",
-	look: func(s *scene) finding {
-		var f finding
-		var names []string
-		for _, fl := range s.fellows {
-			if fl.Unread && s.fresh(fl.At) {
-				f.pull += fade(fellowBotWeight, fl.At, s.now)
-				names = append(names, fl.Name)
-			}
-		}
-		if len(names) > 0 {
-			f.because = listed(names) + " had new unread output"
-		}
-		return f
 	},
 }
 

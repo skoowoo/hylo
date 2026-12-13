@@ -47,14 +47,14 @@ Pi、Claude Code、Codex 和 OpenCode 将常驻指令与本轮请求分开。`pr
 
 | CLI | 注入方式 | 生命周期 |
 | --- | --- | --- |
-| Pi | `--append-system-prompt <file>` | 每轮启动时追加，保留默认 prompt |
+| Pi | `--system-prompt <file>` | 每轮启动时替换默认 coding prompt（保留 Pi 的 skills / context / model / cwd 注入，并附带通用文件工具纪律） |
 | Claude Code | `--append-system-prompt-file <file> --system-prompt-snapshot off` | 续聊重新生成 system prompt |
 | Codex | `-c developer_instructions=...` | 用 `app-server` 的 `config/read` 读取有效配置，将已有 developer 指令与 Hylo 指令合并；不替换模型基础指令 |
 | OpenCode | `OPENCODE_CONFIG_CONTENT.instructions` 中追加文件路径 | 与已有 instructions、MCP 和其他配置合并 |
 
 文件按运行创建，目录权限为 `0700`、文件为 `0600`，子进程退出后清理，不改用户的指令文件。Codex 配置读取最多等待 10 秒，不启动模型请求；让 Codex 自己解析配置层和项目可信状态。注入失败会明确结束该轮，避免无指令执行。Codex 的指令参数在启动日志里脱敏。
 
-Pi 的显式 `--append-system-prompt` 会替代 `APPEND_SYSTEM.md` 的自动发现，因此当前由 Hylo 接管 append 层，不自动合并项目或全局的 `APPEND_SYSTEM.md`；Pi 默认 system prompt、独立的 `SYSTEM.md` 选择、上下文文件和 skills 加载仍由 Pi 处理。此方案依赖每轮启动 CLI；长运行进程不能仅靠修改文件更新指令。
+Pi 的显式 `--system-prompt` 替换其默认的 coding-assistant 前言、内建工具说明和 Pi harness 文档，同时保留 Pi 自动组装的 `<skills>`、`<project_context>`（`AGENTS.md`/`CLAUDE.md`）、`<model>` 和 `<cwd>` 段；Hylo 在指令文件末尾补回 4 条通用文件工具纪律（`read`/`edit`/`write`/`bash`）。此方案依赖每轮启动 CLI；长运行进程不能仅靠修改文件更新指令。
 
 RPC / stdin 只发送本轮请求，包括渠道说明和 trigger 的唤醒信息。每轮重新计算 sections，因此 bot、apps 和 intro 等配置变化可在续聊中更新；不需要重发历史消息。已有会话中旧的首条内联指令仍在历史里，迁移不清空会话。
 

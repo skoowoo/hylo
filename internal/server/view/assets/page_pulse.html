@@ -52,7 +52,7 @@
           <td class="pulse-nowrap">{{.At.Format "Mon 15:04"}}{{if not .EndedAt.IsZero}}<br><span class="pulse-dim">to {{.EndedAt.Format "15:04"}}</span>{{end}}</td>
           <td>{{.Why}}</td>
           <td class="pulse-nowrap pulse-{{.Decision}}">{{if .Decision}}{{.Decision}}{{else}}running{{end}}</td>
-          <td class="pulse-text">{{if .Topic}}<strong>[{{.Topic}}]</strong> {{end}}{{if .Brief}}{{.Brief}}{{else}}{{.Summary}}{{end}}{{if .Wrote}}<br><span class="pulse-warn">wrote {{range $i, $p := .Wrote}}{{if $i}}, {{end}}{{$p}}{{end}}</span>{{end}}</td>
+          <td class="pulse-text">{{if .Mode}}<strong>[{{.Mode}}]</strong> {{end}}{{if .Topic}}<strong>[{{.Topic}}]</strong> {{end}}{{if .Brief}}{{.Brief}}{{else}}{{.Summary}}{{end}}{{if .Wrote}}<br><span class="pulse-warn">wrote {{range $i, $p := .Wrote}}{{if $i}}, {{end}}{{$p}}{{end}}</span>{{end}}</td>
           <td class="pulse-nowrap">{{.Delivery}}</td>
         </tr>
       {{end}}</tbody>

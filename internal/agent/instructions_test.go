@@ -38,7 +38,11 @@ func TestInstructionFilesAreRunScoped(t *testing.T) {
 			}{{a, "first"}, {b, "updated"}} {
 				path := filepath.Join(c.inj.dir, "instructions.md")
 				got, err := os.ReadFile(path)
-				if err != nil || string(got) != c.want {
+				want := c.want
+				if id == "pi" {
+					want = c.want + "\n\n" + piToolGuidelines
+				}
+				if err != nil || string(got) != want {
 					t.Fatalf("instructions = %q, %v", got, err)
 				}
 				if runtime.GOOS != "windows" {
@@ -48,7 +52,7 @@ func TestInstructionFilesAreRunScoped(t *testing.T) {
 					}
 				}
 			}
-			if id == "pi" && !containsSeq(a.Args, "--append-system-prompt", filepath.Join(a.dir, "instructions.md")) {
+			if id == "pi" && !containsSeq(a.Args, "--system-prompt", filepath.Join(a.dir, "instructions.md")) {
 				t.Fatal(a.Args)
 			}
 			if id == "claude" && (!containsSeq(a.Args, "--append-system-prompt-file", filepath.Join(a.dir, "instructions.md")) || !containsSeq(a.Args, "--system-prompt-snapshot", "off")) {
@@ -216,7 +220,7 @@ func TestCodexInstructionsMergeWithoutReplacingBasePrompt(t *testing.T) {
 
 func TestPiExtraDirectoriesAreNotInstructions(t *testing.T) {
 	args := BuildInvocationArgs(GetAgentDef("pi"), BuildArgsContext{ExtraAllowedDirs: []string{"/vault"}})
-	if strings.Contains(strings.Join(args, " "), "--append-system-prompt") {
+	if strings.Contains(strings.Join(args, " "), "--system-prompt") || strings.Contains(strings.Join(args, " "), "--append-system-prompt") {
 		t.Fatal(args)
 	}
 }
