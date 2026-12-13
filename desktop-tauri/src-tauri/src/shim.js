@@ -26,6 +26,14 @@
     saveToDownloads: function (filename, bytes) {
       return invoke("save_to_downloads", { filename: filename, bytes: bytes });
     },
+    pdf: {
+      preview: function (req) {
+        return invoke("pdf_preview", { req: req });
+      },
+      export: function (req, defaultFilename) {
+        return invoke("pdf_export", { req: req, defaultFilename: defaultFilename || null });
+      },
+    },
     stopServer: function (opts) {
       return invoke("stop_hylo_server", { opts: opts || {} });
     },

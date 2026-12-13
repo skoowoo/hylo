@@ -8,6 +8,7 @@ mod locale;
 mod nav;
 mod notify;
 mod onboarding;
+mod pdf;
 mod presence;
 mod remote;
 mod server;

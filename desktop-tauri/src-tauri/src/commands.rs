@@ -364,6 +364,69 @@ fn save_to_downloads(app: AppHandle, filename: String, bytes: Vec<u8>) -> Result
     Ok(target.to_string_lossy().into_owned())
 }
 
+static PDF_PREVIEW_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[tauri::command]
+async fn pdf_preview(req: crate::pdf::PdfRequest) -> Result<crate::pdf::PdfPreviewResponse, String> {
+    crate::pdf::render_preview_coalesced(req, &PDF_PREVIEW_GEN).await
+}
+
+#[tauri::command]
+async fn pdf_export(
+    app: AppHandle,
+    req: crate::pdf::PdfRequest,
+    default_filename: Option<String>,
+) -> Result<crate::pdf::PdfExportResponse, String> {
+    let prep = crate::pdf::prepare_pdf(req).await;
+    if !prep.cache_misses().is_empty() {
+        return Ok(crate::pdf::PdfExportResponse {
+            path: None,
+            cache_misses: prep.cache_misses().to_vec(),
+        });
+    }
+
+    let raw_name = default_filename.unwrap_or_else(|| "document.pdf".into());
+    let base = std::path::Path::new(&raw_name)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .filter(|s| !s.is_empty() && *s != "." && *s != "..")
+        .unwrap_or("document.pdf");
+    let safe_name = if base.to_ascii_lowercase().ends_with(".pdf") {
+        base.to_string()
+    } else {
+        format!("{base}.pdf")
+    };
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .file()
+        .add_filter("PDF", &["pdf"])
+        .set_file_name(&safe_name)
+        .save_file(move |picked| {
+            let _ = tx.send(picked);
+        });
+
+    let Some(picked) = rx.await.map_err(|_| "save dialog canceled".to_string())? else {
+        return Ok(crate::pdf::PdfExportResponse {
+            path: None,
+            cache_misses: Vec::new(),
+        });
+    };
+    let path = picked
+        .into_path()
+        .map_err(|e| format!("invalid export path: {e}"))?;
+    let bytes = crate::pdf::compile_prepared_pdf(prep).await?;
+    let write_path = path.clone();
+    tokio::task::spawn_blocking(move || std::fs::write(&write_path, &bytes))
+        .await
+        .map_err(|e| format!("pdf write task failed: {e}"))?
+        .map_err(|e| format!("failed to write pdf: {e}"))?;
+    Ok(crate::pdf::PdfExportResponse {
+        path: Some(path.to_string_lossy().into_owned()),
+        cache_misses: Vec::new(),
+    })
+}
+
 pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         servers::check_server,
@@ -391,6 +454,8 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         notify_set_settings,
         notify_preview_sound,
         save_to_downloads,
+        pdf_preview,
+        pdf_export,
         toggle_maximize,
         set_traffic_lights_hover,
         crate::onboarding::onboarding_get,

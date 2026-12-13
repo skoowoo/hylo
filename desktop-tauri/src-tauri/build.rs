@@ -27,6 +27,8 @@ fn main() {
             "notify_set_settings",
             "notify_preview_sound",
             "save_to_downloads",
+            "pdf_preview",
+            "pdf_export",
             "toggle_maximize",
             "onboarding_get",
             "onboarding_set_step",

@@ -24,3 +24,4 @@ export function listShareFormats() {
 
 registerShareFormat({ id: 'cards', label: 'Cards', load: () => import('./formats/cards/index.js') });
 registerShareFormat({ id: 'wechat', label: 'WeChat', load: () => import('./formats/wechat/index.js') });
+registerShareFormat({ id: 'pdf', label: 'PDF', load: () => import('./formats/pdf/index.js') });

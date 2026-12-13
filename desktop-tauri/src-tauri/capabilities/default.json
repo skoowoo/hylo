@@ -35,6 +35,8 @@
     "allow-notify-set-settings",
     "allow-notify-preview-sound",
     "allow-save-to-downloads",
+    "allow-pdf-preview",
+    "allow-pdf-export",
     "allow-toggle-maximize",
     "allow-onboarding-get",
     "allow-onboarding-set-step",
