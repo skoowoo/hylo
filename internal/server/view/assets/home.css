@@ -56,10 +56,10 @@
       overflow: hidden;
       container-type: inline-size;
     }
-    .home-shell.ai-pane-open:not(.ai-pane-expanded) .home-main { margin-right: var(--split-gap); }
-    .home-shell.ai-pane-expanded .home-main { display: none; }
+    .home-shell.side-pane-open:not(.side-pane-expanded) .home-main { margin-right: var(--split-gap); }
+    .home-shell.side-pane-expanded .home-main { display: none; }
     .home-shell.is-resizing .home-list-pane,
-    .home-shell.is-resizing .ai-pane { transition: none; }
+    .home-shell.is-resizing .side-pane { transition: none; }
 
     /* ── Pane resizer ─────────────────────────────────────────── */
     .home-pane-resizer {
@@ -84,20 +84,20 @@
       background: var(--line-edge);
     }
 
-    /* ── AI Companion pane ────────────────────────────────────── */
-    .home-ai-resizer {
+    /* ── Generic right side pane (4th column) ──────────────────── */
+    .side-pane-resizer {
       display: none;
       flex: none; width: 0;
       position: relative; z-index: 6;
       cursor: col-resize;
     }
-    .home-shell.ai-pane-open:not(.ai-pane-expanded) .home-ai-resizer { display: block; }
-    .home-ai-resizer::before {
+    .home-shell.side-pane-open:not(.side-pane-expanded) .side-pane-resizer { display: block; }
+    .side-pane-resizer::before {
       content: ""; position: absolute;
       top: var(--sheet-gap); bottom: var(--sheet-gap); left: -8px; right: -4px;
       cursor: col-resize;
     }
-    .home-ai-resizer::after {
+    .side-pane-resizer::after {
       content: ""; position: absolute;
       top: 50%; left: calc(-1 * var(--split-gap) / 2 - 1px);
       width: 2px; height: 28px; margin-top: -14px;
@@ -106,22 +106,22 @@
       pointer-events: none;
       transition: background-color var(--motion-fast), height var(--motion-fast), margin-top var(--motion-fast);
     }
-    .home-ai-resizer:hover::after,
-    .home-shell.is-ai-resizing .home-ai-resizer::after {
+    .side-pane-resizer:hover::after,
+    .home-shell.is-side-pane-resizing .side-pane-resizer::after {
       background: var(--line-edge);
       height: 44px; margin-top: -22px;
     }
 
-    .ai-pane {
+    .side-pane {
       position: relative;
       flex: none; width: 0; min-width: 0;
       overflow: clip;
       transition: width var(--pane-motion);
       contain: layout style;
     }
-    .home-shell.ai-pane-open .ai-pane { width: var(--ai-w, 396px); }
-    .home-shell.ai-pane-expanded .ai-pane { flex: 1 1 0; width: auto; }
-    .ai-pane-panel {
+    .home-shell.side-pane-open .side-pane { width: var(--side-pane-w, 396px); }
+    .home-shell.side-pane-expanded .side-pane { flex: 1 1 0; width: auto; }
+    .side-pane-panel {
       position: absolute;
       top: var(--sheet-gap); bottom: var(--sheet-gap); left: 0; right: var(--sheet-gap);
       background: var(--bg);
@@ -129,12 +129,36 @@
       box-shadow: var(--sheet-shadow);
       display: flex; flex-direction: column; overflow: hidden;
     }
-    .ai-pane-head {
+    .side-pane-slot {
+      flex: 1; min-height: 0; min-width: 0;
+      display: flex; flex-direction: column;
+      position: relative; overflow: hidden;
+    }
+    .chat-head,
+    .side-pane-preview-head {
       position: relative;
       z-index: 3;
       background: var(--bg);
       padding: 0 10px 0 14px;
       gap: 4px;
+    }
+    .side-pane-preview-head {
+      border-bottom: 1px solid var(--line-hair);
+    }
+    .side-pane-subhead {
+      position: relative; z-index: 3;
+      flex: none; display: flex; align-items: center; gap: 4px;
+      height: 36px; padding: 0 10px;
+      background: var(--bg);
+      user-select: none;
+    }
+    .side-pane-preview-actions {
+      display: flex; align-items: center; gap: 4px;
+      width: 100%; min-width: 0;
+    }
+    .side-pane-preview-stage {
+      flex: 1; min-height: 0; min-width: 0;
+      position: relative; overflow: hidden;
     }
 
     /* ── Sidebar ──────────────────────────────────────────────── */

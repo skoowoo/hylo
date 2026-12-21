@@ -228,6 +228,26 @@ document.addEventListener('alpine:init', function () {
 // ── Home Alpine controller ────────────────────────────────────────────────
 function homeCtrl() {
   var boot = JSON.parse(document.getElementById('home-boot').textContent);
+  var SIDE_PANELS = [
+    { id: 'chat', label: 'AI', autoFocus: true },
+    { id: 'preview', label: 'Preview & Share', autoFocus: false },
+  ];
+  var SIDE_PANEL_MAP = Object.create(null);
+  SIDE_PANELS.forEach(function (p) { SIDE_PANEL_MAP[p.id] = p; });
+  var SIDE_PANE_WIDTH_KEY = 'hylo.sidePaneWidth';
+  var SIDE_PANE_MIN = 320;
+  var SIDE_PANE_DEFAULT = 396;
+  var SIDE_PANE_MAX = 680;
+
+  function loadSidePaneWidth() {
+    try {
+      var raw = localStorage.getItem(SIDE_PANE_WIDTH_KEY);
+      if (raw == null) raw = localStorage.getItem('hylo.aiWidth');
+      var v = parseInt(raw, 10);
+      return isFinite(v) ? Math.min(SIDE_PANE_MAX, Math.max(SIDE_PANE_MIN, v)) : SIDE_PANE_DEFAULT;
+    } catch (_) { return SIDE_PANE_DEFAULT; }
+  }
+
   var ctrl = Object.assign(contentPaneCtrl(), homeImagesMixin(), homeGraphMixin(), homeShortsMixin(), {
     curKey: __hyloSectionKey(__hyloInitialSectionURL()),
     // Each of Knowledge/Memory/Favorites/Folders keeps its own list-vs-grid
@@ -243,15 +263,11 @@ function homeCtrl() {
     sideCollapsed: (function () {
       try { return localStorage.getItem('hylo.sideCollapsed') === '1'; } catch (_) { return false; }
     })(),
-    aiPaneOpen: false,
-    aiPaneExpanded: false,
-    aiWidth: (function () {
-      try {
-        var v = parseInt(localStorage.getItem('hylo.aiWidth'), 10);
-        return isFinite(v) ? Math.min(580, Math.max(320, v)) : 396;
-      } catch (_) { return 396; }
-    })(),
-    isAiResizing: false,
+    sidePaneOpen: false,
+    sidePaneExpanded: false,
+    sidePaneId: 'chat',
+    sidePaneWidthPx: loadSidePaneWidth(),
+    isSidePaneResizing: false,
     viewportWidth: window.innerWidth,
     sidebarWidth: 220,
     canvasViewingNote: false,
@@ -278,12 +294,12 @@ function homeCtrl() {
       this.syncSideGroups();
       window.__hyloHotkeys.register('refresh', doHomeRefresh);
       var self = this;
-      window.__hyloHotkeys.register('toggle-ai', function () { self.toggleAiPane(); });
+      window.__hyloHotkeys.register('toggle-ai', function () { self.toggleSidePane('chat'); });
       window.__hyloHotkeys.register('toggle-sidebar', function () { self.toggleSidebar(); });
       this.sidebarWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--home-side-w')) || 220;
       window.addEventListener('resize', function () { self.viewportWidth = window.innerWidth; });
       this._chat = window.__hyloChatCreate({
-        isVisible: function () { return self.aiPaneOpen; },
+        isVisible: function () { return self.isChatPaneVisible(); },
         onMates: function (mates) { self.agentBots = mates; self.agentBotsLoaded = true; },
         onMate: function (id) {
           self.selectedAgentBotId = id;
@@ -291,7 +307,7 @@ function homeCtrl() {
         onToast: function (text, kind) { self.showToast(text, kind); },
       });
       this._chat.start();
-      var chatRoot = document.querySelector('#ai-pane #chat-root');
+      var chatRoot = document.querySelector('#side-pane #chat-root');
       if (chatRoot) {
         this._chat.attach(chatRoot);
         void this._chat.bootstrap();
@@ -447,7 +463,7 @@ function homeCtrl() {
         this.agentBots.forEach(function (m) {
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'side-nav-item home-side-child' + (self.aiPaneOpen && self.selectedAgentBotId === m.id ? ' is-active' : '');
+          btn.className = 'side-nav-item home-side-child' + (self.isChatPaneVisible() && self.selectedAgentBotId === m.id ? ' is-active' : '');
           var av = document.createElement('span');
           av.className = 'avatar avatar--sm home-side-child-lead' + (m.working ? ' is-working' : '');
           if (window.agentBotAvatarSVG) av.innerHTML = window.agentBotAvatarSVG(m.name, self.agentBots);
@@ -682,16 +698,28 @@ function homeCtrl() {
       return this.isCanvasSection() && !this.canvasViewingNote;
     },
     isEditorVisible() {
-      return !this.isCanvasMode() && !(this.aiPaneOpen && this.aiPaneExpanded);
+      return !this.isCanvasMode() && !(this.sidePaneOpen && this.sidePaneExpanded);
     },
-    aiPaneWidth() {
+    isChatPaneVisible() {
+      return this.sidePaneOpen && this.sidePaneId === 'chat';
+    },
+    isPreviewPaneVisible() {
+      return this.sidePaneOpen && this.sidePaneId === 'preview';
+    },
+    activeSidePanel() {
+      if (this.sidePaneId === 'preview' && this.previewPanelTitle) {
+        return { id: 'preview', label: this.previewPanelTitle(), autoFocus: false };
+      }
+      return SIDE_PANEL_MAP[this.sidePaneId] || SIDE_PANELS[0];
+    },
+    sidePaneWidth() {
       var side = this.sideCollapsed ? 64 : this.sidebarWidth;
-      return Math.min(this.aiWidth, Math.max(320, this.viewportWidth - side - 430));
+      return Math.min(this.sidePaneWidthPx, Math.max(SIDE_PANE_MIN, this.viewportWidth - side - 430));
     },
     isListAutoCollapsed() {
-      if (!this.aiPaneOpen || this.aiPaneExpanded || (this.isCanvasSection() && this.curType() !== 'shorts')) return false;
+      if (!this.sidePaneOpen || this.sidePaneExpanded || (this.isCanvasSection() && this.curType() !== 'shorts')) return false;
       var side = this.sideCollapsed ? 64 : this.sidebarWidth;
-      return this.viewportWidth < side + this.aiPaneWidth() + this.listWidth + 430;
+      return this.viewportWidth < side + this.sidePaneWidth() + this.listWidth + 430;
     },
     isListCollapsed() {
       return this.listCollapsed || this.isListAutoCollapsed();
@@ -706,7 +734,7 @@ function homeCtrl() {
       var prevGraph = this.isGraphSplit();
       var prevCollapsed = this.isListCollapsed();
       this.canvasViewingNote = false;
-      this.aiPaneExpanded = false;
+      this.sidePaneExpanded = false;
       this.curKey = __hyloSectionKey(url);
       var nextType = this.curType();
 
@@ -753,7 +781,7 @@ function homeCtrl() {
     reloadActiveSection() {
       __hyloSectionCacheInvalidate();
       this.activityActor = 'all';
-      if (this._chat && this.aiPaneOpen) this._chat.reload();
+      if (this._chat && this.isChatPaneVisible()) this._chat.reload();
       var unfiltered = __hyloSectionUnfiltered(this.curKey);
       if (unfiltered !== this.curKey) {
         this.go(unfiltered);
@@ -762,39 +790,95 @@ function homeCtrl() {
       __hyloSectionFetch(this.curKey);
     },
 
-    openAiPane(agentBotId) {
-      if (this._chat && agentBotId) this._chat.tryOpen(agentBotId);
-      this.aiPaneOpen = true;
-      this.$nextTick(() => {
-        if (!this.aiPaneOpen) return;
-        if (this._chat) this._chat.visibilityChanged();
-        var ta = document.querySelector('#ai-pane #chat-textarea');
-        if (ta) ta.focus({ preventScroll: true });
-      });
+    _persistSidePaneWidth() {
+      try { localStorage.setItem(SIDE_PANE_WIDTH_KEY, String(this.sidePaneWidthPx)); } catch (_) {}
     },
 
-    closeAiPane() {
-      this.aiPaneOpen = false;
-      this.aiPaneExpanded = false;
-      var pane = document.getElementById('ai-pane');
+    _notifySidePanelHidden(id) {
+      if (id === 'preview' && this._onPreviewPaneHide) this._onPreviewPaneHide();
+    },
+
+    _notifySidePanelShown(id) {
+      var panel = SIDE_PANEL_MAP[id];
+      if (id === 'chat') {
+        if (this._chat) this._chat.visibilityChanged();
+        if (panel && panel.autoFocus) {
+          var ta = document.querySelector('#side-pane #chat-textarea');
+          if (ta) ta.focus({ preventScroll: true });
+        }
+      } else if (id === 'preview') {
+        if (this._onPreviewPaneShow) this._onPreviewPaneShow();
+      }
+    },
+
+    openSidePane(id, opts) {
+      var target = (id && SIDE_PANEL_MAP[id]) ? id : 'chat';
+      var wasOpen = this.sidePaneOpen;
+      var prevId = this.sidePaneId;
+      if (target === 'chat' && opts && opts.agentBotId && this._chat) {
+        this._chat.tryOpen(opts.agentBotId);
+      }
+      if (wasOpen && prevId !== target) this._notifySidePanelHidden(prevId);
+      this.sidePaneId = target;
+      this.sidePaneOpen = true;
+      var self = this;
+      this.$nextTick(function () {
+        if (!self.sidePaneOpen || self.sidePaneId !== target) return;
+        self._notifySidePanelShown(target);
+      });
+      if (!wasOpen) {
+        setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+      }
+    },
+
+    closeSidePane() {
+      if (!this.sidePaneOpen) return;
+      var prevId = this.sidePaneId;
+      this.sidePaneOpen = false;
+      this.sidePaneExpanded = false;
+      this._notifySidePanelHidden(prevId);
+      var pane = document.getElementById('side-pane');
       if (pane && pane.contains(document.activeElement)) {
         document.activeElement.blur();
         if (this.isEditorVisible() && this.activeTab >= 0) __hyloFocusEditor();
       }
+      setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+    },
+
+    toggleSidePane(id) {
+      if (id && SIDE_PANEL_MAP[id]) {
+        if (this.sidePaneOpen && this.sidePaneId === id) this.closeSidePane();
+        else this.openSidePane(id);
+        return;
+      }
+      if (this.sidePaneOpen) this.closeSidePane();
+      else this.openSidePane();
+    },
+
+    toggleSidePaneExpanded() {
+      this.sidePaneExpanded = !this.sidePaneExpanded;
+      setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
+    },
+
+    openAiPane(agentBotId) {
+      this.openSidePane('chat', agentBotId ? { agentBotId: agentBotId } : null);
+    },
+
+    closeAiPane() {
+      this.closeSidePane();
     },
 
     toggleAiPane() {
-      if (this.aiPaneOpen) this.closeAiPane();
-      else this.openAiPane();
+      this.toggleSidePane('chat');
     },
 
-    startAiResize(e) {
+    startSidePaneResize(e) {
       e.preventDefault();
       var self = this;
-      var AI_MIN = 320, AI_DEFAULT = 396, AI_MAX = 580, MAIN_FLOOR = 430;
+      var MAIN_FLOOR = 430;
       if (e.detail === 2) {
-        this.aiWidth = AI_DEFAULT;
-        try { localStorage.setItem('hylo.aiWidth', String(AI_DEFAULT)); } catch (_) {}
+        this.sidePaneWidthPx = SIDE_PANE_DEFAULT;
+        this._persistSidePaneWidth();
         setTimeout(function () { window.dispatchEvent(new CustomEvent('hylo:split-settled')); }, 340);
         return;
       }
@@ -804,7 +888,7 @@ function homeCtrl() {
       var shellRect = shell.getBoundingClientRect();
       var sideW = side ? side.getBoundingClientRect().width : 0;
 
-      self.isAiResizing = true;
+      self.isSidePaneResizing = true;
       var prevCursor = document.body.style.cursor;
       var prevUserSelect = document.body.style.userSelect;
       document.body.style.cursor = 'col-resize';
@@ -814,16 +898,16 @@ function homeCtrl() {
       capture.style.cssText = 'position:fixed;inset:0;z-index:9999;cursor:col-resize;';
       document.body.appendChild(capture);
 
-      var latestW = self.aiPaneWidth();
+      var latestW = self.sidePaneWidth();
       var rafId = null;
       function applyWidth() {
         rafId = null;
-        shell.style.setProperty('--ai-w', latestW + 'px');
+        shell.style.setProperty('--side-pane-w', latestW + 'px');
       }
       function onMove(ev) {
-        var availMax = Math.max(AI_MIN, Math.min(AI_MAX, Math.floor(shellRect.width - sideW - MAIN_FLOOR)));
+        var availMax = Math.max(SIDE_PANE_MIN, Math.min(SIDE_PANE_MAX, Math.floor(shellRect.width - sideW - MAIN_FLOOR)));
         var raw = Math.round(shellRect.right - ev.clientX);
-        latestW = Math.min(availMax, Math.max(AI_MIN, raw));
+        latestW = Math.min(availMax, Math.max(SIDE_PANE_MIN, raw));
         if (rafId == null) rafId = requestAnimationFrame(applyWidth);
       }
       function onUp() {
@@ -833,9 +917,9 @@ function homeCtrl() {
         capture.remove();
         document.body.style.cursor = prevCursor;
         document.body.style.userSelect = prevUserSelect;
-        self.isAiResizing = false;
-        self.aiWidth = latestW;
-        try { localStorage.setItem('hylo.aiWidth', String(latestW)); } catch (_) {}
+        self.isSidePaneResizing = false;
+        self.sidePaneWidthPx = latestW;
+        self._persistSidePaneWidth();
         window.dispatchEvent(new CustomEvent('hylo:split-settled'));
       }
       document.addEventListener('mousemove', onMove);

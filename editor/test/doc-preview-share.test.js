@@ -4,6 +4,7 @@ import { cardEntry } from '../src/cm-live/fence-card/registry.js';
 import { parseShareDocument, stripFrontmatter, tokenizeInline, estimateLines, splitSentences } from '../src/cm-live/doc-preview/share/formats/cards/parse.js';
 import { getShareTheme, listShareThemes, registerShareTheme } from '../src/cm-live/doc-preview/share/formats/cards/themes.js';
 import { getShareFormat, listShareFormats, registerShareFormat } from '../src/cm-live/doc-preview/share/registry.js';
+import { docPreviewEntry } from '../src/cm-live/doc-preview/registry.js';
 import { preprocessWechatMarkdown } from '../src/cm-live/doc-preview/share/formats/wechat/preprocess.js';
 import { buildWechatThemeCss } from '../src/cm-live/doc-preview/share/formats/wechat/theme.js';
 
@@ -215,10 +216,13 @@ test('share theme registry supports built-in and custom themes', () => {
   assert.equal(getShareTheme('custom-test').label, 'Custom');
 });
 
-test('share format registry registers cards and wechat and supports custom formats', () => {
+test('share format registry registers cards and wechat while pdf is a standalone doc preview mode', () => {
   const ids = listShareFormats().map((f) => f.id);
   assert.ok(ids.includes('cards'));
   assert.ok(ids.includes('wechat'));
+  assert.ok(!ids.includes('pdf'));
+  assert.equal(docPreviewEntry('pdf')?.label, 'Export PDF');
+  assert.equal(docPreviewEntry('share')?.label, 'Share');
   assert.equal(getShareFormat('unknown').id, 'cards');
   registerShareFormat({ id: 'slides-test', label: 'Slides', load: async () => ({}) });
   assert.equal(getShareFormat('slides-test').label, 'Slides');

@@ -40,7 +40,7 @@
       {id:'open-settings', label:'Settings', desc:'Open settings', key:'Mod+,', group:'Navigation'},
       {id:'close-tab', label:'Close Editor Tab', desc:'Close the active editor tab; otherwise close the window', key:'Mod+W', editable:true, group:'Editor'},
       {id:'reading-mode', label:'Reading Mode', desc:'Toggle reading view for a saved note; unavailable while AI is writing', key:'Mod+L', editable:true, group:'Editor'},
-      {id:'preview-panel', label:'Preview & Share', desc:'Toggle the editor preview and share panel; unavailable while AI is writing', key:'Mod+P', editable:true, group:'Editor'},
+      {id:'preview-panel', label:'Export PDF', desc:'Toggle the PDF export panel; unavailable while AI is writing', key:'Mod+P', editable:true, group:'Editor'},
       {id:'find', label:'Find in Note', desc:'Search within the open editor', key:'Mod+F', group:'Editor'},
       {id:'switch-tab', label:'Switch Editor Tab', desc:'Select an open tab by position', key:'Mod+1–9', combos:Array.from({length:9}, (_,i) => 'Mod+'+(i+1)), group:'Editor'},
       {id:'undo', label:'Undo', desc:'Undo in the focused editor or text field', key:'Mod+Z', group:'Editing'},

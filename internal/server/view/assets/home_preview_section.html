@@ -1,0 +1,23 @@
+<div class="sec surface-content side-pane-preview" id="side-pane-preview-root">
+  <div class="home-list-head side-pane-preview-head">
+    <span class="home-list-title" x-text="previewPanelTitle()"></span>
+    <div class="home-list-head-spacer"></div>
+    <button class="icon-btn-ghost" type="button"
+            :title="sidePaneExpanded ? 'Restore panel' : 'Expand panel'"
+            :aria-label="sidePaneExpanded ? 'Restore panel' : 'Expand panel'"
+            @click="toggleSidePaneExpanded(); $el.blur()">
+      {{icon "maximize" `x-show="!sidePaneExpanded"`}}
+      {{icon "minimize" `x-show="sidePaneExpanded" x-cloak`}}
+    </button>
+    <button class="icon-btn-ghost" type="button"
+            :title="previewMode === 'pdf' ? ('Close PDF export (' + shortcutHint('preview-panel') + ')') : 'Close share'"
+            :aria-label="previewMode === 'pdf' ? 'Close PDF export' : 'Close share'"
+            @click="closeSidePane(); $el.blur()">
+      {{icon "close"}}
+    </button>
+  </div>
+  <div class="side-pane-subhead" @mousedown.prevent>
+    <div id="side-pane-preview-actions" class="side-pane-preview-actions"></div>
+  </div>
+  <div id="side-pane-preview-stage" class="side-pane-preview-stage"></div>
+</div>

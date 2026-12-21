@@ -259,7 +259,7 @@
       /* chat_view.js keeps the reader's place itself, the same in every engine. */
       overflow-anchor: none;
     }
-    .home-shell.ai-pane-expanded .chat-scroll {
+    .home-shell.side-pane-expanded .chat-scroll {
       padding: 20px 24px 0;
     }
     /* Scrolls from the bottom while stuck, so the thread stays exactly flush as
@@ -329,7 +329,7 @@
       align-items: stretch;
       gap: 1.25rem;
     }
-    .home-shell.ai-pane-expanded .chat-scroll-inner {
+    .home-shell.side-pane-expanded .chat-scroll-inner {
       gap: 1.5rem;
     }
 
@@ -407,7 +407,7 @@
       align-items: flex-end;
       gap: 0.25rem;
     }
-    .home-shell.ai-pane-expanded .msg-user-wrap {
+    .home-shell.side-pane-expanded .msg-user-wrap {
       max-width: 72%;
     }
 
@@ -421,7 +421,7 @@
       line-height: 1.55;
       word-break: break-word;
     }
-    .home-shell.ai-pane-expanded .msg-user-bubble.prose {
+    .home-shell.side-pane-expanded .msg-user-bubble.prose {
       padding: 0.6rem 0.875rem;
       font-size: var(--text-md);
       line-height: 1.65;
@@ -504,7 +504,7 @@
       word-break: break-word;
       min-width: 0;
     }
-    .home-shell.ai-pane-expanded .msg-body .prose {
+    .home-shell.side-pane-expanded .msg-body .prose {
       font-size: var(--text-md);
     }
 
@@ -535,8 +535,8 @@
     .msg-body .prose li {
       line-height: 1.62;
     }
-    .home-shell.ai-pane-expanded .msg-body .prose p,
-    .home-shell.ai-pane-expanded .msg-body .prose li {
+    .home-shell.side-pane-expanded .msg-body .prose p,
+    .home-shell.side-pane-expanded .msg-body .prose li {
       line-height: 1.72;
     }
 
@@ -1180,7 +1180,7 @@
         color-mix(in srgb, var(--bg) 18%, transparent) 90%, transparent);
       pointer-events: none;
     }
-    .home-shell.ai-pane-expanded .chat-input-outer {
+    .home-shell.side-pane-expanded .chat-input-outer {
       --composer-gap: 1.25rem;
       padding: var(--composer-gap) 24px 18px;
     }
@@ -1213,7 +1213,7 @@
       overflow: hidden;
       z-index: 200;
     }
-    .home-shell.ai-pane-expanded .chat-ac-panel {
+    .home-shell.side-pane-expanded .chat-ac-panel {
       left: 24px;
       right: 24px;
     }
@@ -1430,7 +1430,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .home-shell.ai-pane-expanded .chat-hint-name {
+    .home-shell.side-pane-expanded .chat-hint-name {
       font-size: var(--text-md);
     }
 
@@ -1459,7 +1459,7 @@
         rgb(0 0 0 / 0.96) calc(var(--fade-top, 0px) * 0.75), #000 var(--fade-top, 0px));
       -webkit-mask-image: var(--input-fade); mask-image: var(--input-fade);
     }
-    .home-shell.ai-pane-expanded .chat-input-scroll {
+    .home-shell.side-pane-expanded .chat-input-scroll {
       font-size: var(--text-md);
     }
 

@@ -1,7 +1,5 @@
 import { injectStyle } from '../../../../fence-card/fields.js';
-import { iconButton } from '../../../../fence-card/shell.js';
-import { lineIconNode } from '../../../../../line-icons.js';
-import { ensureShareToolbarStyle } from '../../toolbar.js';
+import { ensureShareToolbarStyle, actionButton } from '../../toolbar.js';
 import { renderWechatArticle } from './render.js';
 import { copyWechatHtml, inlineLocalImagesForWechat } from './clipboard.js';
 import { resolveCurrentAccentHex } from './theme.js';
@@ -64,7 +62,7 @@ export function mount(el, markdown, ctx = {}) {
   let alive = true;
   let copiedTimer = 0;
 
-  const copyBtn = iconButton('copy', 'Copy for WeChat', (e) => {
+  const copyBtn = actionButton('copy', 'Copy', 'Copy for WeChat', (e) => {
     e.stopPropagation();
     if (copyBtn.disabled || !rendered) return;
     const snapshot = rendered;
@@ -74,9 +72,9 @@ export function mount(el, markdown, ctx = {}) {
     Promise.resolve(copyWechatHtml(snapshot.html, snapshot.prepared)).then((ok) => {
       if (!alive || !ok || rendered !== snapshot) return;
       clearTimeout(copiedTimer);
-      copyBtn.replaceChildren(lineIconNode('check'));
+      copyBtn.setContent('check', 'Copied');
       copiedTimer = setTimeout(() => {
-        if (alive) copyBtn.replaceChildren(lineIconNode('copy'));
+        if (alive) copyBtn.setContent('copy', 'Copy');
       }, 1500);
     }, () => {}).finally(() => {
       copying = false;
@@ -97,7 +95,7 @@ export function mount(el, markdown, ctx = {}) {
     rendered = null;
     syncCopyButton();
     clearTimeout(copiedTimer);
-    copyBtn.replaceChildren(lineIconNode('copy'));
+    copyBtn.setContent('copy', 'Copy');
     paper.setAttribute('aria-busy', 'true');
 
     try {

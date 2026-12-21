@@ -139,14 +139,23 @@
                 {{icon "eye" "dstb-goto-wysiwyg"}}
                 <span class="dstb-goto-wysiwyg">Live preview</span>
               </button>
-              <button type="button" class="content-pane-more-item content-pane-share-preview-btn"
-                      :class="{ active: previewOpen }"
+              <div class="content-pane-more-divider" role="separator"></div>
+              <button type="button" class="content-pane-more-item content-pane-pdf-btn"
+                      :class="{ active: isPdfPaneVisible() }"
                       @mousedown.prevent
-                      @click.stop="moreOpen = false; togglePreviewPanel()"
-                      :title="'Preview & Share (' + shortcutHint('preview-panel') + ')'">
-                {{icon "share"}}
-                <span>Preview &amp; Share</span>
+                      @click.stop="moreOpen = false; togglePreviewPanel('pdf')"
+                      :title="'Export PDF (' + shortcutHint('preview-panel') + ')'">
+                {{icon "note"}}
+                <span>Export PDF</span>
                 <span class="content-pane-more-item-kbd" x-text="shortcutHint('preview-panel')"></span>
+              </button>
+              <button type="button" class="content-pane-more-item content-pane-share-preview-btn"
+                      :class="{ active: isSharePaneVisible() }"
+                      @mousedown.prevent
+                      @click.stop="moreOpen = false; togglePreviewPanel('share')"
+                      title="Share as cards or WeChat">
+                {{icon "share"}}
+                <span>Share</span>
               </button>
               <button type="button" class="content-pane-more-item content-pane-copy-btn"
                       @click.stop="__hyloEditorCopyMarkdown().then(ok => { if (!ok) { moreOpen = false; return; } copied = true; setTimeout(() => { copied = false; moreOpen = false; }, 900); })"
@@ -158,6 +167,7 @@
                   <span :class="{ 'is-hidden': !copied }">Copied</span>
                 </span>
               </button>
+              <div class="content-pane-more-divider" role="separator" x-show="tabs[activeTab] && tabs[activeTab].path"></div>
               <button type="button" class="content-pane-more-item frag-pin-btn"
                       :class="{ active: tabs[activeTab] && tabs[activeTab].pinned }"
                       x-show="tabs[activeTab] && tabs[activeTab].path"
@@ -180,11 +190,6 @@
                 {{icon "pencil"}}
                 <span>Rename</span>
               </button>
-              <button type="button" class="content-pane-more-item content-pane-more-item-danger"
-                      @click.stop="moreOpen = false; deleteActiveNote()">
-                {{icon "trash"}}
-                Delete
-              </button>
               <button type="button" class="content-pane-more-item content-pane-info-btn"
                       x-show="tabs[activeTab] && tabs[activeTab].path"
                       @click.stop="openInfo()"
@@ -192,6 +197,12 @@
                 <!-- lucide "info" -->
                 {{icon "info"}}
                 <span>Info</span>
+              </button>
+              <div class="content-pane-more-divider" role="separator"></div>
+              <button type="button" class="content-pane-more-item content-pane-more-item-danger"
+                      @click.stop="moreOpen = false; deleteActiveNote()">
+                {{icon "trash"}}
+                Delete
               </button>
               </div>
               <div class="content-pane-info" x-show="view === 'info'" x-cloak>
@@ -246,12 +257,12 @@
           </div>
         </div>
         <button type="button" class="icon-btn-ghost icon-btn-ghost--toggle content-pane-ai-btn"
-                :class="{'active': aiPaneOpen}"
+                :class="{'active': isChatPaneVisible()}"
                 @click.stop="toggleAiPane(); $el.blur()"
-                :title="(aiPaneOpen ? 'Close AI' : 'Open AI') + ' (' + shortcutHint('toggle-ai') + ')'"
-                :aria-label="aiPaneOpen ? 'Close AI' : 'Open AI'">
+                :title="(isChatPaneVisible() ? 'Close AI' : 'Open AI') + ' (' + shortcutHint('toggle-ai') + ')'"
+                :aria-label="isChatPaneVisible() ? 'Close AI' : 'Open AI'">
           {{icon "bot"}}
-          <span class="content-pane-ai-dot" x-show="!aiPaneOpen && botsUnread() > 0" x-cloak></span>
+          <span class="content-pane-ai-dot" x-show="!isChatPaneVisible() && botsUnread() > 0" x-cloak></span>
         </button>
       </div>
 
@@ -266,45 +277,11 @@
         </div>
       </div>
 
-      <!-- ③ Workspace: CodeMirror 6 view + optional preview panel
-           (bottom by default, manually switchable to right) with draggable divider. -->
+      <!-- ③ Workspace: CodeMirror 6 view -->
       <div class="content-pane-workspace"
            id="content-pane-workspace"
-           x-show="activeTab >= 0"
-           :class="{ 'preview-open': previewOpen, 'preview-dock-right': previewDock === 'right', 'is-preview-resizing': isPreviewResizing }"
-           :style="previewOpen ? ('--preview-size:' + previewSize + 'px') : ''">
+           x-show="activeTab >= 0">
         <div id="content-pane-edit-area" tabindex="-1"></div>
-        <div class="content-pane-preview-resizer"
-             x-show="previewOpen" x-cloak
-             @mousedown="startPreviewResize($event)"
-             title="Drag to resize · Double-click to reset"></div>
-        <aside class="content-pane-preview"
-               x-show="previewOpen" x-cloak
-               aria-label="Preview & Share">
-          <div class="content-pane-preview-head" @mousedown.prevent>
-            <div class="content-pane-preview-meta">
-              <span class="content-pane-preview-title">Preview &amp; Share</span>
-            </div>
-            <div class="content-pane-preview-actions">
-              <div id="content-pane-preview-view-actions" class="content-pane-preview-view-actions"></div>
-              <span class="content-pane-preview-sep" aria-hidden="true"></span>
-              <button type="button" class="icon-btn-ghost content-pane-preview-ctrl"
-                      @click.stop="togglePreviewDock()"
-                      :title="previewDock === 'right' ? 'Dock preview to bottom' : 'Dock preview to right'">
-                {{icon "dock-right" `x-show="previewDock !== 'right'"`}}
-                {{icon "dock-bottom" `x-show="previewDock === 'right'" x-cloak`}}
-              </button>
-              <button type="button" class="icon-btn-ghost content-pane-preview-ctrl"
-                      @click.stop="closePreviewPanel()"
-                      title="Close preview">
-                {{icon "close"}}
-              </button>
-            </div>
-          </div>
-          <div class="content-pane-preview-body">
-            <div id="content-pane-preview-stage" class="content-pane-preview-stage"></div>
-          </div>
-        </aside>
       </div>
     </div>
   </div>

@@ -14,6 +14,7 @@ export function docPreviewEntry(id) {
 }
 
 registerDocPreview({ id: 'share', label: 'Share', load: () => import('./share/index.js') });
+registerDocPreview({ id: 'pdf', label: 'Export PDF', load: () => import('./share/formats/pdf/index.js') });
 
 export function mountDocPreview(container, target, opts = {}) {
   const entry = docPreviewEntry(target && target.mode);

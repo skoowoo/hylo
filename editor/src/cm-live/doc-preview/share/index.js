@@ -38,9 +38,9 @@ export function mount(el, markdown, ctx = {}) {
   let loadSeq = 0;
 
   const actionsWrap = document.createElement('div');
-  actionsWrap.className = 'hy-share-controls';
+  actionsWrap.className = 'hy-share-toolbar';
   const formatActions = document.createElement('div');
-  formatActions.className = 'hy-share-controls';
+  formatActions.className = 'hy-share-format-actions';
 
   const menus = createMenuGroup(actionsWrap);
   const formatPicker = menus.makePicker({

@@ -1,7 +1,7 @@
 <div class="sec surface-content chat-main" id="chat-root">
   <template id="chat-setup-icon">{{sideIcon "bot"}}</template>
 
-  <div class="home-list-head ai-pane-head">
+  <div class="home-list-head chat-head">
     <button class="chat-switch" id="chat-switch" type="button" title="Chats" aria-haspopup="menu" aria-expanded="false" style="display:none">
       <span class="chat-switch-avatar avatar avatar--xs" id="chat-bot-avatar" aria-hidden="true"></span>
       <span class="chat-switch-bot" id="chat-bot-name"></span>
@@ -17,16 +17,16 @@
       {{icon "sliders"}}
     </button>
     <button class="icon-btn-ghost" type="button"
-            :title="aiPaneExpanded ? 'Restore panel' : 'Expand AI panel'"
-            :aria-label="aiPaneExpanded ? 'Restore panel' : 'Expand AI panel'"
-            @click="aiPaneExpanded = !aiPaneExpanded; $el.blur()">
-      {{icon "maximize" `x-show="!aiPaneExpanded"`}}
-      {{icon "minimize" `x-show="aiPaneExpanded" x-cloak`}}
+            :title="sidePaneExpanded ? 'Restore panel' : 'Expand panel'"
+            :aria-label="sidePaneExpanded ? 'Restore panel' : 'Expand panel'"
+            @click="toggleSidePaneExpanded(); $el.blur()">
+      {{icon "maximize" `x-show="!sidePaneExpanded"`}}
+      {{icon "minimize" `x-show="sidePaneExpanded" x-cloak`}}
     </button>
     <button class="icon-btn-ghost" type="button"
             :title="'Close AI (' + shortcutHint('toggle-ai') + ')'"
             aria-label="Close AI"
-            @click="closeAiPane(); $el.blur()">
+            @click="closeSidePane(); $el.blur()">
       {{icon "close"}}
     </button>
   </div>

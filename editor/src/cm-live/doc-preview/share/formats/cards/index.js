@@ -1,7 +1,5 @@
 import { injectStyle } from '../../../../fence-card/fields.js';
-import { iconButton } from '../../../../fence-card/shell.js';
-import { lineIconNode } from '../../../../../line-icons.js';
-import { ensureShareToolbarStyle, createMenuGroup } from '../../toolbar.js';
+import { ensureShareToolbarStyle, createMenuGroup, actionButton } from '../../toolbar.js';
 import {
   resolveAssetsForShare,
   markUploadedAssets,
@@ -214,7 +212,7 @@ export function mount(el, markdown, ctx = {}) {
     },
   });
 
-  const exportBtn = iconButton('arrow-down', 'Save image', async (e) => {
+  const exportBtn = actionButton('arrow-down', 'Export', 'Save image', async (e) => {
     e.stopPropagation();
     menus.closeMenu();
     const api = cardsApi();
@@ -240,9 +238,9 @@ export function mount(el, markdown, ctx = {}) {
       const paths = Array.isArray(res && res.paths) ? res.paths : [];
       if (!alive || !paths.length) return;
       clearTimeout(savedTimer);
-      exportBtn.replaceChildren(lineIconNode('check'));
+      exportBtn.setContent('check', 'Saved');
       savedTimer = setTimeout(() => {
-        if (alive) exportBtn.replaceChildren(lineIconNode('arrow-down'));
+        if (alive) exportBtn.setContent('arrow-down', 'Export');
       }, 1500);
     } catch (err) {
       if (alive) {

@@ -50,15 +50,15 @@ function environment() {
 test('Shorts shares responsive list collapse without changing the saved preference', () => {
   const { home } = environment();
   home.curKey = '/home/section?type=shorts';
-  home.aiPaneOpen = true;
-  assert.equal(home.aiPaneWidth(), 320);
+  home.sidePaneOpen = true;
+  assert.equal(home.sidePaneWidth(), 320);
   assert.equal(home.isListCollapsed(), true);
   assert.equal(home.listCollapsed, false);
   home.viewportWidth = 1600;
   assert.equal(home.isListCollapsed(), false);
   home.viewportWidth = 960;
   home.toggleListPane();
-  assert.equal(home.aiPaneOpen, false);
+  assert.equal(home.sidePaneOpen, false);
   assert.equal(home.isListCollapsed(), false);
   home.listCollapsed = true;
   home.openAiPane();
@@ -66,17 +66,65 @@ test('Shorts shares responsive list collapse without changing the saved preferen
   assert.equal(home.listCollapsed, true);
 });
 
-test('closing AI releases its input focus and returns to a visible editor', () => {
+test('closing side pane releases its input focus and returns to a visible editor', () => {
   const { ctx, home, nodes } = environment();
   let blurred = false, focused = false;
   ctx.document.activeElement = { blur() { blurred = true; } };
-  nodes['ai-pane'] = { contains: () => true };
+  nodes['side-pane'] = { contains: () => true };
   ctx.__hyloFocusEditor = () => { focused = true; };
-  home.aiPaneOpen = true;
+  home.sidePaneOpen = true;
   home.activeTab = 0;
-  home.closeAiPane();
+  home.closeSidePane();
   assert.equal(blurred, true);
   assert.equal(focused, true);
+});
+
+test('side pane defaults to bot chat, lets PDF and Share borrow it independently, and resets on close', () => {
+  const { home } = environment();
+  home.viewportWidth = 1600;
+  assert.equal(home.sidePaneOpen, false);
+  assert.equal(home.sidePaneId, 'chat');
+
+  home.togglePreviewPanel('pdf');
+  assert.equal(home.sidePaneOpen, true);
+  assert.equal(home.sidePaneId, 'preview');
+  assert.equal(home.isPdfPaneVisible(), true);
+  assert.equal(home.isSharePaneVisible(), false);
+  assert.equal(home.previewPanelTitle(), 'Export PDF');
+  assert.equal(home.isChatPaneVisible(), false);
+  assert.equal(home.sidePaneWidth(), 396);
+
+  // Switching from Export PDF to Share keeps the pane open and updates mode/title.
+  home.sidePaneWidthPx = 540;
+  home.togglePreviewPanel('share');
+  assert.equal(home.sidePaneOpen, true);
+  assert.equal(home.isSharePaneVisible(), true);
+  assert.equal(home.isPdfPaneVisible(), false);
+  assert.equal(home.previewPanelTitle(), 'Share');
+  assert.equal(home.sidePaneWidth(), 540);
+
+  // Bot button switches straight from Share back to bot chat, keeping shared width.
+  home.toggleAiPane();
+  assert.equal(home.sidePaneOpen, true);
+  assert.equal(home.sidePaneId, 'chat');
+  assert.equal(home.sidePaneWidth(), 540);
+
+  // Toggling Share opens it; toggling Share again closes the pane and does not stick.
+  home.togglePreviewPanel('share');
+  assert.equal(home.isSharePaneVisible(), true);
+  home.togglePreviewPanel('share');
+  assert.equal(home.sidePaneOpen, false);
+
+  home.toggleSidePane();
+  assert.equal(home.sidePaneOpen, true);
+  assert.equal(home.sidePaneId, 'chat');
+
+  // Closing the last note tab also closes an open PDF/Share panel.
+  home.togglePreviewPanel('pdf');
+  assert.equal(home.isPdfPaneVisible(), true);
+  home.activeTab = -1;
+  home._resetPreviewNote();
+  assert.equal(home.sidePaneOpen, false);
 });
 
 test('destroying a cached Shorts section preserves its draft and upload state for remount', () => {
@@ -144,7 +192,7 @@ test('a hidden editor does not keep accumulating reading activity', () => {
   assert.equal(ctx.__hyloVisitViewing(), '');
   home.canvasViewingNote = true;
   assert.equal(ctx.__hyloVisitViewing(), '/note.md');
-  home.aiPaneOpen = home.aiPaneExpanded = true;
+  home.sidePaneOpen = home.sidePaneExpanded = true;
   assert.equal(ctx.__hyloVisitViewing(), '');
 });
 
