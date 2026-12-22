@@ -20,8 +20,7 @@ const readingTheme = EditorView.theme({
     paddingBottom: '0.4em !important',
   },
   // Typography that would shift the caret or IME while typing; reading view has neither.
-  '&.cm-reading .cm-content': { cursor: 'default', textAutospace: 'normal', textWrapStyle: 'pretty' },
-  '&.cm-reading .cm-lp-codeblock': { textWrapStyle: 'auto' },
+  '&.cm-reading .cm-content': { cursor: 'default', textAutospace: 'normal' },
   '&.cm-reading .cm-lp-codeblock, &.cm-reading .cm-lp-code': { textAutospace: 'no-autospace' },
 });
 

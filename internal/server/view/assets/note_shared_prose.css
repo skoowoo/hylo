@@ -2,7 +2,7 @@
     /* ── Editorial prose typography ─────────────────────────────── */
     .prose {
       color: var(--prose-body); font-family: var(--font-sans); font-size: var(--text-body);
-      text-autospace: normal; text-wrap-style: pretty;
+      text-autospace: normal;
     }
     .prose pre, .prose code { text-autospace: no-autospace; }
     .prose h1 {
