@@ -24,7 +24,7 @@ func TestSetupBotOnlyForAnEmptyVault(t *testing.T) {
 	api := &AgentAPI{logger: slog.Default(), store: store}
 	post := func() (int, string) {
 		w := httptest.NewRecorder()
-		body := `{"agentId":"pi","model":"sonnet","greeting":"Your notes keep circling one question."}`
+		body := `{"model":"deepseek/deepseek-flash","greeting":"Your notes keep circling one question."}`
 		api.SetupBotPOST(w, httptest.NewRequest(http.MethodPost, "/api/setup/bot", strings.NewReader(body)))
 		var out struct{ MateID string }
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
@@ -35,7 +35,7 @@ func TestSetupBotOnlyForAnEmptyVault(t *testing.T) {
 	if code != http.StatusCreated || id == "" {
 		t.Fatalf("first setup: %d %q", code, id)
 	}
-	if bot, _ := store.GetMate(id); bot.Model != "sonnet" || !bot.Main || bot.Cwd != "/" || bot.SystemPrompt != "" {
+	if bot, _ := store.GetMate(id); bot.Model != "deepseek/deepseek-flash" || !bot.Main || bot.Cwd != "/" || bot.SystemPrompt != "" {
 		t.Fatalf("bot %+v", bot)
 	}
 	triggers, _ := store.ListTriggers(id)
@@ -58,7 +58,7 @@ func TestSetupBotOnlyForAnEmptyVault(t *testing.T) {
 	}
 	convs, _ := store.ListConversations(id)
 	msgs, _ := store.ListMessages(convs[0].ID)
-	if len(msgs) != 1 || msgs[0].Role != "assistant" || msgs[0].AgentID != "pi" {
+	if len(msgs) != 1 || msgs[0].Role != "assistant" || msgs[0].MateID != id {
 		t.Fatalf("greeting: %+v", msgs)
 	}
 
@@ -68,7 +68,7 @@ func TestSetupBotOnlyForAnEmptyVault(t *testing.T) {
 }
 
 func TestHyloBotTriggersAreValid(t *testing.T) {
-	bot, triggers := hyloBot("pi", "")
+	bot, triggers := hyloBot("")
 	if err := mate.ValidateTriggers(triggers); err != nil {
 		t.Fatal(err)
 	}

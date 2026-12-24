@@ -47,8 +47,18 @@ func listed(t *testing.T, m *Manager) map[string]SkillInfo {
 	return out
 }
 
+func enabledNames(m *Manager, dir string) []string {
+	refs, _ := m.EnabledForDir(dir)
+	names := make([]string, 0, len(refs))
+	for _, r := range refs {
+		names = append(names, r.Name)
+	}
+	slices.Sort(names)
+	return names
+}
+
 // A skill copied or linked into the source dir by hand shows up added but off,
-// and enabling it links it into the vault where agents look.
+// and enabling it exposes it via EnabledForDir without writing symlinks into the vault.
 func TestManualSkillCanBeEnabled(t *testing.T) {
 	m, vault := newTestManager(t)
 	writeSkill(t, filepath.Join(m.sourceDir, "copied"))
@@ -70,8 +80,13 @@ func TestManualSkillCanBeEnabled(t *testing.T) {
 		if err := m.Enable(name, ""); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := os.Stat(filepath.Join(vault, ".claude", "skills", name, "SKILL.md")); err != nil {
-			t.Errorf("%s not linked into the vault: %v", name, err)
+	}
+	if got := enabledNames(m, "/"); !slices.Equal(got, []string{"copied", "linked"}) {
+		t.Fatalf("enabled at root = %v", got)
+	}
+	for _, hidden := range []string{".claude", ".agents"} {
+		if _, err := os.Lstat(filepath.Join(vault, hidden)); !os.IsNotExist(err) {
+			t.Errorf("vault should not contain %s directory", hidden)
 		}
 	}
 	if got := listed(t, m); !onAtRoot(got["copied"]) || !onAtRoot(got["linked"]) {
@@ -81,20 +96,20 @@ func TestManualSkillCanBeEnabled(t *testing.T) {
 	if err := m.Disable("copied", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(vault, ".claude", "skills", "copied")); !os.IsNotExist(err) {
-		t.Errorf("copied still linked: %v", err)
+	if got := enabledNames(m, "/"); !slices.Equal(got, []string{"linked"}) {
+		t.Fatalf("enabled after disable = %v", got)
 	}
 }
 
 func TestEditorSkillIsDefault(t *testing.T) {
-	m, vault := newTestManager(t)
+	m, _ := newTestManager(t)
 	writeSkill(t, filepath.Join(m.sourceDir, "hylo-editor"))
 	if s := listed(t, m)["hylo-editor"]; !s.Default || !onAtRoot(s) {
 		t.Fatalf("hylo-editor = %+v", s)
 	}
-	m.LinkEnabled(discardLogger())
-	if _, err := os.Stat(filepath.Join(vault, ".claude", "skills", "hylo-editor", "SKILL.md")); err != nil {
-		t.Fatalf("hylo-editor not linked: %v", err)
+	refs, srcDir := m.EnabledForDir("/")
+	if srcDir != m.sourceDir || len(refs) != 1 || refs[0].Name != "hylo-editor" {
+		t.Fatalf("EnabledForDir(/) = %+v, srcDir=%q", refs, srcDir)
 	}
 }
 
@@ -173,13 +188,11 @@ func TestEnableInVaultDir(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, p := range []string{"_news/.claude/skills/news", "_news/.agents/skills/news", "_news/.claude/skills/hylo-notes"} {
-		if _, err := os.Stat(filepath.Join(vault, p, "SKILL.md")); err != nil {
-			t.Errorf("%s not linked: %v", p, err)
-		}
+	if got := enabledNames(m, "/_news"); !slices.Equal(got, []string{"hylo-notes", "news"}) {
+		t.Fatalf("enabled in /_news = %v", got)
 	}
-	if _, err := os.Lstat(filepath.Join(vault, ".claude", "skills", "news")); !os.IsNotExist(err) {
-		t.Error("enabling in /_news also linked it at the root")
+	if got := enabledNames(m, "/"); !slices.Equal(got, []string{"hylo-notes"}) {
+		t.Fatalf("enabled at root = %v", got)
 	}
 	got := listed(t, m)
 	if n := got["news"]; onAtRoot(n) || len(n.Dirs) != 1 || n.Dirs[0] != "/_news" {
@@ -189,22 +202,20 @@ func TestEnableInVaultDir(t *testing.T) {
 		t.Fatalf("hylo-notes = %+v", h)
 	}
 
-	// Startup relinks every directory from the saved state.
-	_ = os.RemoveAll(filepath.Join(vault, "_news", ".claude"))
+	// Reopening loads the saved state for every directory.
 	reopened := &Manager{sourceDir: m.sourceDir, vaultRoot: vault, stateFile: m.stateFile}
 	if err := reopened.loadState(); err != nil {
 		t.Fatal(err)
 	}
-	reopened.LinkEnabled(discardLogger())
-	if _, err := os.Stat(filepath.Join(vault, "_news", ".claude", "skills", "news", "SKILL.md")); err != nil {
-		t.Fatalf("not relinked: %v", err)
+	if got := enabledNames(reopened, "/_news"); !slices.Equal(got, []string{"hylo-notes", "news"}) {
+		t.Fatalf("reopened enabled in /_news = %v", got)
 	}
 
 	if err := m.Disable("news", "/_news"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(vault, "_news", ".agents", "skills", "news")); !os.IsNotExist(err) {
-		t.Error("still linked after disable")
+	if got := enabledNames(m, "/_news"); !slices.Equal(got, []string{"hylo-notes"}) {
+		t.Fatalf("after disable news = %v", got)
 	}
 	if err := m.Disable("hylo-notes", "/"); err == nil {
 		t.Error("turned a built-in off at the root")
@@ -212,8 +223,8 @@ func TestEnableInVaultDir(t *testing.T) {
 	if err := m.DisableDir("/_news"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(vault, "_news", ".claude", "skills", "hylo-notes")); !os.IsNotExist(err) {
-		t.Error("a deleted bot's folder kept its skills")
+	if got := enabledNames(m, "/_news"); len(got) != 0 {
+		t.Fatalf("a deleted bot's folder kept its skills: %v", got)
 	}
 	if h := listed(t, m)["hylo-notes"]; len(h.Dirs) != 1 || h.Dirs[0] != "/" {
 		t.Fatalf("hylo-notes after DisableDir = %+v", h)
@@ -283,33 +294,15 @@ func TestSyncBuiltins(t *testing.T) {
 func TestSyncBuiltinsRetires(t *testing.T) {
 	m, vault := newTestManager(t)
 	writeSkill(t, filepath.Join(m.sourceDir, "hylo-recap"))
-	for _, dir := range []string{"/", "/_bots/_digest"} {
-		for _, d := range m.linkDirs(dir) {
-			if err := os.MkdirAll(d, 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.Symlink(filepath.Join(m.sourceDir, "hylo-recap"), filepath.Join(d, "hylo-recap")); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
 	m.st.Enabled = map[string][]string{"hylo-recap": {"/_bots/_digest"}}
 
 	m.SyncBuiltins(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	m.LinkEnabled(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	if _, err := os.Lstat(filepath.Join(m.sourceDir, "hylo-recap")); !os.IsNotExist(err) {
 		t.Error("retired skill still in source dir")
 	}
-	for _, dir := range []string{"/", "/_bots/_digest"} {
-		for _, d := range m.linkDirs(dir) {
-			if _, err := os.Lstat(filepath.Join(d, "hylo-recap")); !os.IsNotExist(err) {
-				t.Errorf("old link left in %s", d)
-			}
-			if !isSkillDir(filepath.Join(d, "hylo-recall")) {
-				t.Errorf("replacement not linked in %s", d)
-			}
-		}
+	if got := enabledNames(m, "/_bots/_digest"); !slices.Contains(got, "hylo-recall") || slices.Contains(got, "hylo-recap") {
+		t.Errorf("enabled in /_bots/_digest = %v, want hylo-recall", got)
 	}
 	reloaded := &Manager{stateFile: filepath.Join(vault, ".hylo", "skills_state.json")}
 	if err := reloaded.loadState(); err != nil {
@@ -323,7 +316,7 @@ func TestSyncBuiltinsRetires(t *testing.T) {
 // Main-only built-ins can't be turned on for another bot, and an older state
 // that did is cleared on sync.
 func TestMainOnlySkillsStayAtRoot(t *testing.T) {
-	m, vault := newTestManager(t)
+	m, _ := newTestManager(t)
 	for _, name := range MainOnly {
 		if !isDefault(name) {
 			t.Errorf("%s is main-only but not built in", name)
@@ -337,21 +330,13 @@ func TestMainOnlySkillsStayAtRoot(t *testing.T) {
 		t.Error("main-only not reported")
 	}
 
-	for _, d := range m.linkDirs("/_bots/_x") {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Symlink(filepath.Join(m.sourceDir, "hylo-memory"), filepath.Join(d, "hylo-memory")); err != nil {
-			t.Fatal(err)
-		}
-	}
 	m.st.Enabled = map[string][]string{"hylo-memory": {"/_bots/_x"}}
 	m.SyncBuiltins(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if _, ok := m.st.Enabled["hylo-memory"]; ok {
 		t.Errorf("state kept: %v", m.st.Enabled)
 	}
-	if _, err := os.Lstat(filepath.Join(vault, "_bots/_x/.claude/skills/hylo-memory")); !os.IsNotExist(err) {
-		t.Error("link left in bot dir")
+	if got := enabledNames(m, "/_bots/_x"); slices.Contains(got, "hylo-memory") {
+		t.Errorf("main-only skill enabled in bot dir: %v", got)
 	}
 }
 
@@ -394,9 +379,8 @@ func TestAppSkillsLiveApart(t *testing.T) {
 	if err := apps.Enable("weread-skills", "/_bots/_reader"); err != nil {
 		t.Fatal(err)
 	}
-	link := filepath.Join(vault, "_bots", "_reader", ".claude", "skills", "weread-skills")
-	if target, err := os.Readlink(link); err != nil || target != filepath.Join(home, "apps", "skills", "weread-skills") {
-		t.Fatalf("link = %q, %v", target, err)
+	if got := enabledNames(apps, "/_bots/_reader"); !slices.Equal(got, []string{"weread-skills"}) {
+		t.Fatalf("enabled app skills = %v", got)
 	}
 	if got := apps.EnabledDirs("weread-skills"); !slices.Equal(got, []string{"/_bots/_reader"}) {
 		t.Fatalf("enabled dirs = %v", got)
@@ -415,7 +399,7 @@ func TestAppSkillsLiveApart(t *testing.T) {
 	if err := apps.Remove("weread-skills"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(link); !os.IsNotExist(err) || apps.Has("weread-skills") {
+	if got := enabledNames(apps, "/_bots/_reader"); len(got) != 0 || apps.Has("weread-skills") {
 		t.Fatal("removing the app's skill left it behind")
 	}
 }

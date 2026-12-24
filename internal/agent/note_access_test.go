@@ -2,29 +2,29 @@ package agent
 
 import "testing"
 
-func TestNoteAccessTracker_ClaudeStyleTools(t *testing.T) {
+func TestNoteAccessTracker_AxleBuiltinTools(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 
 	got := tr.Feed(map[string]any{
-		"type": "tool_use", "name": "Read",
-		"input": map[string]any{"file_path": "/vault/journal/april.md"},
+		"type": "tool_use", "name": "read",
+		"input": map[string]any{"path": "/vault/journal/april.md"},
 	})
-	want := []NoteAccess{{Path: "/journal/april.md", Action: NoteActionRead, Tool: "Read"}}
+	want := []NoteAccess{{Path: "/journal/april.md", Action: NoteActionRead, Tool: "read"}}
 	assertPaths(t, got, want)
 
-	// A later Edit on the same note upgrades it from read to write, and is
+	// A later edit on the same note upgrades it from read to write, and is
 	// reported again since the action changed.
 	got = tr.Feed(map[string]any{
-		"type": "tool_use", "name": "Edit",
-		"input": map[string]any{"file_path": "/vault/journal/april.md"},
+		"type": "tool_use", "name": "edit",
+		"input": map[string]any{"path": "/vault/journal/april.md"},
 	})
-	want = []NoteAccess{{Path: "/journal/april.md", Action: NoteActionWrite, Tool: "Edit"}}
+	want = []NoteAccess{{Path: "/journal/april.md", Action: NoteActionWrite, Tool: "edit"}}
 	assertPaths(t, got, want)
 
 	// A repeat read of the already-upgraded path is not reported again.
 	got = tr.Feed(map[string]any{
-		"type": "tool_use", "name": "Read",
-		"input": map[string]any{"file_path": "/vault/journal/april.md"},
+		"type": "tool_use", "name": "read",
+		"input": map[string]any{"path": "/vault/journal/april.md"},
 	})
 	if len(got) != 0 {
 		t.Fatalf("expected no new entries for a repeat read, got %+v", got)
@@ -39,20 +39,20 @@ func TestNoteAccessTracker_ClaudeStyleTools(t *testing.T) {
 func TestNoteAccessTracker_RelativeToVaultAndCwdSubdir(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault/projects", "/vault", nil)
 	got := tr.Feed(map[string]any{
-		"type": "tool_use", "name": "write_file",
+		"type": "tool_use", "name": "write",
 		"input": map[string]any{"path": "notes/todo.md"},
 	})
-	assertPaths(t, got, []NoteAccess{{Path: "/projects/notes/todo.md", Action: NoteActionWrite, Tool: "write_file"}})
+	assertPaths(t, got, []NoteAccess{{Path: "/projects/notes/todo.md", Action: NoteActionWrite, Tool: "write"}})
 }
 
 func TestNoteAccessTracker_RejectsOutsideVaultAndNonMarkdown(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 
 	cases := []map[string]any{
-		{"type": "tool_use", "name": "Read", "input": map[string]any{"file_path": "/etc/passwd.md"}},
-		{"type": "tool_use", "name": "Read", "input": map[string]any{"file_path": "/vault/.hylo/meta.db"}},
-		{"type": "tool_use", "name": "Read", "input": map[string]any{"file_path": "/vault/.hylo/uploads/x.md"}},
-		{"type": "tool_use", "name": "Read", "input": map[string]any{"file_path": "/vault/image.png"}},
+		{"type": "tool_use", "name": "read", "input": map[string]any{"path": "/etc/passwd.md"}},
+		{"type": "tool_use", "name": "read", "input": map[string]any{"path": "/vault/.hylo/meta.db"}},
+		{"type": "tool_use", "name": "read", "input": map[string]any{"path": "/vault/.hylo/uploads/x.md"}},
+		{"type": "tool_use", "name": "read", "input": map[string]any{"path": "/vault/image.png"}},
 	}
 	for _, c := range cases {
 		if got := tr.Feed(c); len(got) != 0 {
@@ -68,9 +68,9 @@ func TestNoteAccessTracker_RejectsGlobPatterns(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 
 	cases := []map[string]any{
-		{"type": "tool_use", "name": "Glob", "input": map[string]any{"path": "*.md"}},
-		{"type": "tool_use", "name": "Read", "input": map[string]any{"file_path": "/vault/**/*.md"}},
-		{"type": "tool_use", "name": "Bash", "input": map[string]any{"command": "cat /vault/daily-*.md"}},
+		{"type": "tool_use", "name": "glob", "input": map[string]any{"path": "*.md"}},
+		{"type": "tool_use", "name": "read", "input": map[string]any{"path": "/vault/**/*.md"}},
+		{"type": "tool_use", "name": "bash", "input": map[string]any{"command": "cat /vault/daily-*.md"}},
 	}
 	for _, c := range cases {
 		if got := tr.Feed(c); len(got) != 0 {
@@ -85,24 +85,13 @@ func TestNoteAccessTracker_RejectsGlobPatterns(t *testing.T) {
 func TestNoteAccessTracker_BashHeuristic(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 	got := tr.Feed(map[string]any{
-		"type": "tool_use", "name": "Bash",
+		"type": "tool_use", "name": "bash",
 		"input": map[string]any{"command": "cat /vault/a.md && echo hi >> /vault/b.md"},
 	})
 	assertPaths(t, got, []NoteAccess{
-		{Path: "/a.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/b.md", Action: NoteActionWrite, Tool: "Bash"},
+		{Path: "/a.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/b.md", Action: NoteActionWrite, Tool: "bash"},
 	})
-}
-
-func TestNoteAccessTracker_ExplicitNotesOverride(t *testing.T) {
-	tr := NewNoteAccessTracker("/vault", "/vault", nil)
-	got := tr.Feed(map[string]any{
-		"type": "tool_use", "name": "edit",
-		"input": map[string]any{"__notes": []any{
-			map[string]any{"path": "/vault/plan.md", "action": "write"},
-		}},
-	})
-	assertPaths(t, got, []NoteAccess{{Path: "/plan.md", Action: NoteActionWrite, Tool: "edit"}})
 }
 
 func TestNoteAccessTracker_IgnoresNonToolUseEvents(t *testing.T) {
@@ -127,25 +116,25 @@ func assertPaths(t *testing.T, got, want []NoteAccess) {
 func TestNoteAccessTracker_BashOnlyDemonstrableChangesAreWrites(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 	got := tr.Feed(map[string]any{
-		"type": "tool_use", "name": "Bash",
+		"type": "tool_use", "name": "bash",
 		"input": map[string]any{"command": "grep -n x /vault/a.md 2>/dev/null; sed -n '1,9p' /vault/b.md; awk 'NR>=3' /vault/c.md; cat /vault/d.md > /vault/e.md; cp /vault/f.md /vault/g.md; sed -i s/a/b/ /vault/h.md"},
 	})
 	assertPaths(t, got, []NoteAccess{
-		{Path: "/a.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/b.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/c.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/d.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/e.md", Action: NoteActionWrite, Tool: "Bash"},
-		{Path: "/f.md", Action: NoteActionRead, Tool: "Bash"},
-		{Path: "/g.md", Action: NoteActionWrite, Tool: "Bash"},
-		{Path: "/h.md", Action: NoteActionWrite, Tool: "Bash"},
+		{Path: "/a.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/b.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/c.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/d.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/e.md", Action: NoteActionWrite, Tool: "bash"},
+		{Path: "/f.md", Action: NoteActionRead, Tool: "bash"},
+		{Path: "/g.md", Action: NoteActionWrite, Tool: "bash"},
+		{Path: "/h.md", Action: NoteActionWrite, Tool: "bash"},
 	})
 }
 
 type stubKnown struct{}
 
 func (stubKnown) Tool(name string, input map[string]any) ([]NoteAccess, bool) {
-	if name != "mcp__hylo__read" {
+	if name != "hylo_read" {
 		return nil, false
 	}
 	p, _ := input["path"].(string)
@@ -162,12 +151,12 @@ func (stubKnown) Command(args []string) ([]NoteAccess, bool) {
 // Known tools name vault paths, which must not be read as filesystem paths.
 func TestNoteAccessTracker_KnownToolsTakeVaultPaths(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault/_bots/_a", "/vault", stubKnown{})
-	tr.Feed(map[string]any{"type": "tool_use", "name": "mcp__hylo__read", "input": map[string]any{"path": "/journal/today.md"}})
-	tr.Feed(map[string]any{"type": "tool_use", "name": "mcp__hylo__read", "input": map[string]any{"path": "/.hylo/x.md"}})
-	tr.Feed(map[string]any{"type": "tool_use", "name": "Bash", "input": map[string]any{"command": `cat x && /usr/local/bin/hylo append "/b.md" && hylo init`}})
+	tr.Feed(map[string]any{"type": "tool_use", "name": "hylo_read", "input": map[string]any{"path": "/journal/today.md"}})
+	tr.Feed(map[string]any{"type": "tool_use", "name": "hylo_read", "input": map[string]any{"path": "/.hylo/x.md"}})
+	tr.Feed(map[string]any{"type": "tool_use", "name": "bash", "input": map[string]any{"command": `cat x && /usr/local/bin/hylo append "/b.md" && hylo init`}})
 	assertPaths(t, tr.Entries(), []NoteAccess{
-		{Path: "/journal/today.md", Action: NoteActionRead, Tool: "mcp__hylo__read"},
-		{Path: "/b.md", Action: NoteActionWrite, Tool: "Bash"},
+		{Path: "/journal/today.md", Action: NoteActionRead, Tool: "hylo_read"},
+		{Path: "/b.md", Action: NoteActionWrite, Tool: "bash"},
 	})
 }
 
@@ -175,11 +164,11 @@ func TestNoteAccessTracker_KnownToolsTakeVaultPaths(t *testing.T) {
 func TestNoteAccessTracker_SkimsAreNotReads(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault", nil)
 	for _, call := range []map[string]any{
-		{"name": "Grep", "input": map[string]any{"pattern": "x", "path": "/vault/g.md"}},
-		{"name": "Bash", "input": map[string]any{"command": `ls l.md && wc -l w.md; grep -n "a; b" r.md`}},
-		{"name": "Bash", "input": map[string]any{"command": "cat c.md"}},
-		{"name": "Read", "input": map[string]any{"file_path": "/vault/r.md"}},
-		{"name": "Bash", "input": map[string]any{"command": "ls x.md; rm x.md"}},
+		{"name": "grep", "input": map[string]any{"pattern": "x", "path": "/vault/g.md"}},
+		{"name": "bash", "input": map[string]any{"command": `ls l.md && wc -l w.md; grep -n "a; b" r.md`}},
+		{"name": "bash", "input": map[string]any{"command": "cat c.md"}},
+		{"name": "read", "input": map[string]any{"path": "/vault/r.md"}},
+		{"name": "bash", "input": map[string]any{"command": "ls x.md; rm x.md"}},
 	} {
 		call["type"] = "tool_use"
 		tr.Feed(call)
@@ -197,16 +186,4 @@ func TestNoteAccessTracker_SkimsAreNotReads(t *testing.T) {
 			t.Errorf("%s skim = %v, want %v", p, skim[p], w)
 		}
 	}
-}
-
-func TestNoteAccessTracker_AgyTools(t *testing.T) {
-	tr := NewNoteAccessTracker("/vault", "/vault", nil)
-	tr.Feed(map[string]any{"type": "tool_use", "name": "view_file", "input": map[string]any{"AbsolutePath": "/vault/read.md"}})
-	tr.Feed(map[string]any{"type": "tool_use", "name": "write_to_file", "input": map[string]any{"TargetFile": "/vault/write.md"}})
-	tr.Feed(map[string]any{"type": "tool_use", "name": "run_command", "input": map[string]any{"CommandLine": "cat cmd.md"}})
-	assertPaths(t, tr.Entries(), []NoteAccess{
-		{Path: "/read.md", Action: NoteActionRead, Tool: "view_file"},
-		{Path: "/write.md", Action: NoteActionWrite, Tool: "write_to_file"},
-		{Path: "/cmd.md", Action: NoteActionRead, Tool: "run_command"},
-	})
 }

@@ -6,7 +6,7 @@ Turn what the user wants into a working bot: name, system prompt, skills, trigge
 
 Work out the job in one sentence from what the user said and the conversation so far. Ask in free text only if you can't tell what the bot should do at all; everything else you decide, and the plan shows it so they can change it.
 
-Call `capabilities`. If a bot with a similar name or job exists, ask with `choices`: update that one, or create a new one.
+Call `hylo_capabilities`. If a bot with a similar name or job exists, ask with `choices`: update that one, or create a new one.
 
 ## 2. Decide, don't ask
 
@@ -30,10 +30,10 @@ Read `references/system-prompt.md` and write the prompt. Don't ask the user to w
 
 Show the plan (see the shared rules). On go-ahead, in this order:
 
-1. `bot_create {"name", "description": "<one line>", "system_prompt"}`. Keep the returned `id`.
+1. `hylo_bot_create {"name", "description": "<one line>", "system_prompt"}`. Keep the returned `id`.
 2. Add and turn on each skill, as in `references/skills.md`.
-3. `trigger_add` per trigger.
-4. If they picked running it once first: `trigger_run` each scheduled trigger.
+3. `hylo_trigger_add` per trigger.
+4. If they picked running it once first: `hylo_trigger_run` each scheduled trigger.
 
 If step 1 fails, nothing was made. If a later step fails, the bot exists: say so in the receipt, and offer to finish with the update workflow.
 

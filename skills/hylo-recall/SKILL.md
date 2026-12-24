@@ -7,7 +7,7 @@ description: "Gets things back out of the user's notes and knowledge base: finds
 
 Gets things back out of the user's notes. Everything here is said in the conversation; nothing is saved unless they pick that afterwards.
 
-Tools named here are Hylo's MCP tools (server `hylo`, maybe shown as `mcp__hylo__read`). If they aren't in your tool list, search your deferred tools for "hylo"; if still missing, say Hylo's tools are unavailable and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 ## Pick the mode
 

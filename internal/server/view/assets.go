@@ -34,7 +34,7 @@ func init() {
 		"content_pane.css", "note_shared_prose.css", "shorts.css", "search_overlay.css",
 		"confirm_dialog.css",
 		"settings_modal.css", "settings_server.css", "settings_chatlink.css",
-		"settings_agentcli.css", "settings_notifications.css", "settings_shortcuts.css", "settings_agentbots.css",
+		"settings_models.css", "settings_notifications.css", "settings_shortcuts.css", "settings_agentbots.css",
 		"settings_skills.css", "settings_apps.css",
 		"servers.css",
 	))
@@ -46,7 +46,7 @@ func init() {
 		"chat_reduce.js", "highlight.js", "chat_text.js", "chat_kernel.js", "chat_rows.js", "chat_view.js",
 		"list_tighten.js", "scrollbar.js", "graph_layout.js", "editor_session.js", "editor_agent.js", "content_pane.js", "note_activity.js",
 		"search_overlay.js", "confirm_dialog.js", "info_dialog.js", "servers_store.js",
-		"settings_modal.js", "settings_appearance.js", "settings_server.js", "settings_agentcli.js",
+		"settings_modal.js", "settings_appearance.js", "settings_server.js", "settings_models.js",
 		"settings_notifications.js", "settings_shortcuts.js", "settings_agentbots.js", "settings_skills.js", "settings_apps.js",
 		"section_cache.js", "home_images.js", "home_graph.js", "home_shorts.js",
 		"home_drag.js", "home.js", "note_shared.js",

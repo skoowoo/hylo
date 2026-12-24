@@ -205,7 +205,7 @@ func TestNewChatStartsWithItsTurn(t *testing.T) {
 	t.Cleanup(func() { _ = store.Close() })
 	a.store = store
 	a.hub = agent.NewHub()
-	m := &mate.Mate{Name: "Bot", AgentID: "claude", Enabled: true}
+	m := &mate.Mate{Name: "Bot", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}

@@ -15,7 +15,7 @@ func TestUpdateMateIfRejectsStaleRead(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 
-	m := &Mate{Name: "A", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "A", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}

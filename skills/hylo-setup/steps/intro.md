@@ -6,13 +6,13 @@ Write the user a short guide to Hylo live in the editor, made from their own not
 
 ## Context
 
-The chat that started setup may already give you their vault overview and the words you opened the chat with. Use them and start typing right away. Only if you have no overview, get one with `status` and `list {"limit": 5}`.
+The chat that started setup may already give you their vault overview and the words you opened the chat with. Use them and start typing right away. Only if you have no overview, get one with `hylo_status` and `hylo_list {"limit": 5}`.
 
 Hylo brings three libraries together. The notes library holds their ideas, thoughts, sparks and scraps, written down fast. The knowledge library holds the good articles, podcasts and papers they come across, compiled into a wiki. When they need inspiration or sit down to write, both become their material library. What drives all three is the AI bot: you and the bots they set up, working inside their notes and remembering them over time. The guide shows that through their own notes.
 
 ## Do
 
-1. With `editor_type`, type the guide into a new note named "Meet Hylo" (in the language you're speaking, e.g. "认识 Hylo"), one section per call, at normal speed. If that name is taken, add " 2". The map comes first so they see everything at a glance, then each branch is opened up in the same order.
+1. With `hylo_editor_type`, type the guide into a new note named "Meet Hylo" (in the language you're speaking, e.g. "认识 Hylo"), one section per call, at normal speed. If that name is taken, add " 2". The map comes first so they see everything at a glance, then each branch is opened up in the same order.
    - A `# ` title, then one line that ties the three libraries together, e.g. "What you jot down and what you read come back when you create." / "随手记下的、认真读过的，都会在你要创作的时候回来。"
    - The whole picture as one mindmap, right under that. Four branches, three or four leaves each; a leaf may name one of their interests (e.g. "AI news digest"):
      ````

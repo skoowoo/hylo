@@ -16,7 +16,7 @@ func TestScheduledTriggerPersistence(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 
-	m := &Mate{Name: "Digest", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "Digest", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestNewDailyTriggerNotDueAfterTodaysSlot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "News", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "News", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestRenameSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "Hylo", AgentID: "claude", Enabled: true, SystemPrompt: "Lean on hylo-recap for reviews; see [[hylo-recap-notes]] and notes/hylo-recaps.md."}
+	m := &Mate{Name: "Hylo", Enabled: true, SystemPrompt: "Lean on hylo-recap for reviews; see [[hylo-recap-notes]] and notes/hylo-recaps.md."}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestReplacePromptLeavesEditsAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "Hylo", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "Hylo", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}

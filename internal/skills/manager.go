@@ -74,6 +74,13 @@ type SkillInfo struct {
 	Description string `json:"description,omitempty"`
 }
 
+// SkillRef is one enabled skill resolved to its SKILL.md path for Axle.
+type SkillRef struct {
+	Name        string
+	Description string
+	Path        string
+}
+
 // CatalogEntry is a skill Hylo recommends; Repo and Name are what Add takes.
 type CatalogEntry struct {
 	Name        string `json:"name"`
@@ -91,7 +98,7 @@ var catalog = func() []CatalogEntry {
 	return c
 }()
 
-// Manager tracks which skills are enabled and manages their vault symlinks.
+// Manager tracks which skills are enabled for each vault directory.
 type Manager struct {
 	mu        sync.Mutex
 	sourceDir string
@@ -196,10 +203,37 @@ func addDir(enabled map[string][]string, name, dir string) map[string][]string {
 	return enabled
 }
 
-// linkDirs are where agents started in the vault directory dir look for skills.
-func (m *Manager) linkDirs(dir string) []string {
-	base := filepath.Join(m.vaultRoot, filepath.FromSlash(dir))
-	return []string{filepath.Join(base, ".agents", "skills"), filepath.Join(base, ".claude", "skills")}
+// EnabledForDir returns all skills enabled for vault directory dir along with
+// this manager's source directory.
+func (m *Manager) EnabledForDir(dir string) ([]SkillRef, string) {
+	cleaned, err := util.CleanVaultDir(dir)
+	if err != nil {
+		return nil, m.sourceDir
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	entries, err := os.ReadDir(m.sourceDir)
+	if err != nil {
+		return nil, m.sourceDir
+	}
+	var out []SkillRef
+	for _, e := range entries {
+		name := e.Name()
+		skillDir := filepath.Join(m.sourceDir, name)
+		if !ValidName(name) || !isSkillDir(skillDir) {
+			continue
+		}
+		if !slices.Contains(m.dirsOf(name), cleaned) {
+			continue
+		}
+		out = append(out, SkillRef{
+			Name:        name,
+			Description: m.skillDescription(skillDir),
+			Path:        filepath.Join(skillDir, "SKILL.md"),
+		})
+	}
+	return out, m.sourceDir
 }
 
 // List returns the skills added to ~/.hylo/skills.
@@ -249,9 +283,8 @@ func (m *Manager) Catalog() []CatalogEntry {
 	return out
 }
 
-// Enable turns name on in the vault directory dir ("" or "/" for the root) by linking
-// it where agents started there look, creating dir if needed. Built-in skills are
-// always on at the root.
+// Enable turns name on in the vault directory dir ("" or "/" for the root).
+// Built-in skills are always on at the root.
 func (m *Manager) Enable(name, dir string) error {
 	dir, err := util.CleanVaultDir(dir)
 	if err != nil {
@@ -270,16 +303,6 @@ func (m *Manager) Enable(name, dir string) error {
 	if !isSkillDir(src) {
 		return fmt.Errorf("skill %q is not added; add it first", name)
 	}
-	for _, t := range m.linkDirs(dir) {
-		if err := os.MkdirAll(t, 0755); err != nil {
-			return err
-		}
-		dst := filepath.Join(t, name)
-		_ = os.Remove(dst)
-		if err := os.Symlink(src, dst); err != nil {
-			return err
-		}
-	}
 	m.st.Enabled = addDir(m.st.Enabled, name, dir)
 	return m.changed(m.saveState())
 }
@@ -297,7 +320,6 @@ func (m *Manager) Disable(name, dir string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.unlink(name, dir)
 	if dirs := slices.DeleteFunc(m.st.Enabled[name], func(d string) bool { return d == dir }); len(dirs) > 0 {
 		m.st.Enabled[name] = dirs
 	} else {
@@ -320,7 +342,6 @@ func (m *Manager) DisableDir(dir string) error {
 		if !slices.Contains(dirs, dir) {
 			continue
 		}
-		m.unlink(name, dir)
 		if dirs = slices.DeleteFunc(dirs, func(d string) bool { return d == dir }); len(dirs) > 0 {
 			m.st.Enabled[name] = dirs
 		} else {
@@ -328,16 +349,6 @@ func (m *Manager) DisableDir(dir string) error {
 		}
 	}
 	return m.changed(m.saveState())
-}
-
-// unlink removes name's links from dir, leaving anything that isn't a link alone.
-func (m *Manager) unlink(name, dir string) {
-	for _, t := range m.linkDirs(dir) {
-		dst := filepath.Join(t, name)
-		if fi, err := os.Lstat(dst); err == nil && fi.Mode()&os.ModeSymlink != 0 {
-			_ = os.Remove(dst)
-		}
-	}
 }
 
 // Remove turns the skill off everywhere and deletes it from ~/.hylo/skills/.
@@ -351,9 +362,6 @@ func (m *Manager) Remove(name string) error {
 
 	if !isSkillDir(filepath.Join(m.sourceDir, name)) {
 		return fmt.Errorf("skill %q is not added", name)
-	}
-	for _, dir := range m.dirsOf(name) {
-		m.unlink(name, dir)
 	}
 	delete(m.st.Enabled, name)
 	if err := m.saveState(); err != nil {
@@ -613,7 +621,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 // differs from the binary's copy, replacing it whole, clears out retired ones and
 // turns main-only ones off wherever else an older version let them on.
 // A built-in linked in by hand (a development checkout) is left alone.
-// Called once at server startup, before LinkEnabled.
+// Called once at server startup.
 func (m *Manager) SyncBuiltins(logger *slog.Logger) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -631,13 +639,11 @@ func (m *Manager) SyncBuiltins(logger *slog.Logger) {
 		if err := os.RemoveAll(filepath.Join(m.sourceDir, old)); err != nil {
 			logger.Warn("skills: remove retired", "name", old, "err", err)
 		}
-		m.unlink(old, "/")
 		dirs, ok := m.st.Enabled[old]
 		if !ok {
 			continue
 		}
 		for _, dir := range dirs {
-			m.unlink(old, dir)
 			if repl != "" {
 				m.st.Enabled = addDir(m.st.Enabled, repl, dir)
 			}
@@ -648,14 +654,8 @@ func (m *Manager) SyncBuiltins(logger *slog.Logger) {
 		}
 	}
 	for _, name := range MainOnly {
-		dirs, ok := m.st.Enabled[name]
-		if !ok {
+		if _, ok := m.st.Enabled[name]; !ok {
 			continue
-		}
-		for _, dir := range dirs {
-			if dir != "/" {
-				m.unlink(name, dir)
-			}
 		}
 		delete(m.st.Enabled, name)
 		if err := m.saveState(); err != nil {
@@ -709,41 +709,4 @@ func treeHash(fsys fs.FS, root string) (string, error) {
 		return nil
 	})
 	return hex.EncodeToString(h.Sum(nil)), err
-}
-
-// LinkEnabled recreates the links of every skill in every vault directory it is on in.
-// Called once at server startup.
-func (m *Manager) LinkEnabled(logger *slog.Logger) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	entries, err := os.ReadDir(m.sourceDir)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			logger.Warn("skills: read source dir", "path", m.sourceDir, "err", err)
-		}
-		return
-	}
-
-	for _, entry := range entries {
-		name := entry.Name()
-		src := filepath.Join(m.sourceDir, name)
-		if !ValidName(name) || !isSkillDir(src) {
-			continue
-		}
-		for _, dir := range m.dirsOf(name) {
-			for _, t := range m.linkDirs(dir) {
-				if err := os.MkdirAll(t, 0755); err != nil {
-					logger.Warn("skills: create target dir", "path", t, "err", err)
-					continue
-				}
-				dst := filepath.Join(t, name)
-				_ = os.Remove(dst)
-				if err := os.Symlink(src, dst); err != nil {
-					logger.Warn("skills: symlink failed", "src", src, "dst", dst, "err", err)
-				}
-			}
-		}
-	}
-	logger.Info("skills linked", "src", m.sourceDir)
 }

@@ -1,44 +1,11 @@
 package mate
 
 import (
-	"database/sql"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 )
-
-func TestNoteActivityPointsCollapsesIntervals(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "mate.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.Exec(`CREATE TABLE note_activity (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		path TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL,
-		started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL, ref TEXT NOT NULL DEFAULT ''
-	)`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`INSERT INTO note_activity(path, actor, action, started_at, ended_at, ref) VALUES ('/a.md','user','write',10,90,'msg')`); err != nil {
-		t.Fatal(err)
-	}
-	if err := noteActivityPoints(db); err != nil {
-		t.Fatal(err)
-	}
-	if err := noteActivityPoints(db); err != nil {
-		t.Fatal(err)
-	}
-	var path, action string
-	var at int64
-	if err := db.QueryRow(`SELECT path, action, at FROM note_activity`).Scan(&path, &action, &at); err != nil {
-		t.Fatal(err)
-	}
-	if path != "/a.md" || action != NoteAccessWrite || at != 90 {
-		t.Fatalf("row = %s %s %d", path, action, at)
-	}
-}
 
 func TestRecordUserVisitStoresEachReport(t *testing.T) {
 	store, err := Open(filepath.Join(t.TempDir(), "vault"))

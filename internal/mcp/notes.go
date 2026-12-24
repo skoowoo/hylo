@@ -5,7 +5,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type noReq struct{}
@@ -105,7 +104,7 @@ type resolveOut struct {
 	Matches []notes.NoteEntry `json:"matches"`
 }
 
-func registerNoteTools(s *sdk.Server, c *client.Client) {
+func registerNoteTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "status", "Show vault and search index counts.", readOnly,
 		func(_ context.Context, _ noReq) (*client.StatusResponse, error) {
 			return c.Status()

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/spf13/viper"
 
@@ -15,7 +16,52 @@ type Config struct {
 	Server  ServerConfig  `mapstructure:"server" json:"server" toml:"server"`
 	Log     LogConfig     `mapstructure:"log" json:"log" toml:"log"`
 	Vault   VaultConfig   `mapstructure:"vault" json:"vault" toml:"vault"`
+	Axle    AxleConfig    `mapstructure:"axle" json:"axle" toml:"axle"`
 	Plugins PluginsConfig `mapstructure:"plugins" json:"plugins" toml:"-"` // one vault's config
+	axleMu  sync.RWMutex
+}
+
+// AxleProviderConfig holds API credentials and optional base URL for one LLM provider.
+type AxleProviderConfig struct {
+	APIKey  string `mapstructure:"api_key" json:"api_key" toml:"api_key,omitempty"`
+	BaseURL string `mapstructure:"base_url" json:"base_url" toml:"base_url,omitempty"`
+}
+
+// AxleCompatConfig holds settings for an OpenAI-compatible endpoint (Ollama, OpenRouter, etc.).
+type AxleCompatConfig struct {
+	APIKey  string `mapstructure:"api_key" json:"api_key" toml:"api_key,omitempty"`
+	BaseURL string `mapstructure:"base_url" json:"base_url" toml:"base_url,omitempty"`
+	Model   string `mapstructure:"model" json:"model" toml:"model,omitempty"`
+}
+
+// AxleConfig holds provider credentials and default model for the embedded Axle agent.
+type AxleConfig struct {
+	DefaultModel string             `mapstructure:"default_model" json:"default_model" toml:"default_model,omitempty"`
+	DeepSeek     AxleProviderConfig `mapstructure:"deepseek" json:"deepseek" toml:"deepseek"`
+	Anthropic    AxleProviderConfig `mapstructure:"anthropic" json:"anthropic" toml:"anthropic"`
+	OpenAI       AxleProviderConfig `mapstructure:"openai" json:"openai" toml:"openai"`
+	Google       AxleProviderConfig `mapstructure:"google" json:"google" toml:"google"`
+	Compat       AxleCompatConfig   `mapstructure:"compat" json:"compat" toml:"compat"`
+}
+
+// AxleSnapshot returns a concurrency-safe copy of the embedded Axle configuration.
+func (c *Config) AxleSnapshot() AxleConfig {
+	if c == nil {
+		return AxleConfig{}
+	}
+	c.axleMu.RLock()
+	defer c.axleMu.RUnlock()
+	return c.Axle
+}
+
+// SetAxle updates the in-memory Axle configuration (used for hot-reloading without server restart).
+func (c *Config) SetAxle(a AxleConfig) {
+	if c == nil {
+		return
+	}
+	c.axleMu.Lock()
+	c.Axle = a
+	c.axleMu.Unlock()
 }
 
 // PluginsConfig groups all optional plugin configurations.

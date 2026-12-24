@@ -6,7 +6,6 @@ import (
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/desktop"
 	"github.com/hardhacker/hylo/internal/mate"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type botChatReq struct {
@@ -32,7 +31,7 @@ type activityOut struct {
 
 // registerExploreTools let a bot look at what the user's other bots said and
 // did, and at who read and wrote which notes.
-func registerExploreTools(s *sdk.Server, c *client.Client) {
+func registerExploreTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "bot_chat", "Read a bot's current chat, or all retained chats since a given time, newest messages last. History includes user messages and successful replies, with chatId and full user text. Bot replies are capped at 4000 characters with truncated=true when shortened; page back with before while keeping since fixed. Messages it sent on its own say what woke it; a reply the user hasn't seen yet is marked unread.", readOnly,
 		func(_ context.Context, in botChatReq) (client.BotChat, error) {
 			out, err := c.BotChat(in.BotID, in.Before, in.Limit, in.Since)

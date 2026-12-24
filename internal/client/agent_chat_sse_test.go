@@ -58,7 +58,7 @@ func TestAgentChatSSE_truncatedUnexpectedEOFWithoutEndFails(t *testing.T) {
 	}
 
 	var got []string
-	err := c.AgentChatSSE(context.Background(), AgentChatRequest{AgentID: "x", Message: "y"},
+	err := c.AgentChatSSE(context.Background(), AgentChatRequest{Message: "y"},
 		func(event string, _ json.RawMessage) error {
 			got = append(got, event)
 			return nil
@@ -90,7 +90,7 @@ func TestAgentChatSSE_unexpectedEOFAfterEndSucceeds(t *testing.T) {
 	}
 
 	var got []string
-	err := c.AgentChatSSE(context.Background(), AgentChatRequest{AgentID: "x", Message: "y"},
+	err := c.AgentChatSSE(context.Background(), AgentChatRequest{Message: "y"},
 		func(event string, _ json.RawMessage) error {
 			got = append(got, event)
 			return nil

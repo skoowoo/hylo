@@ -79,7 +79,7 @@ func TestNotesTouchedResolvesAsTheToolDoes(t *testing.T) {
 		input map[string]any
 		want  []NoteAccess
 	}{
-		{"mcp__hylo__read", map[string]any{"path": "/journal/today.md"}, read("/journal/today.md")},
+		{"hylo_read", map[string]any{"path": "/journal/today.md"}, read("/journal/today.md")},
 		{"hylo_read", map[string]any{"path": "today"}, read("/journal/today.md")},
 		{"hylo_read", map[string]any{"path": "journal/today"}, read("/journal/today.md")},
 		{"hylo_read", map[string]any{"path": "dup.md"}, nil}, // ambiguous: the tool fails
@@ -87,15 +87,15 @@ func TestNotesTouchedResolvesAsTheToolDoes(t *testing.T) {
 		{"hylo_knowledge_read", map[string]any{"path": "dup"}, read("/_knowledge/dup.md")},
 		{"hylo_extract_outline", map[string]any{"path": "dup"}, read("/a/dup.md")}, // latest wins
 		{"hylo_extract_outline", map[string]any{"path": "x/y"}, read("/x/y.md")},
-		{"mcp__hylo__prepend", map[string]any{"path": "/a.md"}, write("/a.md")},
-		{"mcp__hylo__create", map[string]any{"path": "ideas/new.md"}, nil}, // must be absolute
-		{"mcp__hylo__editor_read", map[string]any{"path": "/a.md"}, read("/a.md")},
-		{"mcp__hylo__editor_type", map[string]any{"content": "x"}, nil}, // the note in front of the user
-		{"mcp__hylo__move", map[string]any{"path": "/a/n.md", "new_dir": "/b"}, write("/b/n.md")},
-		{"mcp__hylo__rename", map[string]any{"path": "/a/n.md", "new_name": "m"}, write("/a/m.md")},
-		{"mcp__hylo__short_update", map[string]any{"id": "2026-11-01-101500"}, write("/_shorts/2026-11-01.md")},
-		{"mcp__hylo__short_create", map[string]any{"content": "x"}, write(storage.ShortDayPath(time.Now()).String())},
-		{"mcp__hylo__search", map[string]any{"query": "x"}, nil},
+		{"hylo_prepend", map[string]any{"path": "/a.md"}, write("/a.md")},
+		{"hylo_create", map[string]any{"path": "ideas/new.md"}, nil}, // must be absolute
+		{"hylo_editor_read", map[string]any{"path": "/a.md"}, read("/a.md")},
+		{"hylo_editor_type", map[string]any{"content": "x"}, nil}, // the note in front of the user
+		{"hylo_move", map[string]any{"path": "/a/n.md", "new_dir": "/b"}, write("/b/n.md")},
+		{"hylo_rename", map[string]any{"path": "/a/n.md", "new_name": "m"}, write("/a/m.md")},
+		{"hylo_short_update", map[string]any{"id": "2026-11-01-101500"}, write("/_shorts/2026-11-01.md")},
+		{"hylo_short_create", map[string]any{"content": "x"}, write(storage.ShortDayPath(time.Now()).String())},
+		{"hylo_search", map[string]any{"query": "x"}, nil},
 	} {
 		tool, ok := ToolName(c.name)
 		if !ok {

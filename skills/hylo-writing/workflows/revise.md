@@ -19,6 +19,6 @@ When it's unclear ("this paragraph isn't great"), treat it as feedback and then 
 
 ## Pointing at the range
 
-With a quote snapshot in the message, use `editor_rewrite` with `from_text` / `to_text` set to the quote's first and last words, not `target: "selection"`: the user may have clicked elsewhere since sending, so the live selection may no longer be that passage.
+With a quote snapshot in the message, use `hylo_editor_rewrite` with `from_text` / `to_text` set to the quote's first and last words, not `target: "selection"`: the user may have clicked elsewhere since sending, so the live selection may no longer be that passage.
 
 Without a quote, follow the `hylo-editor` skill's *Revise part of the note*. Where the result goes, and what to do without an editor, is in `references/surface.md`.

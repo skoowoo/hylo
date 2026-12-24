@@ -1,14 +1,16 @@
 package mate
 
 import (
+	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 )
 
-func TestConversationAgentSession(t *testing.T) {
+func TestConversationSession(t *testing.T) {
 	dir := t.TempDir()
 	store, err := Open(filepath.Join(dir, "vault"))
 	if err != nil {
@@ -20,29 +22,29 @@ func TestConversationAgentSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if conv.AgentSessionID != "" {
-		t.Fatalf("new conversation should have empty agent session")
+	if conv.SessionID != "" {
+		t.Fatalf("new conversation should have empty session")
 	}
 
-	if err := store.SetConversationAgentSession(conv.ID, "claude", "/v", "sess-abc"); err != nil {
+	if err := store.SetConversationSession(conv.ID, "/v", "sess-abc"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := store.GetConversation(conv.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AgentSessionID != "sess-abc" || got.AgentSessionAgentID != "claude" || got.AgentSessionCwd != "/v" {
+	if got.SessionID != "sess-abc" || got.SessionCwd != "/v" {
 		t.Fatalf("got %+v", got)
 	}
 
-	if err := store.ClearConversationAgentSession(conv.ID); err != nil {
+	if err := store.ClearConversationSession(conv.ID); err != nil {
 		t.Fatal(err)
 	}
 	got, err = store.GetConversation(conv.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AgentSessionID != "" || got.AgentSessionAgentID != "" || got.AgentSessionCwd != "" {
+	if got.SessionID != "" || got.SessionCwd != "" {
 		t.Fatalf("expected cleared session, got %+v", got)
 	}
 }
@@ -53,7 +55,7 @@ func TestCurrentConversation(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "Bot", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "Bot", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +90,7 @@ func TestCurrentConversation(t *testing.T) {
 	if _, err := store.db.Exec(`UPDATE conversations SET updated_at = updated_at - 1000 WHERE id = ?`, next.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SetConversationAgentSession(id1, "claude", "/", "s1"); err != nil {
+	if err := store.SetConversationSession(id1, "/", "s1"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.InsertMessage(Message{ConversationID: id1, Role: "assistant", Content: "late"}); err != nil {
@@ -125,7 +127,7 @@ func TestStartConversationKeepsTheNewest(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "Bot", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "Bot", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -612,52 +614,13 @@ func TestBotActivityKeepsOnlyReadsThatReadTheNote(t *testing.T) {
 	}
 }
 
-func TestUpgradeMakesTheLatestChatCurrent(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "vault")
-	store, err := Open(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := &Mate{Name: "Bot", AgentID: "claude", Enabled: true}
-	if err := store.CreateMate(m); err != nil {
-		t.Fatal(err)
-	}
-	old, _ := store.CreateConversation(m.ID)
-	latest, _ := store.CreateConversation(m.ID)
-	empty, _ := store.CreateConversation(m.ID)
-	for _, c := range []Conversation{old, latest} {
-		if _, err := store.InsertMessage(Message{ConversationID: c.ID, Role: "user", Content: "hi"}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := store.db.Exec(`UPDATE conversations SET updated_at = 1 WHERE id = ?`, old.ID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.db.Exec(`ALTER TABLE mates DROP COLUMN active_conversation_id`); err != nil {
-		t.Fatal(err)
-	}
-	_ = store.Close()
-
-	store, err = Open(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = store.Close() })
-	if cur, _ := store.ActiveConversationID(m.ID); cur != latest.ID {
-		t.Fatalf("current %s, want %s", cur, latest.ID)
-	}
-	if _, err := store.GetConversation(empty.ID); err == nil {
-		t.Fatal("an empty chat survived the upgrade")
-	}
-}
-
 func TestChatTitleFallsBackForChatsTheBotStarted(t *testing.T) {
 	store, err := Open(filepath.Join(t.TempDir(), "vault"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &Mate{Name: "Bot", AgentID: "claude", Enabled: true}
+	m := &Mate{Name: "Bot", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}
@@ -730,5 +693,113 @@ func TestListMatesRunning(t *testing.T) {
 	}
 	if running() {
 		t.Fatal("still at work after its reply finished")
+	}
+}
+
+func TestOpenMigratesLegacyAgentSchema(t *testing.T) {
+	vault := filepath.Join(t.TempDir(), "vault")
+	hyloDir := filepath.Join(vault, ".hylo")
+	if err := os.MkdirAll(hyloDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := sql.Open("sqlite", filepath.Join(hyloDir, "mate.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacySchema := `
+CREATE TABLE mates (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    agent_id TEXT NOT NULL DEFAULT '',
+    model TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '',
+    cwd TEXT NOT NULL DEFAULT '',
+    main INTEGER NOT NULL DEFAULT 0,
+    system_prompt TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    proactive TEXT NOT NULL DEFAULT '',
+    active_conversation_id TEXT NOT NULL DEFAULT '',
+    seen_at INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE TABLE conversations (
+    id TEXT PRIMARY KEY,
+    mate_id TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    type TEXT NOT NULL DEFAULT 'chat',
+    agent_session_id TEXT NOT NULL DEFAULT '',
+    agent_session_agent_id TEXT NOT NULL DEFAULT '',
+    agent_session_cwd TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE TABLE chat_messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
+    attachments TEXT NOT NULL DEFAULT '',
+    agent_id TEXT NOT NULL DEFAULT '',
+    mate_id TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    run_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT '',
+    trigger_event TEXT NOT NULL DEFAULT '',
+    trigger_id TEXT NOT NULL DEFAULT '',
+    trace TEXT NOT NULL DEFAULT '',
+    app TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+INSERT INTO mates (id, name, agent_id, created_at, updated_at) VALUES ('m1', 'Hylo', 'claude', 1, 1);
+INSERT INTO conversations (id, mate_id, agent_session_id, agent_session_agent_id, agent_session_cwd, created_at, updated_at)
+VALUES
+    ('c-claude', 'm1', 'ext-sess', 'claude', '/tmp', 1, 1),
+    ('c-axle', 'm1', 'axle-sess', 'axle', '/vault', 2, 2);
+INSERT INTO chat_messages (id, conversation_id, role, content, agent_id, mate_id, created_at, updated_at)
+VALUES ('msg1', 'c-axle', 'assistant', 'hi', 'axle', 'm1', 1, 1);
+`
+	if _, err := raw.Exec(legacySchema); err != nil {
+		t.Fatal(err)
+	}
+	if err := raw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := Open(vault)
+	if err != nil {
+		t.Fatalf("Open legacy db: %v", err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+
+	// Legacy CLI session cleared; legacy Axle session preserved.
+	cClaude, err := store.GetConversation("c-claude")
+	if err != nil {
+		t.Fatalf("GetConversation(c-claude): %v", err)
+	}
+	if cClaude.SessionID != "" || cClaude.SessionCwd != "" {
+		t.Errorf("external CLI session not cleared: %+v", cClaude)
+	}
+	cAxle, err := store.GetConversation("c-axle")
+	if err != nil {
+		t.Fatalf("GetConversation(c-axle): %v", err)
+	}
+	if cAxle.SessionID != "axle-sess" || cAxle.SessionCwd != "/vault" {
+		t.Errorf("axle session lost: %+v", cAxle)
+	}
+
+	// Creating a new conversation, mate, and message now works cleanly.
+	conv, err := store.CreateConversation("m1")
+	if err != nil {
+		t.Fatalf("CreateConversation: %v", err)
+	}
+	if _, err := store.InsertMessage(Message{ConversationID: conv.ID, MateID: "m1", Role: "user", Content: "hello"}); err != nil {
+		t.Fatalf("InsertMessage: %v", err)
+	}
+	if err := store.CreateMate(&Mate{Name: "Second", Enabled: true}); err != nil {
+		t.Fatalf("CreateMate: %v", err)
 	}
 }

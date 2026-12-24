@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hardhacker/hylo/internal/skills"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -50,7 +51,10 @@ func (f *fakeSkills) Remove(n string) error {
 	return nil
 }
 func (f *fakeSkills) Disable(n, dir string) error { delete(f.on, n+"@"+dir); return nil }
-func (f *fakeSkills) Version(string) string       { return f.version }
+func (f *fakeSkills) Version(string) string { return f.version }
+func (f *fakeSkills) EnabledForDir(string) ([]skills.SkillRef, string) {
+	return nil, ""
+}
 func (f *fakeSkills) EnabledDirs(n string) []string {
 	var dirs []string
 	for k := range f.on {

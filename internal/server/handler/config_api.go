@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -19,6 +20,7 @@ type ConfigHTTP struct {
 	logger           *slog.Logger
 	cfg              *config.Config
 	configLoadedPath string // path viper read at startup; may be ""
+	onAxleChange     func(context.Context, config.AxleConfig)
 }
 
 func NewConfigHTTP(logger *slog.Logger, cfg *config.Config, configLoadedPath string) *ConfigHTTP {
@@ -27,6 +29,11 @@ func NewConfigHTTP(logger *slog.Logger, cfg *config.Config, configLoadedPath str
 		cfg:              cfg,
 		configLoadedPath: configLoadedPath,
 	}
+}
+
+// SetOnAxleChange registers a callback invoked after an axle-only config patch is saved.
+func (c *ConfigHTTP) SetOnAxleChange(fn func(context.Context, config.AxleConfig)) {
+	c.onAxleChange = fn
 }
 
 // processStarted changes on every restart, since a restart execs a new process.
@@ -46,7 +53,9 @@ func (c *ConfigHTTP) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	c.mu.Lock()
 	values, err := config.ConfigToMap(c.cfg)
+	c.mu.Unlock()
 	if err != nil {
 		respondJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
 		return
@@ -190,8 +199,11 @@ func (c *ConfigHTTP) Patch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var writtenCfg *config.Config
 	if len(globalPatch) > 0 {
-		if err := c.writeGlobal(writePath, globalPatch); err != nil {
+		var err error
+		writtenCfg, err = c.writeGlobal(writePath, globalPatch)
+		if err != nil {
 			c.respondWriteError(w, writePath, err)
 			return
 		}
@@ -203,6 +215,24 @@ func (c *ConfigHTTP) Patch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	axleOnly := len(vaultPatch) == 0 && patchOnlyAxle(globalPatch)
+	if writtenCfg != nil {
+		c.cfg.SetAxle(writtenCfg.Axle)
+	}
+	if axleOnly && writtenCfg != nil && c.onAxleChange != nil {
+		c.onAxleChange(r.Context(), writtenCfg.Axle)
+	}
+
+	if axleOnly {
+		respondJSON(w, http.StatusOK, map[string]any{
+			"saved":            true,
+			"config_file":      writePath,
+			"message":          "axle configuration saved and applied",
+			"restart_required": false,
+		})
+		return
+	}
+
 	respondJSON(w, http.StatusOK, map[string]any{
 		"saved":            true,
 		"config_file":      writePath,
@@ -211,17 +241,28 @@ func (c *ConfigHTTP) Patch(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (c *ConfigHTTP) writeGlobal(writePath string, patch map[string]any) error {
+func (c *ConfigHTTP) writeGlobal(writePath string, patch map[string]any) (*config.Config, error) {
 	baseCfg, err := config.MergedFromOptionalFile(writePath)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	baseMap, err := config.ConfigToMap(baseCfg)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	config.MergeJSONIntoTomlRoot(baseMap, patch)
-	return config.WriteConfigToml(writePath, baseMap)
+	if err := config.WriteConfigToml(writePath, baseMap); err != nil {
+		return nil, err
+	}
+	return config.MapToConfig(baseMap)
+}
+
+func patchOnlyAxle(patch map[string]any) bool {
+	if len(patch) != 1 {
+		return false
+	}
+	_, ok := patch["axle"]
+	return ok
 }
 
 func (c *ConfigHTTP) respondWriteError(w http.ResponseWriter, what string, err error) {

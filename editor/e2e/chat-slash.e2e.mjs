@@ -31,7 +31,7 @@ function stub(skills) {
   window.fetch = async (input, init) => {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
     switch (u.pathname) {
-      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Recall', enabled: true, agentId: 'claude' }] });
+      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Recall', enabled: true }] });
       case '/api/mate-events': return json({ events: [] });
       case '/api/mates/m1/seen': return json({ ok: true });
       case '/api/conversations': return json({ conversations: [{ id: 'c1' }], activeId: 'c1' });

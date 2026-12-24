@@ -4,7 +4,7 @@ There are no templates: the user's last piece of the same kind is the template. 
 
 1. **Named by the user**: "in the format of [[last weekly report]]".
 2. **Recorded in `/_memory/_voice.md`**: e.g. "Weekly report: this week / next week / risks, saved in /Work/".
-3. **The latest note of the same kind**: `search` the title keyword (weekly report / 周报, minutes / 纪要, reading notes / 读书笔记…) and follow the newest one's structure, length and folder.
+3. **The latest note of the same kind**: `hylo_search` the title keyword (weekly report / 周报, minutes / 纪要, reading notes / 读书笔记…) and follow the newest one's structure, length and folder.
 4. **The default below**, only when none of the above exists.
 
 | Form | Default structure | Length |

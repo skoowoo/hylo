@@ -6,7 +6,7 @@ document.addEventListener('alpine:init', function () {
   var INTRO_MS = 1600;
   var LEAVE_MS = 260;
 
-  // Public-domain paintings (Wikimedia Commons); the welcome one is still a placeholder.
+  // Public-domain paintings (Wikimedia Commons).
   var ART = {
     welcome: { src: 'art/welcome.jpg', title: 'Strolling along the Seashore', by: 'Sorolla, 1909' },
     vault: { src: 'art/vault.jpg', title: 'Piles of French Novels', by: 'Van Gogh, 1887' },
@@ -15,35 +15,22 @@ document.addEventListener('alpine:init', function () {
   // Folder rows the vault step has room for at its smallest window.
   var MAX_ROWS = 4;
 
-  // Reveal order on the AI step; Pi leads because it's the one we recommend.
-  var AGENTS = [
-    { id: 'pi', label: 'Pi' },
-    { id: 'claude', label: 'Claude Code' },
-    { id: 'codex', label: 'Codex' },
-    { id: 'opencode', label: 'OpenCode' },
-    { id: 'cursor-agent', label: 'Cursor' },
-    { id: 'copilot', label: 'Copilot' },
-    { id: 'agy', label: 'Antigravity' },
-  ].map(function (a) {
-    a.logo = window.__hyloAgentLogo(a.id, 'agents/', { glyph: 'ob-glyph', dark: 'ob-on-dark', light: 'ob-on-light' });
-    return a;
-  });
-  // The probe answers all at once; agents still appear one by one, as if found.
-  var MIN_SCAN_MS = 1400;
-  var SCAN_TICK_MS = 420;
-  var REVEAL_MS = 520;
-  var SETTLE_MS = 500;
+  var PROVIDERS = [
+    { id: 'deepseek', label: 'DeepSeek', placeholder: 'DeepSeek API key (sk-...)' },
+    { id: 'anthropic', label: 'Anthropic', placeholder: 'Anthropic API key (sk-ant-...)' },
+    { id: 'openai', label: 'OpenAI', placeholder: 'OpenAI API key (sk-...)' },
+    { id: 'google', label: 'Google', placeholder: 'Google Gemini API key (AIza...)' },
+    { id: 'compat', label: 'Custom', placeholder: '' },
+  ];
+
   // About four lines of the hello card; CJK glyphs are twice as wide.
   var HELLO_BUDGET = 210;
   var SLOW_START_MS = 3000;
   var TYPE_MS = 22;
   var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // Each look runs every agent CLI; switching apps back and forth shouldn't.
-  var REFOCUS_MS = 10000;
 
   function api() { return window.hyloDesktop; }
-  // An agent that ignores the length asked for is cut at its last whole
-  // sentence that fits, or at a word with an ellipsis.
+  // Cut overlong greetings at the last complete sentence that fits, or at a word boundary.
   function clip(text) {
     var used = 0;
     for (var i = 0; i < text.length; i++) {
@@ -74,6 +61,7 @@ document.addEventListener('alpine:init', function () {
     return {
       steps: STEPS,
       art: ART,
+      providers: PROVIDERS,
       step: -1,
       intro: false,
       leaving: false,
@@ -81,29 +69,34 @@ document.addEventListener('alpine:init', function () {
       pathNeeded: false,
       addPath: true,
 
-      agents: null,
-      revealed: [],
-      scanName: '',
-      _scan: 0,
-      agentPhase: 'idle',
-      agentError: '',
+      modelPhase: 'idle',
+      modelError: '',
+      modelsConfigured: false,
+      availableModels: [],
+      selectedModel: '',
+      selectedProvider: 'deepseek',
+      providerApiKey: '',
+      compatBaseUrl: '',
+      compatApiKey: '',
+      compatModel: '',
+      savingProvider: false,
+      providerError: '',
+      editingProvider: false,
+
       // Hylo's local service: nothing past this step works without it, so
       // while it's down the only ways out are Try again and Back.
       serverUp: false,
       serverError: '',
       slowStart: false,
       detecting: false,
-      selectedAgent: '',
       hello: { state: 'idle', text: '', error: '' },
       typed: '',
       helloOver: false,
-      copied: '',
       entering: false,
       _helloRun: 0,
       // Bumped when the vault changes; a check still out for the old one is ignored.
       _aiRun: 0,
       _typer: 0,
-      _lookedAt: 0,
 
       vaults: null,
       custom: null,
@@ -123,14 +116,6 @@ document.addEventListener('alpine:init', function () {
             if (self.hello.state === 'talking' && p.token === self._helloRun) self.hello.text += p.delta || '';
           });
         }
-        // Installing or signing in happens in Terminal; coming back is the cue to look again.
-        // So is quitting whatever kept the server from starting.
-        window.addEventListener('focus', function () {
-          if (!self.is('ai') || self.aiBusy()) return;
-          var retry = self.serverError || (self.agentPhase === 'ready' && self.hello.state !== 'ok');
-          if (!retry) return;
-          if (Date.now() - self._lookedAt >= REFOCUS_MS) self.detect();
-        });
       },
 
       start(name) {
@@ -165,9 +150,12 @@ document.addEventListener('alpine:init', function () {
 
       back() { this.go(this.step - 1); },
 
-      // The AI step's primary button is disabled meanwhile; Enter must agree.
+      showProviderForm() {
+        return this.modelPhase === 'ready' && (!this.modelsConfigured || this.editingProvider);
+      },
+
       aiBusy() {
-        return this.entering || this.detecting || this.hello.state === 'talking';
+        return this.entering || this.detecting || this.savingProvider || this.hello.state === 'talking';
       },
 
       primary() {
@@ -181,19 +169,20 @@ document.addEventListener('alpine:init', function () {
           this.saveVault();
         } else if (this.aiBusy()) {
           return;
-        } else if (this.serverError) {
+        } else if (this.serverError || this.modelPhase === 'error') {
           this.detect();
+        } else if (this.showProviderForm()) {
+          this.saveProvider();
         } else if (this.hello.state === 'ok') {
           this.enterWithAi();
         } else {
-          this.detect();
+          this.sayHello(this.selectedModel);
         }
       },
 
       // The first page is the most useful one for how setup ended: the bot
       // just made, the notes a chosen folder already had, or a blank capture.
       landing(botId) {
-        // intro=1 has a new bot open the chat by writing the user a guide.
         if (this.hello.state === 'ok') return '/home?type=chat' + (botId ? '&bot=' + encodeURIComponent(botId) + '&intro=1' + (this.hello.lang ? '&lang=' + encodeURIComponent(this.hello.lang) : '') : '');
         var o = this.current();
         return o && o.kind === 'new' && !o.current ? '/home?type=shorts' : '/home?type=recent';
@@ -219,9 +208,9 @@ document.addEventListener('alpine:init', function () {
         this.finish();
       },
 
-      // ── AI ─────────────────────────────────────────────
+      // ── AI / Models ────────────────────────────────────
       enterAi() {
-        if (this.agentPhase === 'idle') this.detect();
+        if (this.modelPhase === 'idle') this.detect();
       },
 
       // Starts the server on the vault just chosen, or says why it can't.
@@ -237,8 +226,25 @@ document.addEventListener('alpine:init', function () {
           if (run !== this._aiRun) return false;
           this.serverUp = false;
           this.serverError = errorText(e);
-          this.agentPhase = 'error';
+          this.modelPhase = 'error';
           return false;
+        }
+      },
+
+      applyModelsState(state) {
+        var models = Array.isArray(state && state.models) ? state.models.filter(function (m) { return m && m.id; }) : [];
+        this.availableModels = models;
+        this.modelsConfigured = !!(state && state.available && models.length > 0);
+        if (this.modelsConfigured) {
+          var keep = models.some(function (m) { return m.id === this.selectedModel; }, this);
+          if (!keep) {
+            var want = state.defaultModel || '';
+            var def = models.find(function (m) { return m.id === want; })
+              || models.find(function (m) { return m.id === 'default'; });
+            this.selectedModel = (def || models[0]).id;
+          }
+        } else {
+          this.selectedModel = '';
         }
       },
 
@@ -247,103 +253,123 @@ document.addEventListener('alpine:init', function () {
         var self = this;
         var run = this._aiRun;
         this.detecting = true;
-        this._lookedAt = Date.now();
-        this.agentError = '';
-        var first = this.agentPhase !== 'ready';
-        if (first) {
-          this.agentPhase = 'waiting';
-          this.startScan();
-        }
-        var since = Date.now();
-        // Only the server's start can be slow enough to explain; the probe has its own timeout.
+        this.modelError = '';
+        this.modelPhase = 'waiting';
         var slow = setTimeout(function () { self.slowStart = true; }, SLOW_START_MS);
         try {
           if (!(await this.ensureServer())) return;
           clearTimeout(slow);
           this.slowStart = false;
-          var agents = await api().onboarding.agents();
+          var state = await api().onboarding.models();
           if (run !== this._aiRun) return;
-          this.agents = agents;
-          if (first) await wait(MIN_SCAN_MS - (Date.now() - since));
-          if (run !== this._aiRun) return;
-          this.stopScan();
-          await this.reveal();
-          if (this.leaving || run !== this._aiRun) return;
-          this.agentPhase = 'ready';
-          if (!this.isFound(this.selectedAgent)) this.selectedAgent = this.revealed[0] || '';
-          if (this.selectedAgent && this.hello.state !== 'ok') this.sayHello(this.selectedAgent);
+          this.applyModelsState(state);
+          this.modelPhase = 'ready';
+          this.editingProvider = false;
+          if (this.modelsConfigured && this.hello.state !== 'ok') {
+            this.sayHello(this.selectedModel);
+          }
         } catch (e) {
           if (run !== this._aiRun) return;
-          this.agentPhase = 'error';
-          this.agentError = errorText(e);
+          this.modelPhase = 'error';
+          this.modelError = errorText(e);
         } finally {
           clearTimeout(slow);
           if (run === this._aiRun) {
-            this.stopScan();
             this.slowStart = false;
             this.detecting = false;
           }
         }
       },
 
-      // Cycles through the agents being looked for while the probe runs.
-      startScan() {
-        var self = this;
-        var i = 0;
-        this.scanName = AGENTS[0].label;
-        clearInterval(this._scan);
-        this._scan = setInterval(function () { self.scanName = AGENTS[++i % AGENTS.length].label; }, SCAN_TICK_MS);
-      },
-
-      stopScan() {
-        clearInterval(this._scan);
-        this.scanName = '';
-      },
-
-      async reveal() {
-        var self = this;
-        this.revealed = this.revealed.filter(function (id) { return self.isFound(id); });
-        var fresh = AGENTS.filter(function (a) { return self.isFound(a.id) && self.revealed.indexOf(a.id) < 0; });
-        if (!fresh.length) return;
-        this.agentPhase = 'revealing';
-        for (var i = 0; i < fresh.length; i++) {
-          if (i) await wait(REVEAL_MS);
-          this.revealed.push(fresh[i].id);
-        }
-        await wait(SETTLE_MS);
-      },
-
       scanText() {
-        if (this.agentPhase === 'waiting') {
-          return this.slowStart ? 'Indexing your notes. Large folders can take a minute…' : 'Looking for AI agents on this computer…';
+        if (this.modelPhase === 'waiting') {
+          return this.slowStart ? 'Indexing your notes. Large folders can take a minute…' : 'Checking configured models…';
         }
-        if (this.agentPhase === 'error') return this.serverError ? "Hylo couldn't start" : "Couldn't finish checking";
-        var n = this.revealed.length;
-        if (!n) return this.agentPhase === 'ready' ? 'No AI agent found on this computer yet.' : '';
-        return 'Found ' + n + ' AI agent' + (n === 1 ? '' : 's') + ' on this computer';
+        if (this.modelPhase === 'error') return this.serverError ? "Hylo couldn't start" : "Couldn't check model providers";
+        return '';
       },
 
-      isFound(id) {
-        return !!(this.agents && this.agents.some(function (a) { return a.id === id && a.available; }));
+      currentProvider() {
+        var self = this;
+        return PROVIDERS.find(function (p) { return p.id === self.selectedProvider; }) || PROVIDERS[0];
       },
 
-      agentLabel(id) {
-        var a = AGENTS.find(function (x) { return x.id === id; });
-        return a ? a.label : id;
+      pickProvider(id) {
+        this.selectedProvider = id;
+        this.providerError = '';
       },
 
-      logo(id) {
-        var a = AGENTS.find(function (x) { return x.id === id; });
-        return a ? a.logo : '';
+      canSaveProvider() {
+        if (this.selectedProvider === 'compat') {
+          return this.compatBaseUrl.trim().length > 0 && this.compatModel.trim().length > 0;
+        }
+        return this.providerApiKey.trim().length > 0;
       },
 
-      pickAgent(id) {
-        if (this.agentPhase !== 'ready' || !this.isFound(id) || this.entering || (id === this.selectedAgent && this.hello.state !== 'fail')) return;
-        this.selectedAgent = id;
-        this.sayHello(id);
+      async saveProvider() {
+        if (this.savingProvider || !this.canSaveProvider()) return;
+        var run = this._aiRun;
+        this.savingProvider = true;
+        this.providerError = '';
+        var axlePatch = {};
+        if (this.selectedProvider === 'compat') {
+          axlePatch.compat = {
+            base_url: this.compatBaseUrl.trim(),
+            api_key: this.compatApiKey.trim(),
+            model: this.compatModel.trim(),
+          };
+        } else {
+          axlePatch[this.selectedProvider] = {
+            api_key: this.providerApiKey.trim(),
+          };
+        }
+        try {
+          var state = await api().onboarding.saveProvider({ axle: axlePatch });
+          if (run !== this._aiRun) return;
+          this.providerApiKey = '';
+          this.compatApiKey = '';
+          this.applyModelsState(state);
+          if (!this.modelsConfigured) {
+            this.providerError = (state && state.error) || 'Provider saved, but no model is available yet.';
+            return;
+          }
+          // Pick a model from the provider just configured when possible.
+          var match = this.availableModels.find(function (m) {
+            return m.provider === this.selectedProvider;
+          }, this);
+          if (match) this.selectedModel = match.id;
+          this.editingProvider = false;
+          this.sayHello(this.selectedModel);
+        } catch (e) {
+          if (run !== this._aiRun) return;
+          this.providerError = errorText(e);
+        } finally {
+          if (run === this._aiRun) this.savingProvider = false;
+        }
       },
 
-      async sayHello(id) {
+      editProvider() {
+        this.editingProvider = true;
+        this.providerError = '';
+      },
+
+      cancelEditProvider() {
+        this.editingProvider = false;
+        this.providerError = '';
+      },
+
+      selectedModelLabel() {
+        var self = this;
+        var m = this.availableModels.find(function (x) { return x.id === self.selectedModel; });
+        return m ? m.label : (this.selectedModel || 'Default model');
+      },
+
+      onModelChange() {
+        if (!this.selectedModel || this.entering) return;
+        this.sayHello(this.selectedModel);
+      },
+
+      async sayHello(model) {
         if (this.leaving) return;
         var run = ++this._helloRun;
         this.hello = { state: 'talking', text: '', error: '' };
@@ -351,7 +377,7 @@ document.addEventListener('alpine:init', function () {
         this.startTyping();
         var res;
         var ctx = { lang: navigator.language, now: new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }) };
-        try { res = await api().onboarding.hello(id, run, ctx); } catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
+        try { res = await api().onboarding.hello(model || '', run, ctx); } catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
         if (run !== this._helloRun) return;
         if (res.ok) {
           this.hello.text = clip(res.text.trim());
@@ -385,44 +411,36 @@ document.addEventListener('alpine:init', function () {
 
       primaryLabel() {
         if (this.entering) return 'Opening Hylo…';
-        if (this.aiBusy()) return 'Checking…';
-        if (this.serverError) return 'Try again';
-        return this.hello.state === 'ok' ? 'Enter Hylo' : 'Check again';
+        if (this.savingProvider) return 'Connecting…';
+        if (this.detecting) return 'Checking…';
+        if (this.hello.state === 'talking') return 'Connecting…';
+        if (this.serverError || this.modelPhase === 'error') return 'Try again';
+        if (this.showProviderForm()) return 'Connect';
+        return this.hello.state === 'ok' ? 'Enter Hylo' : 'Try again';
       },
 
       async enterWithAi() {
         if (this.entering) return;
         this.entering = true;
-        var botId = await api().onboarding.createBot(this.selectedAgent, this.hello.text).catch(noop);
+        var botId = await api().onboarding.createBot(this.selectedModel, this.hello.text).catch(noop);
         this.finish(botId);
-      },
-
-      async copy(text) {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch (e) {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-        }
-        var self = this;
-        this.copied = text;
-        setTimeout(function () { if (self.copied === text) self.copied = ''; }, 1600);
       },
 
       resetAi() {
         this._aiRun++;
         this._helloRun++;
         this.detecting = false;
+        this.savingProvider = false;
         this.slowStart = false;
-        this.stopScan();
         clearInterval(this._typer);
         this.hello = { state: 'idle', text: '', error: '' };
         this.typed = '';
-        this.agentPhase = 'idle';
+        this.modelPhase = 'idle';
+        this.modelsConfigured = false;
+        this.availableModels = [];
+        this.selectedModel = '';
+        this.editingProvider = false;
+        this.providerError = '';
         this.serverUp = false;
         this.serverError = '';
       },
@@ -499,7 +517,7 @@ document.addEventListener('alpine:init', function () {
         try {
           var changed = await api().onboarding.setVault(this.selected);
           // A hello from before spoke about the old folder's notes; the server restarts on the new one.
-          if (changed && this.agentPhase !== 'idle') this.resetAi();
+          if (changed && this.modelPhase !== 'idle') this.resetAi();
           this.saving = false;
           this.go(this.step + 1);
         } catch (e) {

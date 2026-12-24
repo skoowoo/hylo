@@ -112,14 +112,17 @@
       ready: function () {
         return invoke("onboarding_ready");
       },
-      agents: function () {
-        return invoke("onboarding_agents");
+      models: function () {
+        return invoke("onboarding_models");
       },
-      hello: function (agentId, token, context) {
-        return invoke("onboarding_hello", { agentId: agentId, token: token, context: context || null });
+      saveProvider: function (patch) {
+        return invoke("onboarding_save_provider", { patch: patch });
       },
-      createBot: function (agentId, greeting) {
-        return invoke("onboarding_create_bot", { agentId: agentId, greeting: greeting || null });
+      hello: function (model, token, context) {
+        return invoke("onboarding_hello", { model: model || null, token: token, context: context || null });
+      },
+      createBot: function (model, greeting) {
+        return invoke("onboarding_create_bot", { model: model || null, greeting: greeting || null });
       },
     },
     restartServer: function (opts) {

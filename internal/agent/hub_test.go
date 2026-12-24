@@ -57,7 +57,7 @@ func TestStreamSSE_flushesEndAfterLiveDrop(t *testing.T) {
 	for i := 0; i < 129; i++ {
 		h.Emit(run, "agent", map[string]any{"i": i})
 	}
-	h.Finish(run, "succeeded", map[string]any{"exitCode": 0})
+	h.Finish(run, "succeeded", map[string]any{})
 
 	select {
 	case <-done:

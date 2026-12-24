@@ -2,11 +2,11 @@
 
 Give them a News bot that sends them a digest from the news sources they pick every morning.
 
-**Condition:** skip it if `bot_list` already shows a bot named News.
+**Condition:** skip it if `hylo_bot_list` already shows a bot named News.
 
 ## Do
 
-1. Call `skills_catalog {"category": "news"}`. Ask which sources they want, and say the digests come at 08:00 unless they want another time. Offer the sources as multi-pick `choices`, one `- [ ] <skill name> — <what it covers, a few words>` each; if you know why one fits them, say so in the text above.
+1. Call `hylo_skills_catalog {"category": "news"}`. Ask which sources they want, and say the digests come at 08:00 unless they want another time. Offer the sources as multi-pick `choices`, one `- [ ] <skill name> — <what it covers, a few words>` each; if you know why one fits them, say so in the text above.
 2. On their answer:
    - **None, or not now:** skip the step.
    - **One or more:** build it with the `hylo-bots` skill's create workflow, with these decided already, so skip its questions and its plan card (picking sources was the go-ahead):

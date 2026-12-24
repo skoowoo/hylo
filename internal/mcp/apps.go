@@ -6,7 +6,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/apps"
 	"github.com/hardhacker/hylo/internal/client"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type appsListOut struct {
@@ -30,7 +29,7 @@ type appsCallReq struct {
 // registerAppsTools reach the user's connected apps (internal/apps). An app's
 // own tools stay behind apps_tools and apps_call instead of joining this
 // server's list, so each run doesn't carry every platform's tool definitions.
-func registerAppsTools(s *sdk.Server, c *client.Client) {
+func registerAppsTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "apps_list", "List the user's apps on outside platforms (podcasts, reading) and whether each is connected.", readOnly,
 		func(_ context.Context, _ noReq) (appsListOut, error) {
 			list, err := c.Apps()

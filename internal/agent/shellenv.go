@@ -19,17 +19,8 @@ var (
 	shellEnvVal  []string // nil → capture failed, ShellEnv falls back to os.Environ
 )
 
-// WarmShellEnv starts a background goroutine that captures the user's login-shell
-// environment. Call once at server startup; subsequent calls are no-ops.
-// ShellEnv blocks until capture completes, so calling WarmShellEnv early means
-// the first agent spawn won't have to wait.
-func WarmShellEnv() {
-	go shellEnvOnce.Do(captureShellEnv)
-}
-
-// ShellEnv returns the merged login-shell environment. It blocks if WarmShellEnv
-// has not yet finished, then returns instantly on every subsequent call.
-// Falls back to os.Environ if the shell capture fails.
+// ShellEnv lazily captures and caches the user's login-shell environment for
+// bash tool subprocesses. Falls back to os.Environ if capture fails.
 func ShellEnv() []string {
 	shellEnvOnce.Do(captureShellEnv)
 	if len(shellEnvVal) > 0 {
@@ -126,6 +117,26 @@ func mergeWithBase(captured []string) []string {
 		}
 	}
 	return mapToEnv(m)
+}
+
+func envToMap(env []string) map[string]string {
+	m := make(map[string]string, len(env))
+	for _, kv := range env {
+		i := strings.IndexByte(kv, '=')
+		if i <= 0 {
+			continue
+		}
+		m[kv[:i]] = kv[i+1:]
+	}
+	return m
+}
+
+func mapToEnv(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k, v := range m {
+		out = append(out, k+"="+v)
+	}
+	return out
 }
 
 func parseNullSeparated(data []byte) []string {

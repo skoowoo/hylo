@@ -4,20 +4,10 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/hardhacker/hylo/internal/agent"
 	"github.com/hardhacker/hylo/internal/mate"
 )
 
-func TestHostAssignsSessionID(t *testing.T) {
-	if !agent.HostAssignsSessionID("claude") {
-		t.Fatal("claude should host-assign session id")
-	}
-	if agent.HostAssignsSessionID("codex") {
-		t.Fatal("codex should capture session id from stream")
-	}
-}
-
-func TestAgentSessionIsBoundToCwd(t *testing.T) {
+func TestSessionIsBoundToCwd(t *testing.T) {
 	store, err := mate.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -28,15 +18,14 @@ func TestAgentSessionIsBoundToCwd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	def := agent.GetAgentDef("claude")
-	sid, first, _ := a.resolveAgentSession(conv.ID, def, "/v")
+	sid, first := a.resolveSession(conv.ID, "/v")
 	if sid == "" || !first {
 		t.Fatalf("first session = %q first=%v", sid, first)
 	}
-	if again, _, resume := a.resolveAgentSession(conv.ID, def, "/v"); again != sid || !resume {
-		t.Fatalf("same cwd should resume %q, got %q resume=%v", sid, again, resume)
+	if again, first := a.resolveSession(conv.ID, "/v"); again != sid || first {
+		t.Fatalf("same cwd should resume %q, got %q first=%v", sid, again, first)
 	}
-	if moved, first, _ := a.resolveAgentSession(conv.ID, def, "/v/_bots/_news"); moved == sid || !first {
+	if moved, first := a.resolveSession(conv.ID, "/v/_bots/_news"); moved == sid || !first {
 		t.Fatalf("another cwd should start a new session, got %q first=%v", moved, first)
 	}
 }

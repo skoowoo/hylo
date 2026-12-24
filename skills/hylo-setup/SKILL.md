@@ -7,7 +7,7 @@ description: "Walks the user through setting up Hylo itself in chat, one step at
 
 ## Tools
 
-The tools named here are Hylo's MCP tools (server `hylo`); your client may show them prefixed, e.g. `mcp__hylo__read`. If they are not in your tool list, search your deferred tools for "hylo". If they are still missing, tell the user setup needs them and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 ---
 
@@ -33,7 +33,7 @@ completed: <YYYY-MM-DD, once wrap-up is done>
 
 `[x]` done, `[-]` skipped (with the reason), `[ ]` pending. Keep each note after the dash to a few words.
 
-Read it with `read {"path": "/_setup/progress.md"}`. If it doesn't exist, this is a first run: write it with every step below pending. Write it back with `create {"path": "/_setup/progress.md", "content": "<content>", "force": true}` each time a step ends.
+Read it with `hylo_read {"path": "/_setup/progress.md"}`. If it doesn't exist, this is a first run: write it with every step below pending. Write it back with `hylo_create {"path": "/_setup/progress.md", "content": "<content>", "force": true}` each time a step ends.
 
 ---
 

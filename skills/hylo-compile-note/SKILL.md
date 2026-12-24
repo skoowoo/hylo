@@ -7,7 +7,7 @@ description: "Compiles one raw note into knowledge units under /_knowledge/ (tri
 
 Compiles one raw note into **knowledge units**: wiki-style pages holding the author's growing understanding of the entities that matter to them.
 
-Tools named here are Hylo's MCP tools (server `hylo`, maybe shown as `mcp__hylo__read`). If they aren't in your tool list, search your deferred tools for "hylo"; if still missing, say Hylo's tools are unavailable and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 **Run all four steps without stopping**: no intermediate results, confirmations or pauses. Speak only at the end of Step 4.
 
@@ -18,12 +18,12 @@ The input is the note to compile (a vault-absolute or filesystem path). Units li
 Read it in full. Record:
 
 - `source_date`, its **original publication date**, from the first of: frontmatter `date` / `published`, a date prefix in the filename, an article or podcast header, a timestamp in the body. None found: unknown.
-- `source_tags`, the `#tags` and front matter tags the author put on it (`extract_tag`).
+- `source_tags`, the `#tags` and front matter tags the author put on it (`hylo_extract_tag`).
 - `source_perspective`, whose words it holds. `own`: the author's writing (short notes, journal, drafts, notes on their own projects, their own podcast or product). `external`: someone else's (clipped articles, transcripts of others' podcasts or talks, book excerpts). Judge by content, not folder; a clip with the author's comments stays `external` unless the comments carry the note.
 
 ## Step 2 — Load the relevant index
 
-`knowledge_list_indexes`, pick the 1–2 domains closest to the note, and read only those indexes for their unit tables. No indexes: `knowledge_list {"kind": "knowledge"}`.
+`hylo_knowledge_list_indexes`, pick the 1–2 domains closest to the note, and read only those indexes for their unit tables. No indexes: `hylo_knowledge_list {"kind": "knowledge"}`.
 
 ## Step 3 — Pre-compile (internal, never shown)
 
@@ -42,7 +42,7 @@ Calibrate:
 - **Too narrow**: a sub-point, data point, metric, dependent sub-argument or passing mention. Fold it in.
 - **Two units or one**: separate only when each has an independent core and passes all four criteria. Length alone is not a reason to split; keep an example or implication within its parent, or leave detail in the source.
 
-Before marking a unit `create`, `knowledge_search` its name, aliases and other-language names: indexes miss units in other domains or not yet indexed. A matching entity is an `update` candidate. Read that unit before deciding whether the note improves it: a new mechanism, boundary, better explanation or example can qualify; another source repeating the same content does not. Similar names alone do not establish the same entity.
+Before marking a unit `hylo_create`, `hylo_knowledge_search` its name, aliases and other-language names: indexes miss units in other domains or not yet indexed. A matching entity is an `update` candidate. Read that unit before deciding whether the note improves it: a new mechanism, boundary, better explanation or example can qualify; another source repeating the same content does not. Similar names alone do not establish the same entity.
 
 Manifest:
 
@@ -101,4 +101,4 @@ compile_count: 1
 ---
 ```
 
-**Tags.** Call `tag_list` first. Decide the tags that describe the unit, starting from the `source_tags` that fit it (the author chose them), then swap each other tag for an existing equivalent (same concept, other language or spelling: `独立开发` ↔ `indie-dev`). Keep a new tag only when no equivalent exists. Write them lowercase, without `#`, spaces as `-`.
+**Tags.** Call `hylo_tag_list` first. Decide the tags that describe the unit, starting from the `source_tags` that fit it (the author chose them), then swap each other tag for an existing equivalent (same concept, other language or spelling: `独立开发` ↔ `indie-dev`). Keep a new tag only when no equivalent exists. Write them lowercase, without `#`, spaces as `-`.

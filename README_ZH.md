@@ -30,7 +30,7 @@ Hylo 是一个自带 Personal AI 的笔记软件。你写笔记，AI 把笔记�
 
 - **懂你**：每次对话都带着你的记忆和知识开场，不用反复介绍自己。
 - **为你做事**：笔记进来、时间一到，bot 就自己动起来：编译剪藏、更新记忆、把旧笔记带回你眼前。装上 skill 还能做更多，比如替你挑出值得看的新闻。在 App 里，或者在微信、Discord、Telegram 里都能找它。
-- **不被厂商绑住**：Hylo 驱动的是你自己选的 agent CLI（**Claude Code、Codex、OpenCode、Cursor Agent、GitHub Copilot CLI、Pi**），想换随时换。Server 部署在你自己的机器或云主机上，合上笔记本也照常在线。
+- **不被厂商绑住**：Hylo 内置 agent，直连你选择的模型服务商（**DeepSeek、Anthropic、OpenAI、Google Gemini 或任意 OpenAI 兼容接口**），随时切换模型。Server 部署在你自己的机器或云主机上，合上笔记本也照常在线。
 
 ## 开始使用
 
@@ -40,7 +40,7 @@ Hylo 是一个自带 Personal AI 的笔记软件。你写笔记，AI 把笔记�
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-2. **Onboarding** 会用你的 agent CLI 建好主 bot **Hylo**，剪藏自动编译、记忆每日更新都已配好。
+2. **Onboarding** 会帮你连上模型服务商并建好主 bot **Hylo**，剪藏自动编译、记忆每日更新都已配好。
 3. **Clip 扩展**（可选）：同一页面下载 `hylo-clip-*.zip`，解压后在 `chrome://extensions/` 打开开发者模式并加载。
 4. **全天在线**（可选）：在另一台主机上安装 Server，按[远程部署](./docs/remote-deployment.md)操作：
 
@@ -59,7 +59,7 @@ Hylo 是一个自带 Personal AI 的笔记软件。你写笔记，AI 把笔记�
 - **目录保持扁平**：一层分类目录最好用。
 - **文件名保持唯一**：Wikilink `[[名字]]` 按文件名引用，不按路径。
 - **`_` 开头的目录归 Hylo**：`_knowledge/`、`_memory/`、`_shorts/` 等是系统目录，你自己的目录不要用 `_` 开头。
-- **自备 agent**：先装好至少一个上面支持的 agent CLI，推荐 Pi。
+- **自备模型 API Key**：在 Onboarding 或 **Settings → Models** 中配置任意服务商（DeepSeek、Anthropic、OpenAI、Google 或 OpenAI 兼容接口）。
 
 ## 文档
 
@@ -78,5 +78,5 @@ Hylo Server 是一个独立的 Go 二进制，内嵌 SQLite 和全文索引。�
                                ▼
                           Hylo Server
       ┌──────────────┬─────────┴────┬──────────────┐
-  Markdown files   SQLite     Full-text index   Agent CLIs
+  Markdown files   SQLite     Full-text index   LLM Providers
 ```

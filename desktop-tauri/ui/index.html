@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="shell.css">
   <link rel="stylesheet" href="onboarding.css">
   <script src="shell.js"></script>
-  <script src="agents/logos.js"></script>
   <script src="onboarding.js"></script>
   <script defer src="vendor/alpine-focus.min.js"></script>
   <script defer src="vendor/alpine.min.js"></script>
@@ -116,70 +115,100 @@
       <section class="ob-step" x-show="is('ai')" x-cloak
         x-transition:enter="ob-enter" x-transition:enter-start="ob-enter-from"
         x-transition:leave="ob-leave" x-transition:leave-end="ob-leave-to">
-        <h2 class="ob-title">Connect your AI agent</h2>
-        <p class="ob-lead">Hylo runs an agent you're already signed in to. No API key needed.</p>
+        <h2 class="ob-title">Connect a model</h2>
+        <p class="ob-lead">Add an API key from a model provider so Hylo can chat about your notes.</p>
 
-        <div class="ob-scan" :class="'is-' + agentPhase + (revealed.length ? ' has-found' : '')">
+        <div class="ob-scan" x-show="modelPhase === 'waiting' || modelPhase === 'error'"
+          :class="'is-' + modelPhase">
           <span class="ob-radar" aria-hidden="true"></span>
           <span class="ob-scan-text" x-text="scanText()"></span>
-          <span class="ob-scan-name" x-show="scanName && !slowStart" x-text="scanName"></span>
-        </div>
-
-        <div class="ob-found" :class="{ 'has-pick': agentPhase === 'ready' && selectedAgent }" role="radiogroup" aria-label="AI agent">
-          <template x-for="id in revealed" :key="id">
-            <button type="button" class="ob-agent" role="radio"
-              :class="{ 'is-selected': agentPhase === 'ready' && selectedAgent === id }"
-              :aria-checked="selectedAgent === id" @click="pickAgent(id)">
-              <span class="ob-agent-logo" x-html="logo(id)"></span>
-              <span x-text="agentLabel(id)"></span>
-            </button>
-          </template>
         </div>
 
         <div class="ob-ai-status">
-          <div x-show="agentPhase === 'error'">
-            <p class="ob-note is-error" x-text="serverError || agentError"></p>
+          <div x-show="modelPhase === 'error'">
+            <p class="ob-note is-error" x-text="serverError || modelError"></p>
             <p class="ob-note" x-show="serverError">Hylo can't go on without its local service. Fix this and try again, or go back
               and pick another folder.</p>
           </div>
 
-          <div class="ob-install" x-show="agentPhase === 'ready' && !selectedAgent" x-transition.opacity.duration.300ms>
-            <p class="ob-install-title">Install Pi to get started</p>
-            <div class="ob-cmd">
-              <code>curl -fsSL https://pi.dev/install.sh | sh</code>
-              <button type="button" class="ob-copy" @click="copy('curl -fsSL https://pi.dev/install.sh | sh')"
-                x-text="copied === 'curl -fsSL https://pi.dev/install.sh | sh' ? 'Copied' : 'Copy'"></button>
+          <div class="ob-provider" x-show="modelPhase === 'ready' && (!modelsConfigured || editingProvider)"
+            x-transition.opacity.duration.250ms>
+            <div class="ob-provider-pills" role="radiogroup" aria-label="Model provider">
+              <template x-for="p in providers" :key="p.id">
+                <button type="button" class="ob-pill" role="radio"
+                  :class="{ 'is-selected': selectedProvider === p.id }"
+                  :aria-checked="selectedProvider === p.id"
+                  @click="pickProvider(p.id)" x-text="p.label"></button>
+              </template>
             </div>
-            <p class="ob-install-foot">Then run <code>pi</code> once to sign in. We'll notice when you're back.
-              <a href="https://pi.dev/" target="_blank" rel="noopener">More at pi.dev</a></p>
+
+            <div class="ob-provider-fields" x-show="selectedProvider !== 'compat'">
+              <input type="password" class="ob-input" autocomplete="off" spellcheck="false"
+                x-model="providerApiKey"
+                :placeholder="currentProvider().placeholder"
+                :aria-label="currentProvider().label + ' API key'"
+                @keydown.enter.prevent="saveProvider()">
+            </div>
+
+            <div class="ob-provider-fields ob-provider-fields--compat" x-show="selectedProvider === 'compat'">
+              <input type="url" class="ob-input" autocomplete="off" spellcheck="false"
+                x-model="compatBaseUrl" placeholder="Base URL (e.g. http://127.0.0.1:11434/v1)"
+                aria-label="OpenAI-compatible base URL" @keydown.enter.prevent="saveProvider()">
+              <div class="ob-provider-row">
+                <input type="text" class="ob-input" autocomplete="off" spellcheck="false"
+                  x-model="compatModel" placeholder="Model ID (e.g. llama3.2)"
+                  aria-label="Model ID" @keydown.enter.prevent="saveProvider()">
+                <input type="password" class="ob-input" autocomplete="off" spellcheck="false"
+                  x-model="compatApiKey" placeholder="API key (optional)"
+                  aria-label="API key" @keydown.enter.prevent="saveProvider()">
+              </div>
+            </div>
+
+            <p class="ob-note is-error" x-show="providerError" x-text="providerError" aria-live="polite"></p>
+            <div class="ob-provider-foot" x-show="modelsConfigured && editingProvider">
+              <button type="button" class="ob-link-btn" @click="cancelEditProvider()">Back to connected model</button>
+            </div>
           </div>
 
-          <div class="ob-hello" x-show="agentPhase === 'ready' && selectedAgent" :class="'is-' + hello.state"
-            x-transition.opacity.duration.300ms>
-            <p class="ob-hello-name">
-              <span class="ob-agent-logo ob-agent-logo--sm" x-html="logo(selectedAgent)"></span>
-              <span>Hylo</span>
-              <span class="ob-hello-ok" x-show="hello.state === 'ok'" x-transition.opacity>Connected</span>
-            </p>
-            <p class="ob-hello-text" x-ref="helloText" :class="{ 'is-over': helloOver }" x-show="hello.state !== 'fail'">
-              <span x-text="typed"></span><span class="ob-caret" x-show="hello.state === 'talking'"></span>
-            </p>
-            <template x-if="hello.state === 'fail'">
-              <div>
-                <p class="ob-hello-fail" x-show="selectedAgent === 'pi'">Pi is installed but didn't answer. Run
-                  <code>pi</code> in Terminal to sign in to a model, then come back.</p>
-                <p class="ob-hello-fail" x-show="selectedAgent !== 'pi'"
-                  x-text="agentLabel(selectedAgent) + ' is installed but didn\'t answer. Make sure it\'s signed in, then come back.'">
-                </p>
-                <p class="ob-hello-detail" x-show="hello.error" x-text="hello.error"></p>
-              </div>
-            </template>
+          <div class="ob-connected" x-show="modelPhase === 'ready' && modelsConfigured && !editingProvider"
+            x-transition.opacity.duration.250ms>
+            <div class="ob-model-bar">
+              <template x-if="availableModels.length > 1">
+                <select class="ob-select" x-model="selectedModel" :disabled="hello.state === 'talking' || entering"
+                  @change="onModelChange()" aria-label="Model">
+                  <template x-for="m in availableModels" :key="m.id">
+                    <option :value="m.id" x-text="m.label"></option>
+                  </template>
+                </select>
+              </template>
+              <template x-if="availableModels.length <= 1">
+                <span class="ob-model-chip" x-text="selectedModelLabel()"></span>
+              </template>
+              <button type="button" class="ob-link-btn" :disabled="entering" @click="editProvider()">Change key</button>
+            </div>
+
+            <div class="ob-hello" :class="'is-' + hello.state">
+              <p class="ob-hello-name">
+                <img class="ob-hello-mark" src="logo.png" alt="" draggable="false">
+                <span>Hylo</span>
+                <span class="ob-hello-ok" x-show="hello.state === 'ok'" x-transition.opacity>Connected</span>
+              </p>
+              <p class="ob-hello-text" x-ref="helloText" :class="{ 'is-over': helloOver }" x-show="hello.state !== 'fail'">
+                <span x-text="typed"></span><span class="ob-caret" x-show="hello.state === 'talking'"></span>
+              </p>
+              <template x-if="hello.state === 'fail'">
+                <div>
+                  <p class="ob-hello-fail">The model didn't respond. Check your API key or try another model.</p>
+                  <p class="ob-hello-detail" x-show="hello.error" x-text="hello.error"></p>
+                </div>
+              </template>
+            </div>
           </div>
         </div>
 
         <div class="ob-actions">
           <button type="button" class="ob-primary" :class="{ 'is-busy': aiBusy() }"
-            :disabled="aiBusy()" @click="primary()">
+            :disabled="aiBusy() || (showProviderForm() && !canSaveProvider())" @click="primary()">
             <span class="ob-spinner" x-show="aiBusy()"></span>
             <span x-text="primaryLabel()"></span>
           </button>

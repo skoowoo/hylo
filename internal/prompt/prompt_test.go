@@ -89,15 +89,18 @@ func TestGlobalPromptIsTheBuiltInText(t *testing.T) {
 	}
 }
 
-func TestMessageResumeSendsOnlyTheRequest(t *testing.T) {
-	full := Message("sys", "hi", "/vault", "/", false)
-	if !strings.HasPrefix(full, "# Instructions\n\nsys") || !strings.Contains(full, "directory: /vault (the vault root)") || !strings.HasSuffix(full, "# User request\n\nhi") {
+func TestInstructionsIncludeVaultAndWorkingDir(t *testing.T) {
+	full := Instructions("sys", "/vault", "/")
+	if !strings.HasPrefix(full, "# Instructions\n\nsys") || !strings.Contains(full, "directory: /vault (the vault root)") {
 		t.Fatal(full)
 	}
-	if sub := Message("sys", "hi", "/vault/_bots/_news", "/_bots/_news", false); !strings.Contains(sub, "directory: /vault/_bots/_news (vault path /_bots/_news; the vault root is /vault)") {
+	if sub := Instructions("sys", "/vault/_bots/_news", "/_bots/_news"); !strings.Contains(sub, "directory: /vault/_bots/_news (vault path /_bots/_news; the vault root is /vault)") {
 		t.Fatal(sub)
 	}
-	if got := Message("sys", "hi", "/vault", "/", true); got != "hi" {
+	if got := SystemInstructions("sys"); got != "# Instructions\n\nsys" {
+		t.Fatal(got)
+	}
+	if got := TurnContext("/vault", "/"); got != "Your working directory: /vault (the vault root)" {
 		t.Fatal(got)
 	}
 }
@@ -108,7 +111,7 @@ func TestAppsNameHowToReachThem(t *testing.T) {
 		{ID: "podwise", Name: "Podwise", About: "Podcasts.", Guidance: "Act as a curator."},
 		{ID: "weread", Name: "WeChat Reading", About: "Reading.", Skill: "weread-skills"},
 	}})
-	for _, want := range []string{"- Podwise: Podcasts. Act as a curator. Its tools run through `apps_tools` and `apps_call` with app `podwise`",
+	for _, want := range []string{"- Podwise: Podcasts. Act as a curator. Its tools run through `hylo_apps_tools` and `hylo_apps_call` with app `podwise`",
 		"- WeChat Reading: Reading. Use its skill `weread-skills`"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)
@@ -130,7 +133,7 @@ func TestEmbedShowsAWorkingBlock(t *testing.T) {
 }
 
 func TestMCPHintFindsTheTools(t *testing.T) {
-	for _, want := range []string{"mcp__hylo__", "deferred"} {
+	for _, want := range []string{"hylo_", "hylo_read", "hylo_extract_*", "`read`", "`bash`"} {
 		if !strings.Contains(mcpText, want) {
 			t.Errorf("hint missing %q", want)
 		}

@@ -74,7 +74,7 @@ dist-cli-snapshot:
 dist-cli-linux:
 	./scripts/build-linux.sh
 
-## dist-docker: build the linux/amd64 server image with Pi, tagged for GHCR (push with docker push)
+## dist-docker: build the linux/amd64 server image, tagged for GHCR (push with docker push)
 dist-docker:
 	docker buildx build --platform linux/amd64 \
 	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) --build-arg BUILD_DATE=$(BUILD_DATE) \

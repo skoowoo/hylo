@@ -33,7 +33,7 @@ type Run struct {
 	Bot string
 	// Main is set for the main bot, the user's one entry point.
 	Main bool
-	// MCP is set when Hylo's MCP tools are injected into this run.
+	// MCP is set when Hylo's vault tools are injected into this run.
 	MCP bool
 	// Agenda is set when the bot's own rounds are on, so a due agenda item wakes it.
 	Agenda bool
@@ -90,30 +90,40 @@ func System(r Run) string {
 	return strings.Join(texts, divider)
 }
 
-// Message carries instructions inline for agents without native instruction injection.
-func Message(system, request, cwd, dir string, resume bool) string {
-	if resume {
-		return request
+// SystemInstructions is the stable system prompt for a run. It belongs in
+// Axle's cached StaticPrefix, not in the per-turn reminder.
+func SystemInstructions(system string) string {
+	t := strings.TrimSpace(system)
+	if t == "" {
+		return ""
 	}
-	return Instructions(system, cwd, dir) + "# User request\n\n" + request
+	return "# Instructions\n\n" + t
+}
+
+// TurnContext is the per-run working-directory reminder. Paths change by bot
+// and vault, so this stays out of the cached system prompt.
+func TurnContext(cwd, dir string) string {
+	var sb strings.Builder
+	sb.WriteString("Your working directory: ")
+	sb.WriteString(cwd)
+	if dir == "/" {
+		sb.WriteString(" (the vault root)")
+	} else {
+		// Skills run shell commands from the root, which a bot's own folder isn't.
+		root := strings.TrimSuffix(cwd, filepath.FromSlash(dir))
+		sb.WriteString(" (vault path " + dir + "; the vault root is " + root + ")")
+	}
+	return sb.String()
 }
 
 // Instructions includes both filesystem and vault paths, which use different roots.
 func Instructions(system, cwd, dir string) string {
 	var sb strings.Builder
-	if t := strings.TrimSpace(system); t != "" {
-		sb.WriteString("# Instructions\n\n")
+	if t := SystemInstructions(system); t != "" {
 		sb.WriteString(t)
-		sb.WriteString("\n\n---\n")
+		sb.WriteString("\n\n---\n\n")
 	}
-	sb.WriteString("\nYour working directory: ")
-	sb.WriteString(cwd)
-	if dir == "/" {
-		sb.WriteString(" (the vault root)\n\n")
-	} else {
-		// Skills run shell commands from the root, which a bot's own folder isn't.
-		root := strings.TrimSuffix(cwd, filepath.FromSlash(dir))
-		sb.WriteString(" (vault path " + dir + "; the vault root is " + root + ")\n\n")
-	}
+	sb.WriteString(TurnContext(cwd, dir))
+	sb.WriteString("\n\n")
 	return sb.String()
 }

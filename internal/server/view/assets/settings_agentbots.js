@@ -4,10 +4,10 @@
       agentBotsLoading: false,
       agentBotsError: '',
       agentBotFormMode: null,
-      botSetup: { phase: 'idle', agents: [], agentId: '', model: '', hello: { state: 'idle', text: '', typed: '', error: '' }, creating: false, error: '' },
+      botSetup: { phase: 'idle', model: '', hello: { state: 'idle', text: '', typed: '', error: '' }, creating: false, error: '' },
       agentBotEditId: '',
       // Full shape up front: the hidden form footer still evaluates name.trim().
-      agentBotDraft: { name: '', description: '', agentId: '', model: '', cwd: '', main: false, systemPrompt: '', enabled: true },
+      agentBotDraft: { name: '', description: '', model: '', cwd: '', main: false, systemPrompt: '', enabled: true },
       agentBotProactive: { enabled: true, wakes_per_day: 24, active_hours: '08:00-24:00', min_gap: '20m' },
       agentBotTriggers: [],
       // Skill name → on, for the bot's working directory; applied on save.
@@ -75,33 +75,24 @@
         finally { this.agentBotsLoading = false; }
       },
 
-      // No bots yet: the same detect → hello → create the desktop onboarding
-      // runs. Hello is the proof the agent works, so a failed one creates nothing.
+      // No bots yet: check model availability → hello → create.
       async startBotSetup() {
         this.cancelSetupHello();
-        this.botSetup = { phase: 'scanning', agents: [], agentId: '', model: '', hello: { state: 'idle', text: '', typed: '', error: '' }, creating: false, error: '' };
-        await this.loadAgents(true);
-        if (this.agentsError) {
+        this.botSetup = { phase: 'scanning', model: '', hello: { state: 'idle', text: '', typed: '', error: '' }, creating: false, error: '' };
+        await this.loadModels(true);
+        if (this.modelsError) {
           this.botSetup.phase = 'error';
-          this.botSetup.error = "Couldn't look for AI agents: " + this.agentsError;
+          this.botSetup.error = "Couldn't check model configuration: " + this.modelsError;
           return;
         }
-        this.botSetup.agents = this.agents.filter(function(a) { return a.available; });
         this.botSetup.phase = 'ready';
-        if (this.botSetup.agents.length) this.pickSetupAgent(this.botSetup.agents[0].id);
       },
 
-      // Leaving the tab stops the hello's agent run; coming back starts over.
+      // Leaving the tab stops the hello run; coming back starts over.
       stopBotSetup() {
         if (this.botSetup.creating) return;
         this.cancelSetupHello();
         this.botSetup.phase = 'idle';
-      },
-
-      setupAgentLogo(a) {
-        if (!a) return '';
-        return window.__hyloAgentLogo(a.id, '/static/agents/', { glyph: 'bot-setup-glyph', dark: 'bot-setup-on-dark', light: 'bot-setup-on-light' }) ||
-          (a.name || a.id).charAt(0).toUpperCase();
       },
 
       setupTyping() {
@@ -111,7 +102,7 @@
 
       setupHelloDone() { return this.botSetup.hello.state === 'ok' && !this.setupTyping(); },
 
-      // Words are typed out at a steady pace, however the agent streams them.
+      // Words are typed out at a steady pace, however the model streams them.
       startSetupTyping() {
         const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         clearInterval(this._typeTimer);
@@ -134,19 +125,9 @@
         }
       },
 
-      // The agent's own "default" is offered once, first.
       setupModels() {
-        const models = this.agentBotModelsForAgent(this.botSetup.agentId).filter(function(m) { return m.id !== 'default'; });
+        const models = (this.modelsList || []).filter(function(m) { return m.id !== 'default'; });
         return [{ id: 'default', label: '' }].concat(models);
-      },
-
-      // Hello waits for a model, so it runs on what the bot will use.
-      pickSetupAgent(id) {
-        if (this.botSetup.creating) return;
-        this.cancelSetupHello();
-        this.botSetup.agentId = id;
-        this.botSetup.model = '';
-        this.botSetup.hello = { state: 'idle', text: '', typed: '', error: '' };
       },
 
       pickSetupModel(model) {
@@ -160,7 +141,6 @@
         this.cancelSetupHello();
         const token = this._setupToken;
         const live = () => token === this._setupToken;
-        const id = this.botSetup.agentId;
         this.botSetup.hello = { state: 'talking', text: '', typed: '', error: '' };
         const hello = this.botSetup.hello;
         this.startSetupTyping();
@@ -169,7 +149,6 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              agentId: id,
               model: this.botSetup.model,
               lang: navigator.language || '',
               now: new Date().toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' }),
@@ -190,7 +169,6 @@
                 if (ev.type === 'text_delta' && ev.delta && live()) hello.text += ev.delta;
               } catch (_) {}
             });
-            // A named "error" frame carries data; the browser's own error event doesn't.
             es.addEventListener('error', (e) => {
               if (!e.data) return;
               try { hello.error = JSON.parse(e.data).message || ''; } catch (_) {}
@@ -202,7 +180,6 @@
             });
           });
           if (!live()) return;
-          // A timed-out run may still be going.
           if (!ok) this.cancelSetupHello();
           this._setupRun = '';
           this._setupES = null;
@@ -222,12 +199,11 @@
           const r = await fetch('/api/setup/bot', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ agentId: s.agentId, model: s.model, greeting: s.hello.text.trim() }),
+            body: JSON.stringify({ model: s.model, greeting: s.hello.text.trim() }),
           });
           if (!r.ok) throw new Error((await r.text()).trim() || 'HTTP ' + r.status);
           const id = (await r.json()).mateId;
           if (!id) { s.creating = false; this.loadAgentBots(); return; }
-          // intro=1 has the new bot open the chat by writing the user a guide.
           window.location.href = '/home?type=chat&bot=' + encodeURIComponent(id) + '&intro=1';
         } catch (e) {
           s.creating = false;
@@ -245,9 +221,7 @@
       },
 
       async newAgentBot() {
-        const first = this.agents.find(function(a){ return a.available; });
-        const firstModel = (first && first.models && first.models.length) ? first.models[0].id : '';
-        this.agentBotDraft = { name: '', description: '', agentId: first ? first.id : '', model: firstModel, cwd: '', main: false, systemPrompt: '', enabled: true };
+        this.agentBotDraft = { name: '', description: '', model: '', cwd: '', main: false, systemPrompt: '', enabled: true };
         this.agentBotTriggers = [];
         this.agentBotSkills = {};
         this.agentBotApps = {};
@@ -317,17 +291,17 @@
         try {
           const [r] = await Promise.all([
             fetch('/api/mates/' + id),
-            this.agentsLoaded ? Promise.resolve() : this.loadAgents(),
+            this.modelsLoaded ? Promise.resolve() : this.loadModels(),
           ]);
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const d = await r.json();
           const m = d.mate;
           const savedModel = m.model || '';
-          const knownModels = this.agentBotModelsForAgent(m.agentId);
+          const knownModels = this.agentBotModels();
           const modelValid = !savedModel || savedModel === 'default' ||
             knownModels.length === 0 ||
             knownModels.some(function(x) { return x.id === savedModel; });
-          this.agentBotDraft = { name: m.name, description: m.description || '', agentId: m.agentId, model: modelValid ? savedModel : '', cwd: m.cwd, main: m.main, systemPrompt: m.systemPrompt || '', enabled: m.enabled };
+          this.agentBotDraft = { name: m.name, description: m.description || '', model: modelValid ? savedModel : '', cwd: m.cwd, main: m.main, systemPrompt: m.systemPrompt || '', enabled: m.enabled };
           const p = m.proactive || {};
           this.agentBotProactive = {
             enabled: p.enabled !== undefined ? !!p.enabled : true,
@@ -409,8 +383,9 @@
       agentBotMeta(m) {
         const has = function(x) { return (x.bots || []).some(function(b) { return b.id === m.id; }); };
         const count = function(n, one) { return n ? n + ' ' + one + (n === 1 ? '' : 's') : ''; };
+        const modelLabel = (m.model && m.model !== 'default') ? m.model : (this.modelsDefault || 'Default');
         return [
-          m.agentId || '—', m.model,
+          modelLabel,
           count(this.skillsList.filter(has).length, 'skill'),
           count(this.connectedApps.filter(function(a) { return !a.reconnect && has(a); }).length, 'app'),
           count(m.triggersOn || 0, 'trigger'),
@@ -590,14 +565,8 @@
         } catch (e) { this.channelError = e.message; this.cancelTelegram(); }
       },
 
-      agentBotModelsForAgent(agentId) {
-        const a = this.agents.find(function(x) { return x.id === agentId; });
-        return (a && a.models) ? a.models : [];
-      },
-
-      onAgentBotAgentChange() {
-        const models = this.agentBotModelsForAgent(this.agentBotDraft.agentId);
-        this.agentBotDraft.model = models.length ? models[0].id : '';
+      agentBotModels() {
+        return this.modelsList || [];
       },
 
       async saveAgentBot() {

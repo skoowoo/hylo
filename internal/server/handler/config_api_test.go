@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -151,5 +153,59 @@ func TestPatchWritesNothingWhenVaultPartIsInvalid(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(path); string(after) != string(before) {
 		t.Fatalf("global part was written:\n%s", after)
+	}
+}
+
+func TestConfigPatchAxleHotReloadAndSecretMask(t *testing.T) {
+	vault := t.TempDir()
+	cfg := &config.Config{Vault: config.VaultConfig{Path: vault}}
+	h, path := testConfigFile(t, cfg)
+	var callbackKey string
+	h.SetOnAxleChange(func(_ context.Context, a config.AxleConfig) {
+		callbackKey = a.DeepSeek.APIKey
+	})
+
+	rec := patchConfig(h, "127.0.0.1:9", "", `{"patch":{"axle":{"default_model":"deepseek/deepseek-flash","deepseek":{"api_key":"sk-secret-123"}}}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("patch axle: %d %s", rec.Code, rec.Body.String())
+	}
+	var resp map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp["restart_required"] != false {
+		t.Errorf("restart_required = %v, want false", resp["restart_required"])
+	}
+	if got := cfg.AxleSnapshot().DeepSeek.APIKey; got != "sk-secret-123" {
+		t.Errorf("in-memory DeepSeek.APIKey = %q, want sk-secret-123", got)
+	}
+	if callbackKey != "sk-secret-123" {
+		t.Errorf("callback DeepSeek.APIKey = %q, want sk-secret-123", callbackKey)
+	}
+	disk, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(disk), "sk-secret-123") {
+		t.Fatalf("expected persisted key in %s, err=%v", path, err)
+	}
+
+	getReq := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	getRec := httptest.NewRecorder()
+	h.Get(getRec, getReq)
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("GET /api/config: %d %s", getRec.Code, getRec.Body.String())
+	}
+	var getResp struct {
+		Values  map[string]any  `json:"values"`
+		Secrets map[string]bool `json:"secrets"`
+	}
+	if err := json.Unmarshal(getRec.Body.Bytes(), &getResp); err != nil {
+		t.Fatal(err)
+	}
+	if !getResp.Secrets["axle.deepseek.api_key"] {
+		t.Errorf("expected secrets[axle.deepseek.api_key] = true, got %+v", getResp.Secrets)
+	}
+	axleMap, _ := getResp.Values["axle"].(map[string]any)
+	dsMap, _ := axleMap["deepseek"].(map[string]any)
+	if dsMap["api_key"] != nil {
+		t.Errorf("expected masked api_key=nil, got %v", dsMap["api_key"])
 	}
 }

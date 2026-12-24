@@ -1,6 +1,6 @@
 # Triggers
 
-A trigger tells a bot when to wake and what to do. The bot does it as a turn in its own chat, and the user reads the reply as a message the bot sent on its own. `trigger_add` takes a `prompt` plus either a `schedule` or `events`, never both.
+A trigger tells a bot when to wake and what to do. The bot does it as a turn in its own chat, and the user reads the reply as a message the bot sent on its own. `hylo_trigger_add` takes a `prompt` plus either a `schedule` or `events`, never both.
 
 ## Scheduled
 

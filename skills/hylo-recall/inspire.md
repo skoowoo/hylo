@@ -6,7 +6,7 @@ Dig up ideas and material for something the user is thinking about or about to w
 
 ## Step 1 — Get the seed
 
-A topic, a question, a half-formed idea, or a draft. From a draft, take its main claims and the gaps it leaves. If the seed is just "give me something to write about", read `/_memory/_goals.md` and `/_memory/_state.md` and recent short notes (`short_list {"latest": 14}`) for what's on their mind, and start there.
+A topic, a question, a half-formed idea, or a draft. From a draft, take its main claims and the gaps it leaves. If the seed is just "give me something to write about", read `/_memory/_goals.md` and `/_memory/_state.md` and recent short notes (`hylo_short_list {"latest": 14}`) for what's on their mind, and start there.
 
 ## Step 2 — Gather from four places
 

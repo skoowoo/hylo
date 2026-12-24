@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hardhacker/hylo/internal/skills"
 )
 
 // Kind is how an app reaches its platform.
@@ -95,6 +97,7 @@ type SkillHost interface {
 	Enable(name, dir string) error
 	Disable(name, dir string) error
 	EnabledDirs(name string) []string
+	EnabledForDir(dir string) ([]skills.SkillRef, string)
 	Version(name string) string
 }
 
@@ -432,6 +435,14 @@ func (m *Manager) Connected(b Bot) []Brief {
 		}
 	}
 	return out
+}
+
+// SkillsForDir returns app skills enabled for vault directory dir and their source directory.
+func (m *Manager) SkillsForDir(dir string) ([]skills.SkillRef, string) {
+	if m.skills == nil {
+		return nil, ""
+	}
+	return m.skills.EnabledForDir(dir)
 }
 
 // SkillOwner names the app a skill name belongs to, or "": the user's own

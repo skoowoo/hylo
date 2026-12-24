@@ -7,7 +7,7 @@ description: "Every writing request: rewriting notes, short notes or this conver
 
 One entry for all writing. Pick the mode here, then read its workflow.
 
-Tools named here are Hylo's MCP tools (server `hylo`, maybe shown as `mcp__hylo__read`). If they aren't in your tool list, search your deferred tools for "hylo"; if still missing, say Hylo's tools are unavailable and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 ## Pick the mode
 
@@ -29,13 +29,13 @@ During a write session, replies (a pick, "continue", "rewrite that beat") stay i
 For revise, take the first of these that exists:
 
 1. A quote in the message: the selection chip above the composer inserts `[[note]]` + `> the selected text`. This is the most reliable snapshot.
-2. The user says "the selected part" and the message has no quote: `editor_read`'s `selection`.
+2. The user says "the selected part" and the message has no quote: `hylo_editor_read`'s `selection`.
 3. A `[[note]]` in the message: the whole note.
 4. The note open in the editor: only when they say "this one", "here".
 
 ## Rules for every mode
 
-- **Read the voice before writing a word.** `read /_memory/_voice.md` (skip if missing). It holds how the user writes (learned from their short notes), the rules they've stated, and their recurring forms. Its rules beat your own taste.
+- **Read the voice before writing a word.** `hylo_read /_memory/_voice.md` (skip if missing). It holds how the user writes (learned from their short notes), the rules they've stated, and their recurring forms. Its rules beat your own taste.
 - **Use only the material.** Don't invent facts, quotes or examples. Say what's missing instead of filling it.
 - **Don't ask where to save.** Pick a fitting top-level folder yourself, never a nested one.
 - **Forms** (weekly report, minutes, WeChat article, thread…): `references/forms.md`.

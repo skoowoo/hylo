@@ -5,7 +5,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type tagListReq struct {
@@ -53,7 +52,7 @@ type shortsOut struct {
 	Entries []client.ShortEntry `json:"entries"`
 }
 
-func registerTagTools(s *sdk.Server, c *client.Client) {
+func registerTagTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "tag_list", "Show each tag and how many notes use it.", readOnly,
 		func(_ context.Context, in tagListReq) (tagsOut, error) {
 			tags, err := notes.TagList(c, in.Limit)
@@ -67,7 +66,7 @@ func registerTagTools(s *sdk.Server, c *client.Client) {
 
 }
 
-func registerShortTools(s *sdk.Server, c *client.Client) {
+func registerShortTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "short_create", "Save a short note into today's shorts file, with text, images, or both. Pass images in `images`; never copy files into the vault yourself.", additive,
 		func(_ context.Context, in shortCreateReq) (client.ShortEntry, error) {
 			imgs, err := notes.UploadChatImages(c, in.Images)

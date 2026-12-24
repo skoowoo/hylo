@@ -5,7 +5,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type sampleReq struct {
@@ -18,7 +17,7 @@ type sampleOut struct {
 	Items []notes.SampleItem `json:"items"`
 }
 
-func registerSampleTool(s *sdk.Server, c *client.Client) {
+func registerSampleTool(s *toolRegistrar, c *client.Client) {
 	addTool(s, "sample", "Draw random candidates from raw notes, knowledge units and short entries using balanced population bands across history. Use each=6, older_than=-1 for a broad recall candidate pool, and exclude_paths for recent repeats. Results are candidates to curate, not a required reading list; dates may reflect import time.", readOnly,
 		func(_ context.Context, in sampleReq) (sampleOut, error) {
 			items, err := notes.Sample(c, notes.SampleQuery{Each: in.Each, OlderThan: in.OlderThan, ExcludePaths: in.ExcludePaths})

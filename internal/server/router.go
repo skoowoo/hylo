@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
@@ -50,6 +51,9 @@ func newRouter(
 
 	h := handler.New(logger, cfg)
 	cfgHTTP := handler.NewConfigHTTP(logger, cfg, cfgFileLoaded)
+	cfgHTTP.SetOnAxleChange(func(ctx context.Context, _ config.AxleConfig) {
+		ah.RefreshModels(ctx)
+	})
 	gh := handler.NewVault(vault)
 	sh := search.NewHandler(searchPlugin)
 	vh := view.NewView(vault, searchPlugin, cfg)
@@ -78,10 +82,7 @@ func newRouter(
 	})
 
 	mux.Handle("GET /api/live", feed)
-	mux.HandleFunc("GET /api/agents", ah.AgentsGET)
-	mux.HandleFunc("POST /api/agents/{id}/install", ah.AgentInstallPOST)
-	mux.HandleFunc("POST /api/agents/{id}/update", ah.AgentUpdatePOST)
-	mux.HandleFunc("POST /api/agents/{id}/cancel", ah.AgentInstallCancelPOST)
+	mux.HandleFunc("GET /api/models", ah.ModelsGET)
 	mux.HandleFunc("POST /api/chat", ah.ChatPOST)
 	mux.HandleFunc("POST /api/chat/uploads", ah.ChatUploadPOST)
 	mux.HandleFunc("GET /api/chat/uploads/{id}", ah.ChatUploadGET)
@@ -181,7 +182,10 @@ func newRouter(
 	mux.HandleFunc("GET /api/editor/agent", editorBus.StreamSSE)
 	mux.HandleFunc("POST /api/editor/agent/ack", editorBus.AckPOST)
 	mux.HandleFunc("POST /api/editor/agent/focus", editorBus.FocusPOST)
-	mux.Handle("/mcp", hylomcp.NewHandler(client.NewInProcess(mux), hylomcp.WithEditorBus(editorBus)))
+	inProcClient := client.NewInProcess(mux)
+	ah.SetInProcessClient(inProcClient)
+	ah.SetProxy(proxy)
+	mux.Handle("/mcp", hylomcp.NewHandler(inProcClient, hylomcp.WithEditorBus(editorBus)))
 
 	// Website routes
 	mux.HandleFunc("GET /notes/search", vh.SearchResults)

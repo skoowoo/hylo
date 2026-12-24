@@ -87,7 +87,7 @@ test('phase, cancel, and cursor finisher', async function () {
   global.fetch = async function (url, opts) {
     var u = String(url);
     if (u === '/api/mates') {
-      return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'cursor-agent' }] });
+      return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     }
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u.indexOf('/api/conversations?') === 0) {
@@ -148,7 +148,7 @@ test('phase, cancel, and cursor finisher', async function () {
     assert.equal(done.stoppingId, '');
     var assistant = done.messages[done.messages.length - 1];
     assert.equal(assistant.status, 'succeeded');
-    assert.equal(assistant.segments[assistant.segments.length - 1].content, 'from-db');
+    assert.equal(assistant.segments[assistant.segments.length - 1].content, 'Hi');
     assert.equal(assistant.copied, undefined);
     assert.equal(assistant.stopping, undefined);
     assert.deepEqual(toasts, []);
@@ -170,7 +170,7 @@ test('another bot opens and sends while one is still answering, and its reply la
   var chatBodies = [];
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi' }, { id: 'm2', name: 'Bo', enabled: true, agentId: 'pi' }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }, { id: 'm2', name: 'Bo', enabled: true }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u === '/api/conversations?mateId=m1') return jsonResponse(200, { conversations: [{ id: 'c1' }], activeId: 'c1' });
     if (u === '/api/conversations?mateId=m2') return jsonResponse(200, { conversations: [{ id: 'c2' }], activeId: 'c2' });
@@ -248,7 +248,7 @@ test('retry of a failed wake resends it as a wake, in the chat', async function 
   global.fetch = async function (url, opts) {
     var u = String(url);
     if (u === '/api/mates') {
-      return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'claude' }] });
+      return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     }
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u.indexOf('/api/conversations?') === 0) {
@@ -260,7 +260,7 @@ test('retry of a failed wake resends it as a wake, in the chat', async function 
           { id: 'w1', role: 'wake', content: 'Update my memory.', triggerEvent: 'scheduled', triggerId: 't1', triggerName: 'Memory', triggerSchedule: 'daily 09:00', createdAt: 1 },
           {
             id: 'a1', role: 'assistant', status: 'failed', triggerEvent: 'scheduled', triggerId: 't1',
-            content: '', mateId: 'm1', agentId: 'claude', updatedAt: 2,
+            content: '', mateId: 'm1', updatedAt: 2,
           },
         ],
       });
@@ -312,7 +312,7 @@ test('retry fetches the prompt when it sits on a page not loaded yet', async fun
   var promptFetches = [];
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'claude' }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u.indexOf('/api/conversations?') === 0) return jsonResponse(200, { conversations: [{ id: 'c1' }], activeId: 'c1' });
     if (u.indexOf('/api/conversations/c1?limit=1&before=a1') === 0) {
@@ -376,8 +376,8 @@ test('a bot removed anywhere moves the chat to the next one', async function () 
   var listeners = {};
   global.__hyloLive = { on: function (topic, fn) { listeners[topic] = fn; } };
   var mates = [
-    { id: 'm1', name: 'Hylo', enabled: true, agentId: 'pi' },
-    { id: 'm2', name: 'Ada', enabled: true, agentId: 'pi' },
+    { id: 'm1', name: 'Hylo', enabled: true },
+    { id: 'm2', name: 'Ada', enabled: true },
   ];
   global.fetch = async function (url) {
     var u = String(url);
@@ -407,7 +407,7 @@ test('a bot removed anywhere moves the chat to the next one', async function () 
     assert.deepEqual(shown, []);
     assert.equal(kernel.mateId(), '');
 
-    mates.push({ id: 'm3', name: 'Hylo', enabled: true, agentId: 'pi' });
+    mates.push({ id: 'm3', name: 'Hylo', enabled: true });
     await listeners.bots([{ topic: 'bots', op: 'change' }]);
     assert.equal(kernel.mateId(), 'm3');
   } finally {
@@ -431,7 +431,7 @@ test('a wake reply shows only once it is done, so a silent one never appears', a
   var unread = 1;
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi', unread: unread }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, unread: unread }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u === '/api/mates/m1/seen') { seen.push(JSON.parse(opts.body).ids); unread = 0; return jsonResponse(200, { unread: 0 }); }
     if (u.indexOf('/api/conversations?') === 0) return jsonResponse(200, { conversations: [{ id: 'c1' }], activeId: 'c1' });
@@ -498,7 +498,7 @@ test('a reply is read only once its row is in view of a window in front', async 
   }
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi', unread: unread() }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, unread: unread() }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u === '/api/mates/m1/seen') {
       var ids = JSON.parse(opts.body).ids;
@@ -587,7 +587,7 @@ test('a chat change pulls the transcript, and a hidden tab waits to be shown', a
   var extra = false;
   global.fetch = async function (url) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi' }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u.indexOf('/api/conversations?') === 0) return jsonResponse(200, { conversations: [{ id: 'c1' }], activeId: 'c1' });
     if (u.indexOf('since=') >= 0) {
@@ -649,7 +649,7 @@ test('the changes from a turn this page streamed to its end pull nothing; a drop
   var drop = false;
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi' }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u.indexOf('/api/conversations?') === 0) return jsonResponse(200, { conversations: [{ id: 'c1' }], activeId: 'c1' });
     if (u.indexOf('since=') >= 0) { since++; return jsonResponse(200, { messages: [] }); }
@@ -710,7 +710,7 @@ test('a new chat waits for its first message, and any chat can be opened again',
   };
   global.fetch = async function (url, opts) {
     var u = String(url);
-    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true, agentId: 'pi' }] });
+    if (u === '/api/mates') return jsonResponse(200, { mates: [{ id: 'm1', name: 'Ada', enabled: true }] });
     if (u === '/api/mate-events') return jsonResponse(200, { events: [] });
     if (u === '/api/mates/m1/conversation') {
       active = JSON.parse(opts.body).conversationId;

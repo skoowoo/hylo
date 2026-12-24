@@ -9,7 +9,6 @@ import (
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/editorbus"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type editorTypeReq struct {
@@ -115,7 +114,7 @@ func dispatch(ctx context.Context, bus *editorbus.Bus, op editorbus.Op) (editorb
 	return res, nil
 }
 
-func registerEditorTools(s *sdk.Server, c *client.Client, bus *editorbus.Bus) {
+func registerEditorTools(s *toolRegistrar, c *client.Client, bus *editorbus.Bus) {
 	addTool(s, "editor_type",
 		"Type markdown into a note inside the user's open editor, character by character, as if they were typing. "+
 			"Prefer it over create/append for writing the user is there to see. "+

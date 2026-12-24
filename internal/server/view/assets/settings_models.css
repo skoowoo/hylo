@@ -1,0 +1,18 @@
+    /* ── Models tab ───────────────────────────────────────────── */
+    .models-status-note {
+      display: inline-flex; align-items: center; gap: var(--space-xs);
+    }
+    .models-providers {
+      display: flex; flex-wrap: wrap; gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .models-provider-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--r-full);
+      background: var(--surface-soft);
+      border: var(--bd-w) solid var(--line-hair);
+      font-size: var(--text-xs);
+      color: var(--muted);
+    }
+    .models-provider-pill.is-on { color: var(--fg); }

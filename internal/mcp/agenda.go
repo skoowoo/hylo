@@ -5,7 +5,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/mate"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type agendaAddReq struct {
@@ -23,7 +22,7 @@ type agendaOut struct {
 
 // registerAgendaTools gives the main bot an agenda of its own: promises and
 // follow-ups that its rounds (internal/pulse) look at, and wake it for when due.
-func registerAgendaTools(s *sdk.Server, c *client.Client) {
+func registerAgendaTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "agenda_list", "List your open agenda items: what you mean to do or follow up on.", readOnly,
 		func(ctx context.Context, _ noReq) (agendaOut, error) {
 			items, err := c.Agenda(runFrom(ctx))

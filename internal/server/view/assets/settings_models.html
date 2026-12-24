@@ -1,0 +1,46 @@
+{{/* Models tab: configure LLM providers and default model for the built-in AI engine. */}}
+          <div class="settings-page" x-show="tab === 'models'">
+            <div class="settings-body">
+              <div class="settings-toolbar">
+                <span class="settings-toolbar-note models-status-note">
+                  <span class="dot" :class="modelsAvailable ? 'dot--on' : 'dot--off'"></span>
+                  <span x-text="modelsSummaryText()"></span>
+                </span>
+                <div class="settings-toolbar-end">
+{{template "toolbar-refresh" (dict "Loading" `modelsLoading` "Click" `loadModels(true)` "Busy" `Checking…`)}}
+                </div>
+              </div>
+              <div class="models-providers" x-show="modelsProviders.length">
+                <template x-for="p in modelsProviders" :key="p.id">
+                  <span class="models-provider-pill" :class="{'is-on': p.configured}">
+                    <span class="dot" :class="p.configured ? 'dot--on' : 'dot--off'"></span>
+                    <span x-text="p.label"></span>
+                  </span>
+                </template>
+              </div>
+              <p class="settings-intro">Configure API keys or endpoints for your model providers. Changes apply immediately without restarting the server.</p>
+              <div class="settings-status" x-show="cfgLoading">Loading configuration…</div>
+              <div class="settings-status settings-status--err" x-show="(cfgError || modelsError) && !cfgLoading" x-text="'Error: ' + (cfgError || modelsError)"></div>
+              <div class="settings-list" x-show="!cfgLoading && !cfgError">
+                <template x-for="field in fieldsForSection('axle')" :key="field.key">
+{{template "cfg-field"}}
+                </template>
+              </div>
+            </div>
+            <div class="settings-foot" x-show="!cfgLoading && !cfgError">
+              <div class="settings-foot-status">
+                <span class="settings-msg settings-msg--ok" x-show="axleSaveOk && !axleHasDirty">Saved</span>
+                <span class="settings-msg settings-msg--err" x-show="axleSaveError" x-text="axleSaveError"></span>
+                <span class="badge" x-show="axleHasDirty"
+                      x-text="axleDirtyKeys().length + ' unsaved change' + (axleDirtyKeys().length !== 1 ? 's' : '')"></span>
+                <span class="settings-msg" x-show="!axleHasDirty && !axleSaveOk && !axleSaveError">
+                  Empty provider fields fall back to DEEPSEEK_API_KEY and the other standard provider environment variables.
+                </span>
+              </div>
+              <button type="button" class="btn-outline" x-show="axleHasDirty" @click="discardAxleConfig()">Discard</button>
+              <button type="button" class="btn-solid"
+                      @click="saveAxleConfig()"
+                      :disabled="!axleHasDirty || axleSaving"
+                      x-text="axleSaving ? 'Saving…' : 'Save'"></button>
+            </div>
+          </div>

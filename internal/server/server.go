@@ -65,7 +65,6 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 	feed := live.NewFeed()
 	skillsMgr := skills.Open(vault.Root())
 	skillsMgr.SyncBuiltins(logger)
-	skillsMgr.LinkEnabled(logger)
 	skillsMgr.SetOnChange(feed.Notify(live.TopicSkills))
 
 	mgr := plugin.NewManager(logger)
@@ -166,11 +165,11 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 		mgr.Dispatch(e)
 	})
 
-	agentCache := agent.NewAgentCache(0, nil)
-	agentCache.WarmUp()
-	ah := handler.NewAgentAPI(logger, cfg, vault, agent.NewHub(), mateStore, agentCache)
+	modelCache := agent.NewModelCache(cfg.AxleSnapshot)
+	ah := handler.NewAgentAPI(logger, cfg, vault, agent.NewHub(), mateStore, modelCache)
 	runsCtx, endRuns := context.WithCancel(context.Background())
 	ah.SetLifetime(runsCtx)
+	ah.SetSkills(skillsMgr)
 	if appsMgr != nil {
 		ah.SetApps(appsMgr)
 	}
@@ -232,7 +231,6 @@ func openApps(root string, ms *mate.Store, proxy config.Proxy, feed *live.Feed, 
 	dir := filepath.Join(home, ".hylo", "apps")
 	sk := skills.OpenAt(filepath.Join(dir, "skills"), root, filepath.Join(root, ".hylo", "app_skills.json"))
 	sk.SetOnChange(feed.Notify(live.TopicApps))
-	sk.LinkEnabled(logger)
 	m, err := apps.New(apps.Options{
 		Dir:       dir,
 		StateFile: filepath.Join(root, ".hylo", "apps.json"),

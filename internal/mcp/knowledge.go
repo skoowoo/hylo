@@ -5,7 +5,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type knowledgeListReq struct {
@@ -21,7 +20,7 @@ type indexesOut struct {
 	Indexes []notes.IndexEntry `json:"indexes"`
 }
 
-func registerKnowledgeTools(s *sdk.Server, c *client.Client) {
+func registerKnowledgeTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "knowledge_list", "List knowledge notes and index notes, most recently updated first.", readOnly,
 		func(_ context.Context, in knowledgeListReq) (notesOut, error) {
 			entries, err := notes.List(c, notes.ListQuery{

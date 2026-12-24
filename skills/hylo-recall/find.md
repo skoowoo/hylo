@@ -19,10 +19,10 @@ For a piece of content, first pull 3–8 search phrases from it: its entities an
 
 Search in the order your instructions give, and don't stop at the first hits:
 
-- Run `search` and `knowledge_search` with several phrasings: synonyms, the other language the vault uses, the names of people or projects involved. Use `field: "tag"` when a tag fits.
+- Run `hylo_search` and `hylo_knowledge_search` with several phrasings: synonyms, the other language the vault uses, the names of people or projects involved. Use `field: "tag"` when a tag fits.
 - Don't filter by date unless they asked for a period. Rank by fit, not by how recent it is.
 - Follow `source_notes` and links one hop out; old notes often sit behind a unit that was compiled from them.
-- Read only enough of each hit to know it fits: `extract_outline`, then `extract_section`, or the `search` snippet.
+- Read only enough of each hit to know it fits: `hylo_extract_outline`, then `hylo_extract_section`, or the `hylo_search` snippet.
 
 Note each unit's `perspective`, and each note's date (frontmatter `date`, a date in its name, or when it was created).
 

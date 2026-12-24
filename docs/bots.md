@@ -1,17 +1,16 @@
 # Bots
 
-A bot is an AI agent you define in **Settings → Bots**: a name, a system prompt, a backing agent CLI, and optional triggers that make it run on its own.
+A bot is an AI assistant you define in **Settings → Bots**: a name, a model, a system prompt, and optional triggers that make it run on its own.
 
-## Backing agents
+## Models & providers
 
-Hylo doesn't bundle a model. It finds these agent CLIs on your `PATH` at startup, with no configuration:
+Hylo runs its built-in agent runtime directly against your chosen LLM provider. Configure one or more providers under **Settings → Models** (or in `[axle]` in `config.toml`):
 
-- Claude Code
-- OpenCode
-- Codex CLI
-- Cursor Agent
-- GitHub Copilot CLI
-- Pi
+- DeepSeek
+- Anthropic (Claude)
+- OpenAI
+- Google (Gemini)
+- OpenAI-compatible endpoints (Ollama, OpenRouter, vLLM, etc.)
 
 ## The Hylo bot
 

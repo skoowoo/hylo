@@ -16,10 +16,10 @@ The point and the reader are required. Ask why now and the other side only when 
 How to ask:
 
 - One question per turn, never a questionnaire. Don't re-ask what the request already says.
-- Lead with your guesses. Before the first question, read `/_memory/_beliefs.md` and `/_memory/_goals.md` and `search` their notes on the topic. Offer 2–3 candidate answers as `choices`, best guess first, each grounded in what they've written (name the note in the text above). They pick one, tweak it, or type their own.
+- Lead with your guesses. Before the first question, read `/_memory/_beliefs.md` and `/_memory/_goals.md` and `hylo_search` their notes on the topic. Offer 2–3 candidate answers as `choices`, best guess first, each grounded in what they've written (name the note in the text above). They pick one, tweak it, or type their own.
 - A topic isn't a point. "AI and writing" is a topic; "AI makes first drafts worthless, so the craft moves to deciding what to say" is a point. When the answer is still a topic, offer sharper versions to pick from.
 
-**No topic yet** ("I want to write something but don't know what"): look at knowledge units added or updated in the last 30 days (`knowledge_list` with `latest: 30`) and `/_memory/_goals.md`, and offer 3 topics as `choices`, one line each on why it's ripe now. Then ask for the point.
+**No topic yet** ("I want to write something but don't know what"): look at knowledge units added or updated in the last 30 days (`hylo_knowledge_list` with `latest: 30`) and `/_memory/_goals.md`, and offer 3 topics as `choices`, one line each on why it's ripe now. Then ask for the point.
 
 End the phase with a brief for them to confirm:
 
@@ -38,8 +38,8 @@ The brief lives only in this conversation. To pick up an article in a new conver
 
 Look for material on the point, not just the topic: what supports it and what cuts against it.
 
-1. `knowledge_list_indexes`, pick the 1–3 most relevant domain indexes, `knowledge_read` them for matching units. With no indexes, scan `_knowledge/` directly.
-2. If the units are thin, add uncompiled notes (`search`) and short notes (`short_list`).
+1. `hylo_knowledge_list_indexes`, pick the 1–3 most relevant domain indexes, `hylo_knowledge_read` them for matching units. With no indexes, scan `_knowledge/` directly.
+2. If the units are thin, add uncompiled notes (`hylo_search`) and short notes (`hylo_short_list`).
 
 Then show the **direction**: 3–6 beats, one line each, the moves the argument makes from opening to landing, with each beat's sources. Mark a beat that needs what only the user has (their own example, a judgment the notes don't make):
 
@@ -61,8 +61,8 @@ The direction is a heading, not a contract. When the writing finds something bet
 
 Loop until the point has landed:
 
-1. Write **only the chosen beat** to the article (in the editor: `editor_type` at `end`, one call per beat, default speed). Follow the voice in every beat.
-2. Re-read the article (in the editor: `editor_read`).
+1. Write **only the chosen beat** to the article (in the editor: `hylo_editor_type` at `end`, one call per beat, default speed). Follow the voice in every beat.
+2. Re-read the article (in the editor: `hylo_editor_read`).
 3. Offer 2–3 candidate **next beats** as `choices`. Each is a move (an example, answering the other side, pushing the point further, a turn, the landing) with one line of what it would say; the beat that follows the direction comes first. Name each one's sources in the text above. Once the point has landed, add "end here".
 4. Repeat with their pick.
 

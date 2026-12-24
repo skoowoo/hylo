@@ -10,13 +10,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// Run is one agent chat execution (mirrors open-design daemon run shape).
+// Run is one bot chat execution.
 type Run struct {
 	mu             sync.Mutex
 	ID             string
-	ProjectID      string
 	ConversationID string
-	AgentID        string
 	Status         string
 	CreatedAt      int64
 	UpdatedAt      int64
@@ -57,9 +55,7 @@ func (h *Hub) CreateRun(meta map[string]string) *Run {
 	now := time.Now().UnixMilli()
 	r := &Run{ID: id, Status: "queued", CreatedAt: now, UpdatedAt: now}
 	if meta != nil {
-		r.ProjectID = meta["projectId"]
 		r.ConversationID = meta["conversationId"]
-		r.AgentID = meta["agentId"]
 	}
 	h.runs[id] = r
 	return r
@@ -287,9 +283,7 @@ func (r *Run) StatusJSON() map[string]any {
 	defer r.mu.Unlock()
 	return map[string]any{
 		"id":             r.ID,
-		"projectId":      r.ProjectID,
 		"conversationId": r.ConversationID,
-		"agentId":        r.AgentID,
 		"status":         r.Status,
 		"createdAt":      r.CreatedAt,
 		"updatedAt":      r.UpdatedAt,

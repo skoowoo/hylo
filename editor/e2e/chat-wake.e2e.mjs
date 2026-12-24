@@ -42,7 +42,7 @@ function stub() {
   let t0 = Date.now() - 3600e3;
   for (let i = 0; i < 30; i++) {
     T.db.push({ id: 'u' + i, role: 'user', content: '第 ' + i + ' 个问题', createdAt: iso(t0), updatedAt: iso(t0) });
-    T.db.push({ id: 'a' + i, role: 'assistant', mateId: 'm1', agentId: 'claude', status: 'succeeded', createdAt: iso(t0 + 1), updatedAt: iso(t0 + 1),
+    T.db.push({ id: 'a' + i, role: 'assistant', mateId: 'm1', status: 'succeeded', createdAt: iso(t0 + 1), updatedAt: iso(t0 + 1),
       content: '回答 ' + i + '：这是一段足够长的回复，好让整个对话超过一屏，可以向上滚动阅读。'.repeat(2) });
     t0 += 1000;
   }
@@ -50,7 +50,7 @@ function stub() {
   window.fetch = async (input, init) => {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
     switch (u.pathname) {
-      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Recall', enabled: true, agentId: 'claude' }] });
+      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Recall', enabled: true }] });
       case '/api/mate-events': return json({ events: [{ type: 'scheduled', label: 'Scheduled', vars: [] }] });
       case '/api/mates/m1/seen': return json({ ok: true });
       case '/api/conversations': return json({ conversations: [{ id: 'c1' }], activeId: 'c1' });
@@ -106,7 +106,7 @@ async function open(page) {
 function wakeStarts(id) {
   const T = window.__T, at = new Date().toISOString();
   T.db.push({ id: 'w' + id, role: 'wake', content: 'TASK', triggerEvent: 'scheduled', triggerId: 't1', triggerName: 'Weekly review', triggerSchedule: 'weekly mon 09:00', createdAt: at, updatedAt: at });
-  T.db.push({ id: 'r' + id, role: 'assistant', mateId: 'm1', agentId: 'claude', status: 'running', triggerEvent: 'scheduled', triggerId: 't1', content: '', createdAt: at, updatedAt: at });
+  T.db.push({ id: 'r' + id, role: 'assistant', mateId: 'm1', status: 'running', triggerEvent: 'scheduled', triggerId: 't1', content: '', createdAt: at, updatedAt: at });
 }
 
 const since = (T, t) => T.frames.filter((f) => f.t > t);
@@ -226,7 +226,7 @@ test("a reply from the bot's own rounds names no trigger it could open", async (
     await page.evaluate((reply) => {
       const T = window.__T, at = new Date().toISOString();
       T.db.push({ id: 'w4', role: 'wake', content: 'BRIEF', triggerEvent: 'pulse', createdAt: at, updatedAt: at });
-      T.db.push({ id: 'r4', role: 'assistant', mateId: 'm1', agentId: 'claude', status: 'succeeded', triggerEvent: 'pulse', content: reply, createdAt: at, updatedAt: at });
+      T.db.push({ id: 'r4', role: 'assistant', mateId: 'm1', status: 'succeeded', triggerEvent: 'pulse', content: reply, createdAt: at, updatedAt: at });
       T.live.chat([{ topic: 'chat', op: 'wake', data: { mateId: 'm1', wakeId: 'w4', replyId: 'r4', status: 'succeeded', silent: false } }]);
     }, REPLY);
     await page.waitForSelector('.msg-wake-source[title]');

@@ -2,12 +2,13 @@
     const ctrl = {
       isDesktop: !!window.hyloDesktop,
       tab: 'appearance',
-      agents: [],
-      agentsLoading: false,
-      agentsError: '',
-      agentsLoaded: false,
-      agentsFromCache: false,
-      agentsCachedAt: 0,
+      modelsAvailable: false,
+      modelsDefault: '',
+      modelsProviders: [],
+      modelsList: [],
+      modelsLoading: false,
+      modelsError: '',
+      modelsLoaded: false,
       // The open detail view of the current tab, which titles the pane header and
       // gets its back button; null on a tab's own list.
       detailView() {
@@ -32,7 +33,7 @@
           const id = (e.detail && e.detail.id) || '';
           if (id) this.requestSwitch(id);
         });
-        // Bots and skills change from anywhere (an agent, another window): keep an open tab current.
+        // Bots and skills change from anywhere (a bot, another window): keep an open tab current.
         if (window.__hyloLive) {
           __hyloLive.on('bots', () => {
             if (!(Alpine.store('settingsModal').open && this.tab === 'agent-bots' && this.botSetup.phase === 'idle')) return;
@@ -88,47 +89,42 @@
         }
         else if (tab === 'agent-bots') {
           this.loadAgentBots();
-          if (!this.agentsLoaded) this.loadAgents();
+          if (!this.modelsLoaded) this.loadModels();
           if (!this.agentBotEventDefs.length) this.loadAgentBotEvents();
+        }
+        else if (tab === 'models') {
+          if (!this.schema.length && !this.cfgLoading) this.loadConfig();
+          this.loadModels();
         }
         else if (tab === 'skills') this.loadSkills();
         else if (tab === 'apps') this.loadApps(true);
-        else if (tab === 'agents') { if (!this.agentsLoaded) this.loadAgents(); }
         else if (tab === 'notifications') this.loadNotifySettings();
       },
 
-      async loadAgents(force = false) {
-        // Reuse the in-flight promise so a concurrent openAgentBotEdit call doesn't
-        // issue a second request while the first is still pending.
-        if (!force && this._agentsLoadPromise) return this._agentsLoadPromise;
-        this.agentsLoading = true;
-        this.agentsError = '';
+      async loadModels(force = false) {
+        if (!force && this._modelsLoadPromise) return this._modelsLoadPromise;
+        this.modelsLoading = true;
+        this.modelsError = '';
         const p = (async () => {
           try {
-            const url = force ? '/api/agents?force=true' : '/api/agents';
+            const url = force ? '/api/models?force=true' : '/api/models';
             const r = await fetch(url);
             if (!r.ok) throw new Error('HTTP ' + r.status);
             const d = await r.json();
-            this.agents = d.agents || [];
-            if (this.syncAgentJobs) this.syncAgentJobs(d.jobs || {});
-            this.agentsFromCache = d.fromCache || false;
-            this.agentsCachedAt = d.fetchedAt || 0;
-            this.agentsLoaded = true;
-          } catch (e) { this.agentsError = e.message; }
-          finally { this.agentsLoading = false; this._agentsLoadPromise = null; }
+            this.modelsAvailable = !!d.available;
+            this.modelsDefault = d.defaultModel || '';
+            this.modelsProviders = d.providers || [];
+            this.modelsList = d.models || [];
+            this.modelsLoaded = true;
+          } catch (e) { this.modelsError = e.message; }
+          finally { this.modelsLoading = false; this._modelsLoadPromise = null; }
         })();
-        this._agentsLoadPromise = p;
+        this._modelsLoadPromise = p;
         return p;
       },
-
-      get sortedAgents() {
-        const rank = (a) => a.available ? (a.updateAvailable ? 2 : 1) : 0;
-        return [...this.agents].sort((a, b) => rank(b) - rank(a));
-      },
-
     };
     // Each tab contributes its members; copying descriptors keeps their getters live.
-    for (const tab of [settingsAppearanceTab, settingsServerTab, settingsAgentCLITab, settingsNotificationsTab,
+    for (const tab of [settingsAppearanceTab, settingsServerTab, settingsModelsTab, settingsNotificationsTab,
       settingsShortcutsTab, settingsAgentBotsTab, settingsSkillsTab, settingsAppsTab]) {
       Object.defineProperties(ctrl, Object.getOwnPropertyDescriptors(tab()));
     }

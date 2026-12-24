@@ -6,7 +6,6 @@ import (
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/mate"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type botIDReq struct {
@@ -137,7 +136,7 @@ func toBotOut(m *mate.Mate) botOut {
 }
 
 // registerBotTools exposes agent bots, their triggers and the skills they run.
-func registerBotTools(s *sdk.Server, c *client.Client) {
+func registerBotTools(s *toolRegistrar, c *client.Client) {
 	addTool(s, "bot_list", "List agent bots with how many triggers each has, how many messages they sent on their own that the user hasn't opened, and when they were last active.", readOnly,
 		func(_ context.Context, _ noReq) (botsOut, error) {
 			bots, err := c.Bots()

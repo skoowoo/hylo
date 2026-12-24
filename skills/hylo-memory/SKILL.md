@@ -7,7 +7,7 @@ description: "Keeps the user's personal memory under /_memory/: extracts it from
 
 Two jobs: **extract** memories from recent notes and bot conversations into eight files under `/_memory/` (Steps 1–5), or **record one fact** the user just told you (last section). Both use the file format and update rules in Step 4. Items not reinforced fade, then go.
 
-Tools named here are Hylo's MCP tools (server `hylo`, maybe shown as `mcp__hylo__read`). If they aren't in your tool list, search your deferred tools for "hylo"; if still missing, say Hylo's tools are unavailable and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 **Extraction runs to the end without stopping or asking**, often woken by a trigger with nobody there to answer. Speak only in Step 5.
 
@@ -15,7 +15,7 @@ Inputs, both optional: a self-introduction in the request (name, role, projects)
 
 ## Step 1 — Run mode and author profile
 
-`read /_memory/_identity.md`. Missing: first run, `scan_window = 90` days. Present: `scan_window = 2`. Note today's date and calculate `chat_since` once as the local `YYYY-MM-DD HH:MM` at the start of the scan window. Use source dates for evidence; today is only the decay evaluation date.
+`hylo_read /_memory/_identity.md`. Missing: first run, `scan_window = 90` days. Present: `scan_window = 2`. Note today's date and calculate `chat_since` once as the local `YYYY-MM-DD HH:MM` at the start of the scan window. Use source dates for evidence; today is only the decay evaluation date.
 
 Build an **author profile** from `_identity.md`, `_goals.md` and any self-introduction: name and aliases, projects or products they run (these may show up as vault folders or unit titles), roles, people in their personal life. Step 3 uses it to tell their own material from external.
 
@@ -24,12 +24,12 @@ Build an **author profile** from `_identity.md`, `_goals.md` and any self-introd
 In parallel:
 
 ```
-short_list {"latest": <scan_window>, "limit": 100}
-knowledge_list {"kind": "knowledge", "latest": <scan_window>, "limit": 50}
-bot_list {}
+hylo_short_list {"latest": <scan_window>, "limit": 100}
+hylo_knowledge_list {"kind": "knowledge", "latest": <scan_window>, "limit": 50}
+hylo_bot_list {}
 ```
 
-Plus `list {"path": "<path>", "latest": <scan_window>}` per extra path. For every bot, including the main bot and disabled bots, call `bot_chat {"bot_id": "<id>", "since": "<chat_since>", "limit": 50}`. This mode reads all retained conversations with a `chatId` on each message. User text is complete; bot replies are capped at 4000 characters and marked `truncated: true` when shortened. Do not infer missing options or conclusions from a truncated reply; skip claims that need the missing context. While `hasMore`, pass the first message's ID as `before`, keeping `since` fixed. Group messages by `chatId` and read each conversation in order, joining context across pages. Deleted conversations are simply unavailable; do not reconstruct them.
+Plus `hylo_list {"path": "<path>", "latest": <scan_window>}` per extra path. For every bot, including the main bot and disabled bots, call `hylo_bot_chat {"bot_id": "<id>", "since": "<chat_since>", "limit": 50}`. This mode reads all retained conversations with a `chatId` on each message. User text is complete; bot replies are capped at 4000 characters and marked `truncated: true` when shortened. Do not infer missing options or conclusions from a truncated reply; skip claims that need the missing context. While `hasMore`, pass the first message's ID as `before`, keeping `since` fixed. Group messages by `chatId` and read each conversation in order, joining context across pages. Deleted conversations are simply unavailable; do not reconstruct them.
 
 If all sources are empty, go to Step 4 (decay still runs).
 
@@ -55,7 +55,7 @@ Check authorship for every source, including short notes and extra paths. Skip u
 
 ## Step 4 — Update the files
 
-Read every existing memory file, apply the rules below with the new evidence, and write each file that changed: `create` for a new one, `create` + `force` to overwrite.
+Read every existing memory file, apply the rules below with the new evidence, and write each file that changed: `hylo_create` for a new one, `hylo_create` + `force` to overwrite.
 
 ```markdown
 ---

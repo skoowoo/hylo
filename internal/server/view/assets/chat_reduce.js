@@ -53,7 +53,7 @@
         }
         out.push({
           id: m.id,
-          role: 'assistant', agentId: m.agentId, agentBotId: m.mateId,
+          role: 'assistant', agentBotId: m.mateId,
           content: m.content || '',
           triggerEvent: m.triggerEvent || '',
           triggerId: m.triggerId || '',
@@ -117,8 +117,7 @@
   // rather than only which tool ran.
   function toolArg(input) {
     if (!input || typeof input !== 'object') return '';
-    var p = input.file_path || input.path || input.filePath;
-    if (!p && input.__notes && input.__notes[0]) p = input.__notes[0].path;
+    var p = input.path || input.file_path || input.filePath;
     if (p) return shortPath(p);
     var v = input.pattern || input.query || input.url || input.command || input.description || input.prompt;
     return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 120) : '';

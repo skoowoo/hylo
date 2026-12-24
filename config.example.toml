@@ -21,6 +21,22 @@ path = "~/Documents/Hylo Vault"
 level = "info"  # debug | info | warn | error
 format = "text" # text | json
 
+# Embedded Axle agent model providers (also editable in Settings -> Models).
+# [axle]
+# default_model = "deepseek/deepseek-flash"
+# [axle.deepseek]
+# api_key = ""
+# [axle.anthropic]
+# api_key = ""
+# [axle.openai]
+# api_key = ""
+# [axle.google]
+# api_key = ""
+# [axle.compat]
+# base_url = "http://127.0.0.1:11434/v1"
+# api_key = ""
+# model = "llama3.2"
+
 # Search, git sync, and the bot's own rounds belong to one vault. They live in
 # <vault>/.hylo/config.toml. This file is the install: where the server listens
 # and which vault it opens. The global system prompt is built in.

@@ -23,7 +23,7 @@ const (
 
 // hyloBot compiles notes, curates knowledge and keeps memory. Chat apps connect on the bot
 // itself and join its chat. Reviews are a Recall bot's job, which hylo-setup offers.
-func hyloBot(agentID, model string) (*mate.Mate, []mate.MateTrigger) {
+func hyloBot(model string) (*mate.Mate, []mate.MateTrigger) {
 	if model == "" {
 		model = "default"
 	}
@@ -40,7 +40,6 @@ func hyloBot(agentID, model string) (*mate.Mate, []mate.MateTrigger) {
 	m := &mate.Mate{
 		Name:        hyloBotName,
 		Description: hyloBotDescription,
-		AgentID:     agentID,
 		Model:       model,
 		Main:        true,
 		Enabled:     true,
@@ -105,19 +104,18 @@ func ago(at, now time.Time) string {
 	return fmt.Sprintf("%d years ago", days/365)
 }
 
-// SetupHelloPOST handles POST /api/setup/hello: starts the agent's first words
+// SetupHelloPOST handles POST /api/setup/hello: starts the bot's first words
 // as a run and returns its runId, streamed from /api/runs/{id}/events.
 func (a *AgentAPI) SetupHelloPOST(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		AgentID     string      `json:"agentId"`
 		Model       string      `json:"model"`
 		Lang        string      `json:"lang"`
 		LangSignals langSignals `json:"langSignals"`
 		Now         string      `json:"now"`
 		helloApps
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.AgentID) == "" {
-		http.Error(w, "agentId required", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
 	o, err := buildVaultOverview(a.vault, time.Now().Nanosecond())
@@ -130,13 +128,11 @@ func (a *AgentAPI) SetupHelloPOST(w http.ResponseWriter, r *http.Request) {
 		lang = body.Lang
 	}
 	chat := chatBody{
-		AgentID: body.AgentID,
 		Model:   body.Model,
 		Message: prompt.HelloMessage(helloOf(o, body.helloApps, lang, body.Now)),
 		oneShot: true,
 	}
-	run := a.hub.CreateRun(map[string]string{"agentId": body.AgentID})
-	run.AgentID = body.AgentID
+	run := a.hub.CreateRun(nil)
 	a.detach(r.Context(), func(ctx context.Context) { a.executeChat(ctx, run, chat) })
 	// The intro chat that follows writes in the same language.
 	respondJSON(w, http.StatusAccepted, map[string]any{"runId": run.ID, "lang": lang})
@@ -151,12 +147,11 @@ func (a *AgentAPI) SetupBotPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		AgentID  string `json:"agentId"`
 		Model    string `json:"model"`
 		Greeting string `json:"greeting"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.AgentID) == "" {
-		http.Error(w, "agentId required", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
 		return
 	}
 	a.setupMu.Lock()
@@ -170,7 +165,7 @@ func (a *AgentAPI) SetupBotPOST(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusOK, map[string]any{"mateId": ""})
 		return
 	}
-	m, triggers := hyloBot(body.AgentID, strings.TrimSpace(body.Model))
+	m, triggers := hyloBot(strings.TrimSpace(body.Model))
 	if err := mate.ValidateTriggers(triggers); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -190,7 +185,7 @@ func (a *AgentAPI) SetupBotPOST(w http.ResponseWriter, r *http.Request) {
 	// The bot works without its greeting, so a failure here doesn't fail setup.
 	if g := strings.TrimSpace(body.Greeting); g != "" {
 		if conv, err := a.store.StartConversation(m.ID, ""); err == nil {
-			msg := mate.Message{ConversationID: conv.ID, Role: "assistant", Content: g, MateID: m.ID, AgentID: m.AgentID, Status: "succeeded"}
+			msg := mate.Message{ConversationID: conv.ID, Role: "assistant", Content: g, MateID: m.ID, Status: "succeeded"}
 			if _, err := a.store.InsertMessage(msg); err != nil {
 				a.logger.Warn("setup: greeting", slog.String("err", err.Error()))
 			}

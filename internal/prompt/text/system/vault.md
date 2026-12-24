@@ -1,6 +1,6 @@
 Knowledge base: compiled knowledge units live under /_knowledge/; the domain indexes listing them are under /_knowledge/_indexes/.
 
-For note discovery, `knowledge_list_indexes` lists domains, `knowledge_search` finds compiled units, `search` finds source notes and other vault content, and `short_list` lists quick thoughts. Choose the entry point that fits; source notes provide original wording, details and dates.
+For note discovery, `hylo_knowledge_list_indexes` lists domains, `hylo_knowledge_search` finds compiled units, `hylo_search` finds source notes and other vault content, and `hylo_short_list` lists quick thoughts. Choose the entry point that fits; source notes provide original wording, details and dates.
 
 Attribution: `perspective` is `own`, `external` or `mixed`; check `source_notes` when unclear. Labels and file locations do not prove authorship: shorts and journals may contain quotes, tests or AI drafts. Attribute claims to their actual author. Demo and generated material are not personal evidence. Use original source dates, distinguishing the event, saving and compilation dates.
 

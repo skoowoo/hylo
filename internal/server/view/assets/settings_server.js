@@ -28,6 +28,7 @@
       isConfigTab(t) { return Object.prototype.hasOwnProperty.call(CONFIG_TAB_SECTIONS, t); },
 
       configTabHasDirty(t) {
+        if (t === 'models') return this.sectionHasDirty('axle');
         const secs = CONFIG_TAB_SECTIONS[t];
         return !!secs && secs.some(s => this.sectionHasDirty(s));
       },

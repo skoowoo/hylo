@@ -70,9 +70,9 @@
     }
 
     function mateName(msg) {
-      if (!msg) return 'Agent';
+      if (!msg) return 'Bot';
       var m = mateById(msg.agentBotId);
-      return m ? m.name : (msg.agentId || 'Agent');
+      return m ? m.name : 'Bot';
     }
 
     function eventDef(type) {
@@ -559,21 +559,6 @@
       finally { loadingOlder = false; }
     }
 
-    async function syncLastFromDB(convId, msg, id) {
-      try {
-        var resp = await fetch('/api/conversations/' + convId + '?limit=' + PAGE, { cache: 'no-store' });
-        if (!resp.ok) { notify("Couldn't sync the reply"); return; }
-        var dbMsgs = (await resp.json()).messages || [];
-        var dbMsg = null;
-        for (var i = dbMsgs.length - 1; i >= 0; i--) {
-          if (dbMsgs[i].role === 'assistant' && dbMsgs[i].content) { dbMsg = dbMsgs[i]; break; }
-        }
-        if (!dbMsg || !msg || msg.role !== 'assistant') return;
-        R.replaceTextFromDB(msg, dbMsg.content);
-        renderFor(id);
-      } catch (e) { notify("Couldn't sync the reply"); }
-    }
-
     async function consumeSSE(resp, msg, id) {
       var t = turnOf(id);
       var reader = resp.body.getReader();
@@ -608,16 +593,13 @@
       return gotEnd;
     }
 
-    // Agents whose streamed text is not the body the DB will keep.
-    var finishers = { 'cursor-agent': syncLastFromDB };
-
     async function runTurn(text, userMsgId, mate, extra) {
       if (!mate) return;
       var t = turnOf(mate.id);
       var convId = conversationId;
       var assistant = {
         id: R.genId(),
-        role: 'assistant', agentId: mate.agentId, agentBotId: mate.id,
+        role: 'assistant', agentBotId: mate.id,
         segments: [], status: 'running',
         startTime: Date.now(), duration: 0, completedAt: 0,
         rev: 1,
@@ -658,8 +640,6 @@
         }
         sseGotEnd = await consumeSSE(resp, assistant, mate.id);
         settled = sseGotEnd;
-        var finish = finishers[mate.agentId];
-        if (sseGotEnd && convId && finish) await finish(convId, assistant, mate.id);
       } catch (e) {
         if (msgsOf(mate.id).indexOf(assistant) !== -1) {
           assistant.segments.push({ type: 'error', message: (e && e.message) || 'Connection error' });

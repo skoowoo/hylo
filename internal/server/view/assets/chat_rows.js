@@ -247,7 +247,7 @@
   };
 
   function toolVerb(name, running) {
-    var short = String(name || '').replace(/^mcp__.*__/, '');
+    var short = String(name || '').replace(/^mcp__.*__/, '').replace(/^hylo_/, '');
     var key = short.toLowerCase().replace(/^codex_/, '');
     var v = TOOL_VERBS[key];
     if (v) return v[running ? 0 : 1];

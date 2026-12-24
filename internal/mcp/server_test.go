@@ -2,11 +2,13 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	axleagent "github.com/skoowoo/axle/agent"
 	"github.com/hardhacker/hylo/internal/client"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -138,5 +140,81 @@ func TestCallTools(t *testing.T) {
 	}
 	if _, isErr := call(t, cs, "delete", map[string]any{"path": "relative.md"}); !isErr {
 		t.Error("delete with relative path should fail")
+	}
+}
+
+func TestNewServerInMemoryWithRunID(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"notes":7,"indexed":7,"knowledge_notes":2,"short_days":1}`))
+	})
+	srv := NewServer(client.NewInProcess(mux), WithRunID("run-inproc-1"))
+	var gotRunID string
+	addTool(&toolRegistrar{srv: srv}, "check_run", "return bound run id", readOnly, func(ctx context.Context, _ struct{}) (map[string]string, error) {
+		gotRunID = runFrom(ctx)
+		return map[string]string{"runId": gotRunID}, nil
+	})
+
+	tClient, tServer := sdk.NewInMemoryTransports()
+	ss, err := srv.Connect(context.Background(), tServer, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ss.Close() })
+
+	c := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil)
+	cs, err := c.Connect(context.Background(), tClient, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cs.Close() })
+
+	if m, isErr := call(t, cs, "status", nil); isErr || m["notes"] != float64(7) {
+		t.Errorf("status: %v err=%v", m, isErr)
+	}
+	if m, isErr := call(t, cs, "check_run", nil); isErr || m["runId"] != "run-inproc-1" || gotRunID != "run-inproc-1" {
+		t.Errorf("check_run: %v gotRunID=%q err=%v", m, gotRunID, isErr)
+	}
+}
+
+func TestNewAxleTools(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"notes":9,"indexed":9,"knowledge_notes":3,"short_days":2}`))
+	})
+	tools := NewAxleTools(client.NewInProcess(mux), WithRunID("run-native-1"))
+	byName := map[string]axleagent.Tool{}
+	for _, tl := range tools {
+		byName[tl.Spec().Name] = tl
+	}
+	stTool, ok := byName["hylo_status"]
+	if !ok {
+		t.Fatalf("missing hylo_status tool; got %d tools", len(tools))
+	}
+	if !stTool.Spec().ReadOnly {
+		t.Error("expected hylo_status to be ReadOnly")
+	}
+	if createTool, ok := byName["hylo_create"]; !ok || createTool.Spec().ReadOnly {
+		t.Errorf("expected hylo_create to exist and not be ReadOnly (ok=%v)", ok)
+	}
+	res, err := stTool.Execute(context.Background(), axleagent.ToolCall{ID: "c1", Name: "hylo_status", Input: json.RawMessage(`{}`)})
+	if err != nil || res.IsError {
+		t.Fatalf("hylo_status execute failed: res=%+v err=%v", res, err)
+	}
+	if !strings.Contains(res.Content, `"notes":9`) {
+		t.Errorf("unexpected hylo_status content: %s", res.Content)
+	}
+
+	reg := &toolRegistrar{runID: "run-native-1"}
+	var gotRunID string
+	addTool(reg, "check_run", "check run", readOnly, func(ctx context.Context, _ struct{}) (map[string]string, error) {
+		gotRunID = runFrom(ctx)
+		return map[string]string{"runId": gotRunID}, nil
+	})
+	if _, err := reg.tools[0].Execute(context.Background(), axleagent.ToolCall{ID: "c2", Name: "hylo_check_run"}); err != nil {
+		t.Fatal(err)
+	}
+	if gotRunID != "run-native-1" {
+		t.Errorf("gotRunID = %q, want run-native-1", gotRunID)
 	}
 }

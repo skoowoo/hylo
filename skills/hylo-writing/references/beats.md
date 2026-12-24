@@ -29,8 +29,8 @@ If a beat the user wants has no support in the sources, say so: "Your notes don'
 ## Rhythm
 
 - Append one beat at a time. Never write ahead.
-- Re-read the article before every write (`editor_read` in the editor, from disk otherwise). Preserve user edits absolutely; if they rewrote an earlier beat, let it change what comes next.
-- "Rewrite that beat" or "try a different beat 3": edit it in place, leave the rest alone. In the editor, `editor_rewrite` on the beat's blocks from a fresh `editor_read`.
+- Re-read the article before every write (`hylo_editor_read` in the editor, from disk otherwise). Preserve user edits absolutely; if they rewrote an earlier beat, let it change what comes next.
+- "Rewrite that beat" or "try a different beat 3": edit it in place, leave the rest alone. In the editor, `hylo_editor_rewrite` on the beat's blocks from a fresh `hylo_editor_read`.
 - If typing comes back `interrupted`, the user has taken over. Don't retype the rest; re-read and ask how to continue.
 
 ## Ending

@@ -200,8 +200,8 @@ test('tool_use records subject and timing; thinking closes on the next event', f
   assert.equal(segs[1].calls[0].failed, true);
 });
 
-test('toolArg falls back through notes, pattern and command', function () {
-  assert.equal(R.toolArg({ __notes: [{ path: '/x/y/z.md' }] }), 'y/z.md');
+test('toolArg falls back through path, pattern and command', function () {
+  assert.equal(R.toolArg({ path: '/x/y/z.md' }), 'y/z.md');
   assert.equal(R.toolArg({ pattern: 'htmx' }), 'htmx');
   assert.equal(R.toolArg({ command: 'ls   -la' }), 'ls -la');
   assert.equal(R.toolArg(null), '');
@@ -209,7 +209,7 @@ test('toolArg falls back through notes, pattern and command', function () {
 
 test('note_access decorates the tool call that touched it, deduped, globs skipped', function () {
   var segs = [];
-  R.applyAgentSegment(segs, { type: 'tool_use', name: 'Read', input: { file_path: '/v/a.md' } });
+  R.applyAgentSegment(segs, { type: 'tool_use', name: 'read', input: { path: '/v/a.md' } });
   R.applyAgentSegment(segs, { type: 'note_access', path: 'a.md', action: 'read' });
   R.applyAgentSegment(segs, { type: 'note_access', path: 'a.md', action: 'write' });
   R.applyAgentSegment(segs, { type: 'note_access', path: 'dir/*.md', action: 'read' });
@@ -219,8 +219,8 @@ test('note_access decorates the tool call that touched it, deduped, globs skippe
 
 test('a re-sent tool_use id updates the call instead of adding a row', function () {
   var segs = [];
-  R.applyAgentSegment(segs, { type: 'tool_use', id: 't1', name: 'Read', input: {} });
-  R.applyAgentSegment(segs, { type: 'tool_use', id: 't1', name: 'Read', input: { __notes: [{ path: '/v/a.md' }] } });
+  R.applyAgentSegment(segs, { type: 'tool_use', id: 't1', name: 'read', input: {} });
+  R.applyAgentSegment(segs, { type: 'tool_use', id: 't1', name: 'read', input: { path: '/v/a.md' } });
   assert.equal(segs.length, 1);
   assert.equal(segs[0].count, 1);
   assert.equal(segs[0].calls[0].arg, 'v/a.md');

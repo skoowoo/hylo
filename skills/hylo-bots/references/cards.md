@@ -40,7 +40,7 @@ ids: trigger 9f2c/a81d; skill daily-ai-news on 9f2c (added now)
 - `ids`: hidden from the user; it is what the undo reverses. List everything this change made, with ids from the tool results, separated by `;`:
   - `bot <bot_id>`
   - `trigger <bot_id>/<trigger_id>`
-  - `skill <name> on <bot_id>`, plus `(added now)` when this change also ran `skills_add` for it
+  - `skill <name> on <bot_id>`, plus `(added now)` when this change also ran `hylo_skills_add` for it
   - `changed trigger <bot_id>/<trigger_id> from <field>=<old value>` or `changed bot <bot_id> from <field>=<old value>`, one per field changed
 - Leave out `undo` and `ids` after a delete, which can't be undone.
 - If a call failed, the title says it's partly done and the items say which step didn't happen; `ids` lists only what was made.

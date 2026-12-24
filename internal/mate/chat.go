@@ -16,7 +16,7 @@ import (
 // keepChats is how many of a bot's chats are kept; starting one past it drops the oldest.
 const keepChats = 20
 
-const convCols = `id, mate_id, type, agent_session_id, agent_session_agent_id, agent_session_cwd, created_at, updated_at`
+const convCols = `id, mate_id, type, session_id, session_cwd, created_at, updated_at`
 
 // CreateConversation adds a chat for a mate without making it the current one.
 func (s *Store) CreateConversation(mateID string) (Conversation, error) {
@@ -26,8 +26,8 @@ func (s *Store) CreateConversation(mateID string) (Conversation, error) {
 func (s *Store) createConversation(mateID, id string) (Conversation, error) {
 	now := time.Now().UnixMilli()
 	_, err := s.db.Exec(
-		`INSERT INTO conversations(id, mate_id, type, agent_session_id, agent_session_agent_id, agent_session_cwd, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)`,
-		id, mateID, ConvTypeChat, "", "", "", now, now,
+		`INSERT INTO conversations(id, mate_id, type, session_id, session_cwd, created_at, updated_at) VALUES (?,?,?,?,?,?,?)`,
+		id, mateID, ConvTypeChat, "", "", now, now,
 	)
 	if err != nil {
 		return Conversation{}, fmt.Errorf("mate: create conversation: %w", err)
@@ -154,7 +154,7 @@ func (s *Store) ListConversations(mateID string) ([]Conversation, error) {
 	for rows.Next() {
 		var c Conversation
 		var createdMs, updatedMs int64
-		if err := rows.Scan(&c.ID, &c.MateID, &c.Type, &c.AgentSessionID, &c.AgentSessionAgentID, &c.AgentSessionCwd, &createdMs, &updatedMs, &c.Title); err != nil {
+		if err := rows.Scan(&c.ID, &c.MateID, &c.Type, &c.SessionID, &c.SessionCwd, &createdMs, &updatedMs, &c.Title); err != nil {
 			return nil, err
 		}
 		c.CreatedAt = time.UnixMilli(createdMs)
@@ -188,27 +188,26 @@ func (s *Store) DeleteConversation(id string) error {
 	return nil
 }
 
-// SetConversationAgentSession stores the agent-native session id for multi-turn resume,
-// with the agent and cwd it lives under.
-func (s *Store) SetConversationAgentSession(conversationID, agentID, cwd, sessionID string) error {
+// SetConversationSession stores the Axle session id for multi-turn resume under cwd.
+func (s *Store) SetConversationSession(conversationID, cwd, sessionID string) error {
 	_, err := s.db.Exec(
-		`UPDATE conversations SET agent_session_id = ?, agent_session_agent_id = ?, agent_session_cwd = ? WHERE id = ?`,
-		sessionID, agentID, cwd, conversationID,
+		`UPDATE conversations SET session_id = ?, session_cwd = ? WHERE id = ?`,
+		sessionID, cwd, conversationID,
 	)
 	if err != nil {
-		return fmt.Errorf("mate: set agent session: %w", err)
+		return fmt.Errorf("mate: set session: %w", err)
 	}
 	return nil
 }
 
-// ClearConversationAgentSession drops the stored agent session (e.g. agent or cwd switch).
-func (s *Store) ClearConversationAgentSession(conversationID string) error {
+// ClearConversationSession drops the stored session (e.g. cwd switch).
+func (s *Store) ClearConversationSession(conversationID string) error {
 	_, err := s.db.Exec(
-		`UPDATE conversations SET agent_session_id = '', agent_session_agent_id = '', agent_session_cwd = '' WHERE id = ?`,
+		`UPDATE conversations SET session_id = '', session_cwd = '' WHERE id = ?`,
 		conversationID,
 	)
 	if err != nil {
-		return fmt.Errorf("mate: clear agent session: %w", err)
+		return fmt.Errorf("mate: clear session: %w", err)
 	}
 	return nil
 }
@@ -223,10 +222,10 @@ func (s *Store) InsertMessage(m Message) (Message, error) {
 	m.CreatedAt = time.UnixMilli(now)
 	m.UpdatedAt = time.UnixMilli(now)
 	_, err := s.db.Exec(
-		`INSERT INTO chat_messages(id, conversation_id, role, content, attachments, agent_id, mate_id, model_id, run_id, status, trigger_event, trigger_id, app, created_at, updated_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+		`INSERT INTO chat_messages(id, conversation_id, role, content, attachments, mate_id, model_id, run_id, status, trigger_event, trigger_id, app, created_at, updated_at)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		m.ID, m.ConversationID, m.Role, m.Content, encodeAttachments(m.Attachments),
-		m.AgentID, m.MateID, m.ModelID, m.RunID, m.Status, m.TriggerEvent, m.TriggerID, m.App, now, now,
+		m.MateID, m.ModelID, m.RunID, m.Status, m.TriggerEvent, m.TriggerID, m.App, now, now,
 	)
 	if err != nil {
 		return Message{}, fmt.Errorf("mate: insert message: %w", err)
@@ -325,7 +324,7 @@ func (s *Store) UpdateMessageDone(id, content, trace, status string) error {
 	return nil
 }
 
-const messageCols = `id, conversation_id, role, content, agent_id, mate_id, model_id, run_id, status, trigger_event, trigger_id, trace, attachments, app, created_at, updated_at`
+const messageCols = `id, conversation_id, role, content, mate_id, model_id, run_id, status, trigger_event, trigger_id, trace, attachments, app, created_at, updated_at`
 
 func (s *Store) ListMessages(conversationID string) ([]Message, error) {
 	rows, err := s.db.Query(
@@ -590,7 +589,7 @@ func scanNoteAccess(rows *sql.Rows) ([]NoteAccessEntry, error) {
 func scanConversation(row *sql.Row) (Conversation, error) {
 	var c Conversation
 	var createdMs, updatedMs int64
-	if err := row.Scan(&c.ID, &c.MateID, &c.Type, &c.AgentSessionID, &c.AgentSessionAgentID, &c.AgentSessionCwd, &createdMs, &updatedMs); err != nil {
+	if err := row.Scan(&c.ID, &c.MateID, &c.Type, &c.SessionID, &c.SessionCwd, &createdMs, &updatedMs); err != nil {
 		return Conversation{}, err
 	}
 	c.CreatedAt = time.UnixMilli(createdMs)
@@ -628,7 +627,7 @@ func scanMessages(rows *sql.Rows) ([]Message, error) {
 		var trace, attachments string
 		if err := rows.Scan(
 			&m.ID, &m.ConversationID, &m.Role, &m.Content,
-			&m.AgentID, &m.MateID, &m.ModelID, &m.RunID, &m.Status, &m.TriggerEvent, &m.TriggerID,
+			&m.MateID, &m.ModelID, &m.RunID, &m.Status, &m.TriggerEvent, &m.TriggerID,
 			&trace, &attachments, &m.App, &createdMs, &updatedMs,
 		); err != nil {
 			return nil, err

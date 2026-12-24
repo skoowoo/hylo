@@ -784,59 +784,46 @@ func (c *Client) Status() (*StatusResponse, error) {
 	return &out, nil
 }
 
-// ── Agent CLI adapters (GET /api/agents) ──────────────────────────────────────
+// ── Models (GET /api/models) ──────────────────────────────────────────────────
 
-// agentsListBody is the JSON envelope from GET /api/agents.
-type agentsListBody struct {
-	Agents []agent.AgentInfo `json:"agents"`
-}
-
-// AgentsList returns adapters probed by the server (Open Design–compatible).
-// Uses a longer timeout than the default client because each adapter may run
-// subprocess probes (version, --help, optional model listing).
-func (c *Client) AgentsList(ctx context.Context) ([]agent.AgentInfo, error) {
+// ModelsState returns configured providers and available models from the server.
+func (c *Client) ModelsState(ctx context.Context) (agent.ModelsState, error) {
 	if ctx == nil {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(context.Background(), 120*time.Second)
+		ctx, cancel = context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/agents", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/models", nil)
 	if err != nil {
-		return nil, err
+		return agent.ModelsState{}, err
 	}
 	if c.apiKey != "" {
 		req.Header.Set("X-Hylo-API-Key", c.apiKey)
 	}
-	// Use a longer client timeout than the default 30s: server probes many CLIs.
-	longClient := &http.Client{Timeout: 120 * time.Second}
-	resp, err := longClient.Do(req)
+	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, wrapConnErr(err)
+		return agent.ModelsState{}, wrapConnErr(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("agents: %s", statusMsg(resp.StatusCode, body))
+		return agent.ModelsState{}, fmt.Errorf("models: %s", statusMsg(resp.StatusCode, body))
 	}
-	var out agentsListBody
+	var out agent.ModelsState
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		return nil, fmt.Errorf("agents: decode response: %w", err)
+		return agent.ModelsState{}, fmt.Errorf("models: decode response: %w", err)
 	}
-	return out.Agents, nil
+	return out, nil
 }
 
-// AgentChatRequest is the JSON body for POST /api/chat (same shape as server chatBody).
+// AgentChatRequest is the JSON body for POST /api/chat.
 type AgentChatRequest struct {
-	AgentID          string            `json:"agentId"`
-	Message          string            `json:"message"`
-	SystemPrompt     string            `json:"systemPrompt,omitempty"`
-	Model            string            `json:"model,omitempty"`
-	Reasoning        string            `json:"reasoning,omitempty"`
-	ImagePaths       []string          `json:"imagePaths,omitempty"`
-	ExtraAllowedDirs []string          `json:"extraAllowedDirs,omitempty"`
-	AgentCliEnv      map[string]string `json:"agentCliEnv,omitempty"`
-	ProjectID        string            `json:"projectId,omitempty"`
-	ConversationID   string            `json:"conversationId,omitempty"`
+	MateID         string   `json:"mateId,omitempty"`
+	Message        string   `json:"message"`
+	SystemPrompt   string   `json:"systemPrompt,omitempty"`
+	Model          string   `json:"model,omitempty"`
+	ImagePaths     []string `json:"imagePaths,omitempty"`
+	ConversationID string   `json:"conversationId,omitempty"`
 }
 
 // AgentChatSSE posts to /api/chat and invokes onEvent for each SSE frame until the stream ends.

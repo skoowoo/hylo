@@ -54,13 +54,6 @@ func (t *TurnLog) Feed(m map[string]any) {
 			c["content"] = clip(s, turnLogResultMax)
 		}
 		t.events = append(t.events, c)
-	case "raw":
-		t.split = true
-		c := copyEvent(m)
-		if s, ok := c["line"].(string); ok {
-			c["line"] = clip(s, turnLogResultMax)
-		}
-		t.events = append(t.events, c)
 	case "thinking_start", "error":
 		t.split = true
 		t.events = append(t.events, m)
@@ -116,15 +109,8 @@ func compactInput(v any) any {
 	}
 	out := map[string]any{}
 	for k, x := range in {
-		switch s := x.(type) {
-		case string:
-			if utf8.RuneCountInString(s) <= turnLogInputMax {
-				out[k] = s
-			}
-		default:
-			if k == "__notes" {
-				out[k] = x
-			}
+		if s, ok := x.(string); ok && utf8.RuneCountInString(s) <= turnLogInputMax {
+			out[k] = s
 		}
 	}
 	return out

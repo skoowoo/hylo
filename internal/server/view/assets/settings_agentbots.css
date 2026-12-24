@@ -3,41 +3,6 @@
     .bot-setup-title { font-size: var(--text-base); font-weight: 600; color: var(--fg); }
     .bot-setup-note { font-size: var(--text-sm); color: var(--muted); line-height: 1.55; }
     .bot-setup-note code { font-size: var(--text-xs); }
-    /* Agent tiles and the hello card follow the desktop onboarding's. */
-    .bot-setup-agents { display: flex; flex-wrap: wrap; gap: 8px; }
-    .bot-setup-agent {
-      display: flex; flex-direction: column; align-items: center; gap: 7px;
-      min-width: 76px; padding: 0.75rem 0.5rem 0.5rem;
-      border: none; border-radius: var(--r-lg); background: var(--btn-bg);
-      box-shadow: inset 0 0 0 1px transparent; color: var(--fg); font-family: inherit; cursor: pointer;
-      transition: background-color var(--motion-fast), box-shadow var(--motion-fast);
-    }
-    .bot-setup-agent:hover:not(.is-selected):not(:disabled) { background: var(--btn-bg-hov); }
-    .bot-setup-agent.is-selected { box-shadow: inset 0 0 0 1.5px var(--fg); background: var(--btn-bg-on); }
-    .bot-setup-agent:disabled { cursor: default; }
-    .bot-setup-agent-name { font-size: var(--text-2xs); color: var(--muted); white-space: nowrap; }
-    .bot-setup-agent.is-selected .bot-setup-agent-name { color: var(--fg); }
-    .bot-setup-logo {
-      display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
-      overflow: hidden; border-radius: var(--r-md); background: var(--btn-bg); color: var(--fg);
-      font-size: var(--text-sm); font-weight: var(--fw-semibold);
-    }
-    .bot-setup-logo img { width: 22px; height: 22px; }
-    .bot-setup-logo img.is-full { width: 100%; height: 100%; }
-    .bot-setup-glyph {
-      width: 18px; height: 18px; background: currentColor;
-      -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat;
-    }
-    .bot-setup-logo--sm { width: 28px; height: 28px; border-radius: var(--r-sm); }
-    .bot-setup-logo--sm img { width: 17px; height: 17px; }
-    .bot-setup-logo--sm .bot-setup-glyph { width: 14px; height: 14px; }
-    .bot-setup-on-light { display: none; }
-    :root[data-theme="light"] .bot-setup-on-light { display: block; }
-    :root[data-theme="light"] .bot-setup-on-dark { display: none; }
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]) .bot-setup-on-light { display: block; }
-      :root:not([data-theme="dark"]) .bot-setup-on-dark { display: none; }
-    }
     .bot-setup-model { max-width: 320px; }
     .bot-setup-hello {
       display: flex; gap: 0.75rem; padding: 0.875rem 1rem;

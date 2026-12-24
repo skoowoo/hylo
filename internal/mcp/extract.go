@@ -6,7 +6,6 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/notes"
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type extractReq struct {
@@ -74,7 +73,7 @@ type extractTagsOut struct {
 	Inline      []string `json:"inline_tags" jsonschema:"#tags written in the body"`
 }
 
-func registerExtractTools(s *sdk.Server, c *client.Client) {
+func registerExtractTools(s *toolRegistrar, c *client.Client) {
 	src := func(p string) ([]byte, error) { return notes.ReadSource(c, p) }
 
 	addTool(s, "extract_outline", "Extract the heading outline of a note.", readOnly,

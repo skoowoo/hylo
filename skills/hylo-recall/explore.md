@@ -10,13 +10,13 @@ Run the commands below from the vault root: your instructions give its path, so 
 
 ## Step 1 — Skeleton: areas and their size
 
-`knowledge_list_indexes`, then the frontmatter of each index for its `unit_count`:
+`hylo_knowledge_list_indexes`, then the frontmatter of each index for its `unit_count`:
 
 ```bash
 grep -H '^unit_count:' _knowledge/_indexes/*.md
 ```
 
-(Without a shell: `extract_segment {"path": "<index>", "head": 6}` per index.)
+(Without a shell: `hylo_extract_segment {"path": "<index>", "head": 6}` per index.)
 
 Check coverage: units on disk against units indexed.
 
@@ -24,7 +24,7 @@ Check coverage: units on disk against units indexed.
 find _knowledge -maxdepth 1 -name '*.md' | wc -l
 ```
 
-(Without a shell: `status`, whose `knowledge_notes` also counts the index files.) If noticeably more units exist than the indexes hold, note it for Step 5; don't fix the indexes yourself.
+(Without a shell: `hylo_status`, whose `knowledge_notes` also counts the index files.) If noticeably more units exist than the indexes hold, note it for Step 5; don't fix the indexes yourself.
 
 ## Step 2 — Sources: where it comes from
 
@@ -45,7 +45,7 @@ Units with no `perspective` were compiled before it existed; judge the mix from 
 ## Step 3 — Time: what is growing, what went quiet
 
 ```
-knowledge_list {"kind": "knowledge", "latest": 90}
+hylo_knowledge_list {"kind": "knowledge", "latest": 90}
 ```
 
 Map those units to domains in one pass, by their paths:
@@ -61,7 +61,7 @@ grep -oF -e '/_knowledge/<Title A>.md' -e '/_knowledge/<Title B>.md' … _knowle
 
 ## Step 4 — Goals: does it line up
 
-Read the `## Active` items of `/_memory/_goals.md`. For each goal, find the domain or units it draws on (index names, or `knowledge_search` on its key words). Mark it **well covered**, **thin** (1–2 units) or **nothing yet**. No goals file: skip this step.
+Read the `## Active` items of `/_memory/_goals.md`. For each goal, find the domain or units it draws on (index names, or `hylo_knowledge_search` on its key words). Mark it **well covered**, **thin** (1–2 units) or **nothing yet**. No goals file: skip this step.
 
 ## Step 5 — Answer
 

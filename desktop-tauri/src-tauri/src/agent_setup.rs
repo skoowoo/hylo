@@ -1,5 +1,5 @@
 // Onboarding talks to the local server on the page's behalf: the page never
-// holds the API key, and the agent probe and runs live in the server.
+// holds the API key, and model probing and runs live in the server.
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -17,6 +17,7 @@ use crate::servers::local_key;
 
 const HELLO_WAIT: Duration = Duration::from_secs(90);
 const HELLO_EVENT: &str = "onboarding-hello";
+
 struct Local {
     base: String,
     key: Option<String>,
@@ -43,14 +44,22 @@ fn client(timeout: Option<Duration>) -> Result<Client, String> {
 }
 
 async fn fetch_json<T: DeserializeOwned>(req: RequestBuilder) -> Result<T, String> {
-    req.send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?
-        .json()
-        .await
-        .map_err(|e| e.to_string())
+    let resp = req.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status();
+    if !status.is_success() {
+        let text = resp.text().await.unwrap_or_default();
+        if let Ok(v) = serde_json::from_str::<Value>(&text) {
+            if let Some(msg) = v["error"].as_str().filter(|s| !s.is_empty()) {
+                return Err(msg.to_string());
+            }
+        }
+        return Err(if text.trim().is_empty() {
+            format!("HTTP {status}")
+        } else {
+            text.trim().to_string()
+        });
+    }
+    resp.json().await.map_err(|e| e.to_string())
 }
 
 /// The local server, started if needed, and a key it accepts.
@@ -77,30 +86,66 @@ pub async fn onboarding_ready(app: AppHandle) -> Result<(), String> {
     ready(&app).await.map(|_| ())
 }
 
-#[derive(Deserialize)]
-struct AgentsResponse {
-    agents: Vec<AgentInfo>,
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderStatus {
+    id: String,
+    label: String,
+    configured: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AgentInfo {
+pub struct ModelOption {
     id: String,
-    name: String,
+    label: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    provider: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelsState {
+    #[serde(default)]
     available: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
+    default_model: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     version: String,
+    #[serde(default)]
+    providers: Vec<ProviderStatus>,
+    #[serde(default)]
+    models: Vec<ModelOption>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    error: String,
 }
 
 #[tauri::command]
-pub async fn onboarding_agents(app: AppHandle) -> Result<Vec<AgentInfo>, String> {
+pub async fn onboarding_models(app: AppHandle) -> Result<ModelsState, String> {
     let local = ready(&app).await?;
-    // Probing runs every agent CLI once, model lists included.
-    let http = client(Some(Duration::from_secs(45)))?;
-    let body: AgentsResponse = fetch_json(local.req(&http, Method::GET, "/api/agents?force=true"))
+    let http = client(Some(Duration::from_secs(15)))?;
+    fetch_json(local.req(&http, Method::GET, "/api/models?force=true"))
         .await
-        .map_err(|e| format!("Couldn't look for AI agents: {e}"))?;
-    Ok(body.agents)
+        .map_err(|e| format!("Couldn't check model providers: {e}"))
+}
+
+#[tauri::command]
+pub async fn onboarding_save_provider(
+    app: AppHandle,
+    patch: Value,
+) -> Result<ModelsState, String> {
+    let local = ready(&app).await?;
+    let http = client(Some(Duration::from_secs(15)))?;
+    let _: Value = fetch_json(
+        local
+            .req(&http, Method::PATCH, "/api/config")
+            .json(&json!({ "patch": patch })),
+    )
+    .await
+    .map_err(|e| format!("Couldn't save provider settings: {e}"))?;
+    fetch_json(local.req(&http, Method::GET, "/api/models?force=true"))
+        .await
+        .map_err(|e| format!("Couldn't refresh models: {e}"))
 }
 
 #[derive(Debug, Default, Serialize, PartialEq)]
@@ -157,17 +202,16 @@ pub struct HelloContext {
     now: String,
 }
 
-/// The hello run still going, if any: a new hello (another agent picked)
-/// cancels it rather than leave two agent CLIs running.
+/// The hello run still going, if any: a new hello cancels it rather than
+/// leaving two runs active.
 static HELLO_RUN: Mutex<Option<String>> = Mutex::new(None);
 
-/// Asks the agent to say hello and streams its words to the page, which is
-/// both the proof that it works and the first thing it ever says. `token`
-/// tags the streamed events, so the page only takes the latest hello's.
+/// Asks Hylo to say hello using the selected model and streams its words to
+/// the page, which is both the proof that it works and the first thing it ever says.
 #[tauri::command]
 pub async fn onboarding_hello(
     app: AppHandle,
-    agent_id: String,
+    model: Option<String>,
     token: u64,
     context: Option<HelloContext>,
 ) -> Result<Hello, String> {
@@ -184,7 +228,7 @@ pub async fn onboarding_hello(
     let signals = lang_signals(&app).await;
     let started: Value = fetch_json(local.req(&http, Method::POST, "/api/setup/hello").json(
         &json!({
-            "agentId": agent_id,
+            "model": model.unwrap_or_default(),
             "lang": ctx.lang,
             "langSignals": signals,
             "now": ctx.now,
@@ -246,11 +290,10 @@ pub async fn onboarding_hello(
 /// Gives the chat a bot to talk to; without one the sidebar is empty. Its
 /// chat opens with `greeting`, the hello the user just read.
 /// Returns the new bot's id, or None when the vault already had bots.
-/// The server owns what the bot is, so the web's own setup makes the same one.
 #[tauri::command]
 pub async fn onboarding_create_bot(
     app: AppHandle,
-    agent_id: String,
+    model: Option<String>,
     greeting: Option<String>,
 ) -> Result<Option<String>, String> {
     let local = ready(&app).await?;
@@ -258,7 +301,10 @@ pub async fn onboarding_create_bot(
     let created: Value = fetch_json(
         local
             .req(&http, Method::POST, "/api/setup/bot")
-            .json(&json!({ "agentId": agent_id, "greeting": greeting.unwrap_or_default() })),
+            .json(&json!({
+                "model": model.unwrap_or_default(),
+                "greeting": greeting.unwrap_or_default(),
+            })),
     )
     .await?;
     Ok(created["mateId"]
@@ -298,16 +344,32 @@ mod tests {
     #[test]
     fn failed_run_keeps_its_error() {
         let (hello, _, ended) = run(&[
-            "event: error\ndata: {\"message\":\"not logged in\"}\n\n",
+            "event: error\ndata: {\"message\":\"invalid api key\"}\n\n",
             "event: end\ndata: {\"status\":\"failed\"}\n\n",
         ]);
         assert!(ended && !hello.ok);
-        assert_eq!(hello.error, "not logged in");
+        assert_eq!(hello.error, "invalid api key");
     }
 
     #[test]
     fn success_without_words_is_not_a_hello() {
         let (hello, _, _) = run(&["event: end\ndata: {\"status\":\"succeeded\"}\n\n"]);
         assert!(!hello.ok);
+    }
+
+    #[test]
+    fn models_state_matches_api() {
+        let raw = r#"{
+            "available": true,
+            "defaultModel": "deepseek/deepseek-flash",
+            "version": "dev",
+            "providers": [{"id":"deepseek","label":"DeepSeek","configured":true}],
+            "models": [{"id":"default","label":"Default"},{"id":"deepseek/deepseek-flash","label":"deepseek-flash (deepseek)","provider":"deepseek"}]
+        }"#;
+        let st: ModelsState = serde_json::from_str(raw).unwrap();
+        assert!(st.available);
+        assert_eq!(st.default_model, "deepseek/deepseek-flash");
+        assert_eq!(st.providers[0].label, "DeepSeek");
+        assert_eq!(st.models[1].id, "deepseek/deepseek-flash");
     }
 }

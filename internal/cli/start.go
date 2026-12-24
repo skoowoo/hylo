@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hardhacker/hylo/internal/agent"
 	"github.com/hardhacker/hylo/internal/config"
 	"github.com/hardhacker/hylo/internal/logger"
 	"github.com/hardhacker/hylo/internal/relaunch"
@@ -62,8 +61,6 @@ to the pid file (see --pid-file). The file is removed when the server exits.`,
 }
 
 func runServe(_ *cobra.Command, _ []string) error {
-	agent.WarmShellEnv() // async: captures login-shell env for agent spawns
-
 	cfg, cfgFileUsed, err := config.Load("")
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)

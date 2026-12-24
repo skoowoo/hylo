@@ -2,7 +2,7 @@
 
 ## 1. Find the bot
 
-Resolve the bot (see the shared rules) and `bot_get` it.
+Resolve the bot (see the shared rules) and `hylo_bot_get` it.
 
 ## 2. Confirm
 
@@ -12,7 +12,7 @@ Show it as a `proposal` card (`references/cards.md`) with the buttons delete it,
 
 ## 3. Act
 
-- Delete: `bot_delete {"bot_id"}`.
-- Turn off: `bot_update {"bot_id", "enabled": false}`.
+- Delete: `hylo_bot_delete {"bot_id"}`.
+- Turn off: `hylo_bot_update {"bot_id", "enabled": false}`.
 
 Then end with a receipt. Turning off can be undone (`changed bot <bot_id> from enabled=true`); a delete can't.

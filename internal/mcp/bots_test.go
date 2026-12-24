@@ -115,12 +115,12 @@ func botSession(t *testing.T, f *fakeBots) *sdk.ClientSession {
 }
 
 func TestBotCreateBorrowsTheAgent(t *testing.T) {
-	f := &fakeBots{bot: mate.Mate{ID: "hylo", Name: "Hylo", AgentID: "claude", Model: "opus"}}
+	f := &fakeBots{bot: mate.Mate{ID: "hylo", Name: "Hylo", Model: "opus"}}
 	cs := botSession(t, f)
 	if m, isErr := call(t, cs, "bot_create", map[string]any{"name": "News"}); isErr || m["id"] != "new" {
 		t.Fatalf("bot_create: %v %v", m, isErr)
 	}
-	if c := f.created[0]; c.AgentID != "claude" || c.Model != "opus" || !c.Enabled {
+	if c := f.created[0]; c.Model != "opus" || !c.Enabled {
 		t.Fatalf("created %+v", c)
 	}
 }

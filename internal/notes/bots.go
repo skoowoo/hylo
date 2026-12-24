@@ -9,8 +9,7 @@ import (
 	"github.com/hardhacker/hylo/internal/mate"
 )
 
-// BotCreate makes a bot on the same agent and model as the user's first bot:
-// whoever calls this can't pick an agent the user has never set up.
+// BotCreate makes a bot inheriting the first bot's model when one exists.
 func BotCreate(c *client.Client, name, description, systemPrompt string) (*mate.Mate, error) {
 	if strings.TrimSpace(name) == "" {
 		return nil, errors.New("name is required")
@@ -19,12 +18,13 @@ func BotCreate(c *client.Client, name, description, systemPrompt string) (*mate.
 	if err != nil {
 		return nil, err
 	}
-	if len(bots) == 0 {
-		return nil, errors.New("no bot to take the agent from; set one up in Settings → Agent Bots first")
+	model := ""
+	if len(bots) > 0 {
+		model = bots[0].Model
 	}
 	return c.CreateBot(mate.Mate{
 		Name: name, Description: description, SystemPrompt: systemPrompt,
-		AgentID: bots[0].AgentID, Model: bots[0].Model, Enabled: true,
+		Model: model, Enabled: true,
 	})
 }
 

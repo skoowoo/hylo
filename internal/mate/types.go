@@ -7,27 +7,26 @@ import (
 
 // ── Mate ─────────────────────────────────────────────────────────────────────
 
-// Mate is a configured agent persona with its own agent, model, cwd, and triggers.
+// Mate is a configured bot with its own model, cwd, and triggers.
 type Mate struct {
-	ID           string        `json:"id"`
-	Name         string        `json:"name"`
-	Description  string        `json:"description"`
-	AgentID      string        `json:"agentId"`
-	Model        string        `json:"model"`
-	Color        string        `json:"color"` // hex color, e.g. "#cc785c"
-	Cwd          string        `json:"cwd"`   // vault dir, set by CreateMate and fixed after
-	Main         bool          `json:"main"`  // the one bot at the vault root, made by onboarding; can't be deleted
-	SystemPrompt string                  `json:"systemPrompt"`
-	Enabled      bool                    `json:"enabled"`
+	ID           string           `json:"id"`
+	Name         string           `json:"name"`
+	Description  string           `json:"description"`
+	Model        string           `json:"model"`
+	Color        string           `json:"color"` // hex color, e.g. "#cc785c"
+	Cwd          string           `json:"cwd"`   // vault dir, set by CreateMate and fixed after
+	Main         bool             `json:"main"`  // the one bot at the vault root, made by onboarding; can't be deleted
+	SystemPrompt string           `json:"systemPrompt"`
+	Enabled      bool             `json:"enabled"`
 	Proactive    *ProactiveConfig `json:"proactive,omitempty"`
-	CreatedAt    time.Time               `json:"createdAt"`
-	UpdatedAt    time.Time     `json:"updatedAt"`
-	Triggers     []MateTrigger `json:"triggers,omitempty"`
-	TriggerCount int           `json:"triggerCount,omitempty"` // populated in list views
-	TriggersOn   int           `json:"triggersOn,omitempty"`   // enabled ones; populated in list views
-	Unread       int           `json:"unread,omitempty"`       // finished replies not yet seen; populated in list views
-	LastActiveAt time.Time     `json:"lastActiveAt,omitzero"`  // its latest chat message; populated in list views
-	Running      bool          `json:"running,omitempty"`      // a reply of its is on its way; populated in list views
+	CreatedAt    time.Time        `json:"createdAt"`
+	UpdatedAt    time.Time        `json:"updatedAt"`
+	Triggers     []MateTrigger    `json:"triggers,omitempty"`
+	TriggerCount int              `json:"triggerCount,omitempty"` // populated in list views
+	TriggersOn   int              `json:"triggersOn,omitempty"`   // enabled ones; populated in list views
+	Unread       int              `json:"unread,omitempty"`       // finished replies not yet seen; populated in list views
+	LastActiveAt time.Time        `json:"lastActiveAt,omitzero"`  // its latest chat message; populated in list views
+	Running      bool             `json:"running,omitempty"`      // a reply of its is on its way; populated in list views
 	// Channels lists connected app kinds. Filled for the bots list, not stored on the row.
 	Channels []string `json:"channels,omitempty"`
 }
@@ -53,15 +52,14 @@ const ConvTypeChat = "chat"
 
 // Conversation is one chat session bound to a specific mate.
 type Conversation struct {
-	ID                  string    `json:"id"`
-	MateID              string    `json:"mateId"`
-	Title               string    `json:"title,omitempty"` // set by ListConversations
-	Type                string    `json:"type"`
-	AgentSessionID      string    `json:"agentSessionId,omitempty"`
-	AgentSessionAgentID string    `json:"agentSessionAgentId,omitempty"`
-	AgentSessionCwd     string    `json:"agentSessionCwd,omitempty"`
-	CreatedAt           time.Time `json:"createdAt"`
-	UpdatedAt           time.Time `json:"updatedAt"`
+	ID         string    `json:"id"`
+	MateID     string    `json:"mateId"`
+	Title      string    `json:"title,omitempty"` // set by ListConversations
+	Type       string    `json:"type"`
+	SessionID  string    `json:"sessionId,omitempty"`
+	SessionCwd string    `json:"sessionCwd,omitempty"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // Attachment is one image on a user message. The file lives in the vault's
@@ -80,7 +78,6 @@ type Message struct {
 	Content        string       `json:"content"` // the reply: the run's last text, without narration
 	Attachments    []Attachment `json:"attachments,omitempty"`
 	App            string       `json:"app,omitempty"` // the connected app a turn came from, on its user message and reply; "" for the desktop
-	AgentID        string       `json:"agentId"`
 	MateID         string       `json:"mateId"`
 	ModelID        string       `json:"modelId"`
 	RunID          string       `json:"runId"`
@@ -108,10 +105,7 @@ const (
 	NoteAccessWrite = "write"
 )
 
-// NoteAccessEntry records one vault note an assistant run read or wrote,
-// normalized across every agent backend (claude/codex/opencode/
-// cursor-agent/copilot/pi) to the same shape regardless of which CLI tool
-// produced it.
+// NoteAccessEntry records one vault note an assistant run read or wrote.
 type NoteAccessEntry struct {
 	Path   string    `json:"path"`   // vault-relative, e.g. "/journal/2026/april.md"
 	Action string    `json:"action"` // NoteAccessRead | NoteAccessWrite

@@ -1,17 +1,16 @@
 # Bots
 
-Bot 是你在 **Settings → Bots** 里定义的 AI agent：一个名字、一段 system prompt、背后驱动它的 agent CLI，以及让它自己跑起来的触发器（可选）。
+Bot 是你在 **Settings → Bots** 里定义的 AI 助手：一个名字、使用的模型、一段 system prompt，以及让它自己跑起来的触发器（可选）。
 
-## 底层 Agent
+## 模型与服务商
 
-Hylo 不自带模型。启动时会从 `PATH` 里自动发现这些 agent CLI，不需要任何配置：
+Hylo 内置了 agent 运行时，直连你配置的模型服务商。在 **Settings → Models**（或 `config.toml` 的 `[axle]` 段）中配置任意服务商即可使用：
 
-- Claude Code
-- OpenCode
-- Codex CLI
-- Cursor Agent
-- GitHub Copilot CLI
-- Pi
+- DeepSeek
+- Anthropic（Claude）
+- OpenAI
+- Google（Gemini）
+- OpenAI 兼容接口（Ollama、OpenRouter、vLLM 等）
 
 ## Hylo bot
 

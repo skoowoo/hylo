@@ -56,7 +56,7 @@ function stub({ reply, missing, steps = 0 }) {
   const NOTES = ['/journal/october.md', '/projects/chat-redesign.md'];
   const t0 = Date.now() - 3600e3;
   T.db.push({ id: 'u0', role: 'user', content: '在吗', createdAt: iso(t0), updatedAt: iso(t0) });
-  T.db.push({ id: 'a0', role: 'assistant', mateId: 'm1', agentId: 'claude', content: '在的。', status: 'succeeded', createdAt: iso(t0), updatedAt: iso(t0),
+  T.db.push({ id: 'a0', role: 'assistant', mateId: 'm1', content: '在的。', status: 'succeeded', createdAt: iso(t0), updatedAt: iso(t0),
     noteAccess: [{ path: '/old/note.md', action: 'read' }] });
   const events = [
     // Every run opens with a status; it must never take room of its own.
@@ -84,7 +84,7 @@ function stub({ reply, missing, steps = 0 }) {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
     const method = (init && init.method) || 'GET';
     switch (u.pathname) {
-      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Hylo', enabled: true, agentId: 'claude' }] });
+      case '/api/mates': return json({ mates: [{ id: 'm1', name: 'Hylo', enabled: true }] });
       case '/api/mate-events': return json({ events: [] });
       case '/api/mates/m1': return json({ mate: { id: 'm1', triggers: [] } });
       case '/api/conversations': return json({ conversations: [{ id: 'c1' }], activeId: 'c1' });
@@ -113,7 +113,7 @@ function stub({ reply, missing, steps = 0 }) {
             }
             const end = Date.now();
             T.db.push({ id: req.userMessageId, role: 'user', content: req.message, createdAt: iso(start), updatedAt: iso(start) });
-            T.db.push({ id: req.assistantMessageId, role: 'assistant', mateId: 'm1', agentId: 'claude', content: reply, status: 'succeeded',
+            T.db.push({ id: req.assistantMessageId, role: 'assistant', mateId: 'm1', content: reply, status: 'succeeded',
               createdAt: iso(start), updatedAt: iso(end), trace, noteAccess: [{ path: NOTES[0], action: 'read' }, { path: NOTES[1], action: 'write' }] });
             send('end', { status: 'succeeded' });
             T.endAt = performance.now();
@@ -244,11 +244,11 @@ test('reopening a stored reply shows only the final answer in the body and keeps
       ];
       const db = [
         { id: 'u1', role: 'user', content: '整理一下', createdAt: iso(t0), updatedAt: iso(t0) },
-        { id: 'a1', role: 'assistant', mateId: 'm1', agentId: 'claude', content: reply, status: 'succeeded', createdAt: iso(t0), updatedAt: iso(t0 + 600), trace },
+        { id: 'a1', role: 'assistant', mateId: 'm1', content: reply, status: 'succeeded', createdAt: iso(t0), updatedAt: iso(t0 + 600), trace },
       ];
       window.fetch = async (input) => {
         const u = new URL(typeof input === 'string' ? input : input.url, location.href);
-        if (u.pathname === '/api/mates') return new Response(JSON.stringify({ mates: [{ id: 'm1', name: 'Hylo', enabled: true, agentId: 'claude' }] }));
+        if (u.pathname === '/api/mates') return new Response(JSON.stringify({ mates: [{ id: 'm1', name: 'Hylo', enabled: true }] }));
         if (u.pathname === '/api/mate-events') return new Response(JSON.stringify({ events: [] }));
         if (u.pathname === '/api/mates/m1') return new Response(JSON.stringify({ mate: { id: 'm1', triggers: [] } }));
         if (u.pathname === '/api/conversations') return new Response(JSON.stringify({ conversations: [{ id: 'c1' }], activeId: 'c1' }));

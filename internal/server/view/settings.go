@@ -21,9 +21,9 @@ var settingsGroups = []settingsGroup{
 	}},
 	{Label: "AI", Tabs: []settingsTab{
 		{ID: "agent-bots", Label: "Bots", Icon: "bot"},
+		{ID: "models", Label: "Models", Icon: "cpu"},
 		{ID: "apps", Label: "Apps", Icon: "link"},
 		{ID: "skills", Label: "Skills", Icon: "sparkles"},
-		{ID: "agents", Label: "Agent CLIs", Icon: "cpu"},
 	}},
 	{Label: "System", Tabs: []settingsTab{
 		{ID: "server", Label: "Server", Icon: "server"},

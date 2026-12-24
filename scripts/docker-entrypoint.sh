@@ -13,6 +13,10 @@ write_timeout = 1800
 
 [vault]
 path = "~/vault"
+
+# Model keys: DEEPSEEK_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY,
+# or AXLE_COMPAT_BASE_URL. They can also be set under [axle] here or in Settings → Models.
+# [axle]
 EOF
 fi
 

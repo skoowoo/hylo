@@ -21,15 +21,15 @@ func TestHyloNotesResolvesHyloToolCalls(t *testing.T) {
 		name  string
 		input map[string]any
 	}{
-		{"mcp__hylo__read", map[string]any{"path": "april"}},
-		{"mcp__hylo__create", map[string]any{"path": "/ideas/new.md", "content": "x"}},
-		{"mcp__hylo__read", map[string]any{"path": "journal/april"}},
+		{"hylo_read", map[string]any{"path": "april"}},
+		{"hylo_create", map[string]any{"path": "/ideas/new.md", "content": "x"}},
+		{"hylo_read", map[string]any{"path": "journal/april"}},
 		{"hylo_short_update", map[string]any{"id": "2026-10-03-091500", "content": "x"}},
-		{"mcp__hylo__short_create", map[string]any{"content": "x"}},
-		{"mcp__hylo__read", map[string]any{"path": "missing.md"}},
-		{"mcp__hylo__search", map[string]any{"query": "april"}},
-		{"Bash", map[string]any{"command": `hylo create -c "a; b /x.md" /ideas/q.md`}},
-		{"Bash", map[string]any{"command": "hylo rename /journal/april.md may.md"}},
+		{"hylo_short_create", map[string]any{"content": "x"}},
+		{"hylo_read", map[string]any{"path": "missing.md"}},
+		{"hylo_search", map[string]any{"query": "april"}},
+		{"bash", map[string]any{"command": `hylo create -c "a; b /x.md" /ideas/q.md`}},
+		{"bash", map[string]any{"command": "hylo rename /journal/april.md may.md"}},
 	} {
 		tr.Feed(map[string]any{"type": "tool_use", "name": call.name, "input": call.input})
 	}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -14,26 +13,29 @@ import (
 // Uses CREATE TABLE IF NOT EXISTS so it is safe to run on every startup.
 const schemaSQL = `
 CREATE TABLE IF NOT EXISTS mates (
-    id              TEXT    PRIMARY KEY,
-    name            TEXT    NOT NULL DEFAULT '',
-    description     TEXT    NOT NULL DEFAULT '',
-    agent_id        TEXT    NOT NULL DEFAULT '',
-    model           TEXT    NOT NULL DEFAULT '',
-    color           TEXT    NOT NULL DEFAULT '',
-    cwd             TEXT    NOT NULL DEFAULT '',
-    main            INTEGER NOT NULL DEFAULT 0,
-    system_prompt   TEXT    NOT NULL DEFAULT '',
-    enabled         INTEGER NOT NULL DEFAULT 1,
-    proactive       TEXT    NOT NULL DEFAULT '',
-    sort_order      INTEGER NOT NULL DEFAULT 0,
-    created_at      INTEGER NOT NULL,
-    updated_at      INTEGER NOT NULL
+    id                     TEXT    PRIMARY KEY,
+    name                   TEXT    NOT NULL DEFAULT '',
+    description            TEXT    NOT NULL DEFAULT '',
+    model                  TEXT    NOT NULL DEFAULT '',
+    color                  TEXT    NOT NULL DEFAULT '',
+    cwd                    TEXT    NOT NULL DEFAULT '',
+    main                   INTEGER NOT NULL DEFAULT 0,
+    system_prompt          TEXT    NOT NULL DEFAULT '',
+    enabled                INTEGER NOT NULL DEFAULT 1,
+    proactive              TEXT    NOT NULL DEFAULT '',
+    active_conversation_id TEXT    NOT NULL DEFAULT '',
+    seen_at                INTEGER NOT NULL DEFAULT 0,
+    sort_order             INTEGER NOT NULL DEFAULT 0,
+    created_at             INTEGER NOT NULL,
+    updated_at             INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS mate_triggers (
     id            TEXT    PRIMARY KEY,
     mate_id       TEXT    NOT NULL REFERENCES mates(id) ON DELETE CASCADE,
+    name          TEXT    NOT NULL DEFAULT '',
     event_types   TEXT    NOT NULL DEFAULT '',
+    path_prefixes TEXT    NOT NULL DEFAULT '',
     prompt        TEXT    NOT NULL DEFAULT '',
     schedule      TEXT    NOT NULL DEFAULT '',
     last_fired_at INTEGER NOT NULL DEFAULT 0,
@@ -42,16 +44,14 @@ CREATE TABLE IF NOT EXISTS mate_triggers (
 );
 
 CREATE TABLE IF NOT EXISTS conversations (
-    id                     TEXT    PRIMARY KEY,
-    mate_id                TEXT    NOT NULL DEFAULT '',
-    -- Unused: chats are titled by their first message (ListConversations).
-    title                  TEXT    NOT NULL DEFAULT '',
-    type                   TEXT    NOT NULL DEFAULT 'chat',
-    agent_session_id       TEXT    NOT NULL DEFAULT '',
-    agent_session_agent_id TEXT    NOT NULL DEFAULT '',
-    agent_session_cwd      TEXT    NOT NULL DEFAULT '',
-    created_at             INTEGER NOT NULL,
-    updated_at             INTEGER NOT NULL
+    id          TEXT    PRIMARY KEY,
+    mate_id     TEXT    NOT NULL DEFAULT '',
+    title       TEXT    NOT NULL DEFAULT '',
+    type        TEXT    NOT NULL DEFAULT 'chat',
+    session_id  TEXT    NOT NULL DEFAULT '',
+    session_cwd TEXT    NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS chat_messages (
@@ -59,12 +59,15 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     conversation_id TEXT    NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     role            TEXT    NOT NULL,
     content         TEXT    NOT NULL DEFAULT '',
-    agent_id        TEXT    NOT NULL DEFAULT '',
+    attachments     TEXT    NOT NULL DEFAULT '',
     mate_id         TEXT    NOT NULL DEFAULT '',
     model_id        TEXT    NOT NULL DEFAULT '',
     run_id          TEXT    NOT NULL DEFAULT '',
     status          TEXT    NOT NULL DEFAULT '',
     trigger_event   TEXT    NOT NULL DEFAULT '',
+    trigger_id      TEXT    NOT NULL DEFAULT '',
+    trace           TEXT    NOT NULL DEFAULT '',
+    app             TEXT    NOT NULL DEFAULT '',
     created_at      INTEGER NOT NULL,
     updated_at      INTEGER NOT NULL
 );
@@ -89,15 +92,20 @@ CREATE TABLE IF NOT EXISTS note_activity (
 );
 
 CREATE INDEX IF NOT EXISTS mate_triggers_mate_idx  ON mate_triggers(mate_id);
+CREATE UNIQUE INDEX IF NOT EXISTS mates_main_idx   ON mates(main) WHERE main = 1;
 -- A bot's folder, and the skills enabled there, belong to it alone.
-CREATE UNIQUE INDEX IF NOT EXISTS mates_cwd_idx ON mates(cwd) WHERE cwd NOT IN ('', '/');
+CREATE UNIQUE INDEX IF NOT EXISTS mates_cwd_idx    ON mates(cwd) WHERE cwd NOT IN ('', '/');
 CREATE INDEX IF NOT EXISTS conversations_type_idx  ON conversations(type, updated_at);
 CREATE INDEX IF NOT EXISTS conversations_mate_idx  ON conversations(mate_id, updated_at);
 CREATE INDEX IF NOT EXISTS chat_messages_conv_idx  ON chat_messages(conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS chat_messages_wake_idx  ON chat_messages(mate_id, updated_at) WHERE role = 'assistant' AND trigger_event != '';
+CREATE INDEX IF NOT EXISTS chat_messages_reply_idx ON chat_messages(mate_id, updated_at) WHERE role = 'assistant';
+CREATE INDEX IF NOT EXISTS chat_messages_running_idx ON chat_messages(mate_id) WHERE status = 'running';
+CREATE INDEX IF NOT EXISTS chat_messages_mate_idx  ON chat_messages(mate_id, role, created_at);
 CREATE INDEX IF NOT EXISTS chat_message_note_access_msg_idx  ON chat_message_note_access(message_id);
 CREATE INDEX IF NOT EXISTS chat_message_note_access_path_idx ON chat_message_note_access(path);
-CREATE INDEX IF NOT EXISTS note_activity_at_idx ON note_activity(at);
-CREATE INDEX IF NOT EXISTS note_activity_path_idx ON note_activity(path);
+CREATE INDEX IF NOT EXISTS note_activity_at_idx    ON note_activity(at);
+CREATE INDEX IF NOT EXISTS note_activity_path_idx  ON note_activity(path);
 
 CREATE TABLE IF NOT EXISTS bot_channels (
     id            TEXT    PRIMARY KEY,
@@ -166,139 +174,92 @@ func Open(vaultRoot string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("mate: foreign keys: %w", err)
 	}
-	// Activity briefly stored a visit as an interval. Charts only read a point,
-	// so keep the end and drop the span.
-	if err := noteActivityPoints(db); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: note activity: %w", err)
-	}
 	if _, err := db.Exec(schemaSQL + pulseSchemaSQL + desktopSchemaSQL); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("mate: schema: %w", err)
 	}
-	// proxy_url was a per-channel proxy. Outbound proxy is server.proxy now.
-	if _, err := db.Exec(`ALTER TABLE bot_channels DROP COLUMN proxy_url`); err != nil && !strings.Contains(err.Error(), "no such column") {
+	if err := migrateLegacyAgentSchema(db); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("mate: drop proxy_url: %w", err)
-	}
-	for _, col := range []string{"path_prefixes", "name"} {
-		if _, err := db.Exec(`ALTER TABLE mate_triggers ADD COLUMN ` + col + ` TEXT NOT NULL DEFAULT ''`); err != nil {
-			if !strings.Contains(err.Error(), "duplicate column name") {
-				db.Close()
-				return nil, fmt.Errorf("mate: add %s column: %w", col, err)
-			}
-		}
-	}
-	for _, c := range []struct{ table, col, def string }{
-		{"chat_messages", "trigger_id", "TEXT NOT NULL DEFAULT ''"},
-		{"chat_messages", "trace", "TEXT NOT NULL DEFAULT ''"},
-		{"chat_messages", "attachments", "TEXT NOT NULL DEFAULT ''"},
-		{"chat_messages", "app", "TEXT NOT NULL DEFAULT ''"},
-		{"conversations", "agent_session_cwd", "TEXT NOT NULL DEFAULT ''"},
-		{"mates", "main", "INTEGER NOT NULL DEFAULT 0"},
-		{"mates", "seen_at", "INTEGER NOT NULL DEFAULT 0"},
-		{"mates", "proactive", "TEXT NOT NULL DEFAULT ''"},
-		{"pulse_runs", "nudged", "TEXT NOT NULL DEFAULT ''"},
-		{"pulse_runs", "topic", "TEXT NOT NULL DEFAULT ''"},
-		{"pulse_runs", "mode", "TEXT NOT NULL DEFAULT ''"},
-	} {
-		if _, err := db.Exec(`ALTER TABLE ` + c.table + ` ADD COLUMN ` + c.col + ` ` + c.def); err != nil {
-			if !strings.Contains(err.Error(), "duplicate column name") {
-				db.Close()
-				return nil, fmt.Errorf("mate: add %s column: %w", c.col, err)
-			}
-		}
-	}
-	if _, err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS mates_main_idx ON mates(main) WHERE main = 1`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: main index: %w", err)
-	}
-	// Pulse reads a bot's recent wake replies.
-	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS chat_messages_wake_idx ON chat_messages(mate_id, updated_at) WHERE role = 'assistant' AND trigger_event != ''`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: wake index: %w", err)
-	}
-	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS chat_messages_reply_idx ON chat_messages(mate_id, updated_at) WHERE role = 'assistant'`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: reply index: %w", err)
-	}
-	// Whether a bot is at work (ListMates): only the few replies still on their way.
-	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS chat_messages_running_idx ON chat_messages(mate_id) WHERE status = 'running'`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: running index: %w", err)
-	}
-	// A bot's latest messages (ListMates, pulse) are read on every pacing minute.
-	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS chat_messages_mate_idx ON chat_messages(mate_id, role, created_at)`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: chat mate index: %w", err)
-	}
-	// Trigger runs used to land in their own conversation and an inbox; they are chat turns now.
-	for _, q := range []string{
-		`DELETE FROM conversations WHERE type = 'trigger'`,
-		`DELETE FROM mate_triggers WHERE event_types LIKE '%agent_run_completed%'`,
-		`DROP TABLE IF EXISTS inbox_messages`,
-	} {
-		if _, err := db.Exec(q); err != nil {
-			db.Close()
-			return nil, fmt.Errorf("mate: drop trigger runs: %w", err)
-		}
-	}
-	if err := activeConversations(db); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("mate: active conversations: %w", err)
+		return nil, fmt.Errorf("mate: migrate schema: %w", err)
 	}
 	return &Store{db: db}, nil
 }
 
-// activeConversations adds each bot's current-chat pointer. It used to be
-// whichever chat changed last, so that one becomes current, and the empty
-// chats a new chat used to leave behind go.
-func activeConversations(db *sql.DB) error {
-	if _, err := db.Exec(`ALTER TABLE mates ADD COLUMN active_conversation_id TEXT NOT NULL DEFAULT ''`); err != nil {
-		if strings.Contains(err.Error(), "duplicate column name") {
-			return nil
-		}
-		return err
+// migrateLegacyAgentSchema upgrades pre-Axle-only mate.db files in place so
+// existing vaults work without deleting their database.
+func migrateLegacyAgentSchema(db *sql.DB) error {
+	hasCol := func(table, col string) (bool, error) {
+		var n int
+		err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('`+table+`') WHERE name = ?`, col).Scan(&n)
+		return n > 0, err
 	}
-	_, err := db.Exec(`
-		DELETE FROM conversations WHERE NOT EXISTS (SELECT 1 FROM chat_messages WHERE conversation_id = conversations.id);
-		UPDATE mates SET active_conversation_id = COALESCE(
-			(SELECT id FROM conversations WHERE mate_id = mates.id ORDER BY updated_at DESC LIMIT 1), '');
-	`)
-	return err
-}
 
-// noteActivityPoints collapses the unreleased interval rows (started_at, ended_at)
-// into the touch at which they ended. A missing table, or one already on `at`, is left alone.
-func noteActivityPoints(db *sql.DB) error {
-	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('note_activity') WHERE name = 'started_at'`).Scan(&n); err != nil {
-		return err
-	}
-	if n == 0 {
-		return nil
-	}
-	tx, err := db.Begin()
+	hasSessionID, err := hasCol("conversations", "session_id")
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback() //nolint:errcheck
-	if _, err := tx.Exec(`
-		CREATE TABLE note_activity_new (
-			id     INTEGER PRIMARY KEY AUTOINCREMENT,
-			path   TEXT    NOT NULL,
-			actor  TEXT    NOT NULL,
-			action TEXT    NOT NULL,
-			at     INTEGER NOT NULL
-		);
-		INSERT INTO note_activity_new(path, actor, action, at)
-			SELECT path, actor, action, ended_at FROM note_activity;
-		DROP TABLE note_activity;
-		ALTER TABLE note_activity_new RENAME TO note_activity;
-	`); err != nil {
+	if !hasSessionID {
+		hasOld, err := hasCol("conversations", "agent_session_id")
+		if err != nil {
+			return err
+		}
+		if hasOld {
+			if _, err := db.Exec(`ALTER TABLE conversations RENAME COLUMN agent_session_id TO session_id`); err != nil {
+				return err
+			}
+		} else {
+			if _, err := db.Exec(`ALTER TABLE conversations ADD COLUMN session_id TEXT NOT NULL DEFAULT ''`); err != nil {
+				return err
+			}
+		}
+	}
+
+	hasSessionCwd, err := hasCol("conversations", "session_cwd")
+	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	if !hasSessionCwd {
+		hasOld, err := hasCol("conversations", "agent_session_cwd")
+		if err != nil {
+			return err
+		}
+		if hasOld {
+			if _, err := db.Exec(`ALTER TABLE conversations RENAME COLUMN agent_session_cwd TO session_cwd`); err != nil {
+				return err
+			}
+		} else {
+			if _, err := db.Exec(`ALTER TABLE conversations ADD COLUMN session_cwd TEXT NOT NULL DEFAULT ''`); err != nil {
+				return err
+			}
+		}
+	}
+
+	hasOldAgentCol, err := hasCol("conversations", "agent_session_agent_id")
+	if err != nil {
+		return err
+	}
+	if hasOldAgentCol {
+		// External CLI session IDs cannot be resumed by Axle.
+		if _, err := db.Exec(`UPDATE conversations SET session_id = '', session_cwd = '' WHERE agent_session_agent_id != '' AND agent_session_agent_id != 'axle'`); err != nil {
+			return err
+		}
+		if _, err := db.Exec(`ALTER TABLE conversations DROP COLUMN agent_session_agent_id`); err != nil {
+			return err
+		}
+	}
+
+	for _, table := range []string{"mates", "chat_messages"} {
+		hasAgentID, err := hasCol(table, "agent_id")
+		if err != nil {
+			return err
+		}
+		if hasAgentID {
+			if _, err := db.Exec(`ALTER TABLE ` + table + ` DROP COLUMN agent_id`); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // DB exposes the underlying connection for read-only diagnostic use.

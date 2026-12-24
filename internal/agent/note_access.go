@@ -28,21 +28,15 @@ type NoteAccess struct {
 	Skim bool
 }
 
-// KnownNotes names, as vault paths, the notes a call touches for tools whose
-// meaning is known exactly (hylo's own MCP tools and CLI); ok is false for any
-// other tool, which is then judged from its name and input.
+// KnownNotes names, as vault paths, the notes a call touches for Hylo's own
+// tools and CLI; ok is false for Axle's built-in filesystem/bash tools.
 type KnownNotes interface {
 	Tool(name string, input map[string]any) ([]NoteAccess, bool)
 	Command(args []string) ([]NoteAccess, bool)
 }
 
-// NoteAccessTracker turns the tool_use events any backend's stream parser
-// emits (claude_stream.go, json_event_stream.go, copilot_stream.go,
-// pi_session.go all relay the same {type, name, input} shape)
-// into a deduplicated list of notes touched during one run. This is the only
-// place path-extraction rules live — parsers just need to make sure a tool
-// call actually produces a tool_use event; they don't need to know what a
-// "note" is.
+// NoteAccessTracker turns Axle tool_use events into a deduplicated list of
+// vault notes touched during one run.
 type NoteAccessTracker struct {
 	cwd       string
 	vaultRoot string
@@ -51,7 +45,7 @@ type NoteAccessTracker struct {
 	order     []NoteAccess
 }
 
-// known may be nil: every tool is then judged from its name and input.
+// known may be nil: only Axle's built-in tools are tracked.
 func NewNoteAccessTracker(cwd, vaultRoot string, known KnownNotes) *NoteAccessTracker {
 	return &NoteAccessTracker{cwd: cwd, vaultRoot: vaultRoot, known: known, seen: make(map[string]int)}
 }
@@ -59,9 +53,8 @@ func NewNoteAccessTracker(cwd, vaultRoot string, known KnownNotes) *NoteAccessTr
 // Entries returns every note touched so far, in first-seen order.
 func (t *NoteAccessTracker) Entries() []NoteAccess { return t.order }
 
-// Feed inspects one relayed agent event and returns the entries it newly
-// introduced or upgraded from read to write (empty when the event carried no
-// new note access, e.g. text_delta or a tool call outside the vault).
+// Feed inspects one relayed agent event and returns newly introduced entries
+// or entries upgraded from read to write.
 func (t *NoteAccessTracker) Feed(m map[string]any) []NoteAccess {
 	if typ, _ := m["type"].(string); typ != "tool_use" {
 		return nil
@@ -93,18 +86,12 @@ func (t *NoteAccessTracker) Feed(m map[string]any) []NoteAccess {
 	return added
 }
 
-// resolve maps a path argument (a vault path, or a filesystem path absolute or
-// relative to cwd) to a vault-relative note path ("/journal/april.md"), or ""
-// when it falls outside the vault, inside internal/upload directories, or
-// isn't a .md file.
+// resolve maps a path argument (vault path, or filesystem path relative to cwd)
+// to a vault-relative note path ("/journal/april.md"), or "" if outside the vault
+// or not a markdown note.
 func (t *NoteAccessTracker) resolve(c noteCandidate) string {
 	raw := strings.TrimSpace(c.path)
-	if raw == "" {
-		return ""
-	}
-	// Glob patterns ("*.md", "**/*.md", "daily-*.md") aren't a specific note
-	// the agent touched — only concrete filenames count.
-	if strings.ContainsAny(raw, "*?") {
+	if raw == "" || strings.ContainsAny(raw, "*?") {
 		return ""
 	}
 	if c.vault {
@@ -151,19 +138,8 @@ func knownCandidates(accs []NoteAccess) []noteCandidate {
 	return out
 }
 
-var (
-	notePathKeyRe      = regexp.MustCompile(`(?i)^(file_?path|filepath|path|notebook_?path|target_?file|absolute_?path|file)$`)
-	notePathArrayKeyRe = regexp.MustCompile(`(?i)^(paths|files|file_paths)$`)
-	noteReadVerbRe     = regexp.MustCompile(`(?i)read|view|cat|get|glob|grep|search|fetch|list`)
-	noteSkimVerbRe     = regexp.MustCompile(`(?i)glob|grep|search|list|^ls$|find`)
-	noteWriteVerbRe    = regexp.MustCompile(`(?i)write|edit|create|patch|replace|delete|remove|append|save|multiedit|move|rename`)
-	noteShellToolRe    = regexp.MustCompile(`(?i)bash|shell|exec|command|terminal`)
-)
-
-// extractNoteCandidates finds (path, action) pairs in one tool_use's input,
-// independent of which backend or tool produced it. Known tools are looked up
-// exactly; structured backends (Codex file_change) hand over pre-resolved
-// pairs via the reserved "__notes" key; only the rest go by the heuristics below.
+// extractNoteCandidates resolves notes touched by Hylo's own tools or Axle's
+// six built-in tools (read, write, edit, glob, grep, bash).
 func extractNoteCandidates(name string, input any, known KnownNotes) []noteCandidate {
 	inputMap, _ := input.(map[string]any)
 	if inputMap == nil {
@@ -183,60 +159,21 @@ func extractNoteCandidates(name string, input any, known KnownNotes) []noteCandi
 		}
 	}
 
-	if raw, ok := inputMap["__notes"].([]any); ok {
-		var out []noteCandidate
-		for _, r := range raw {
-			e, ok := r.(map[string]any)
-			if !ok {
-				continue
-			}
-			p, _ := e["path"].(string)
-			if p == "" {
-				continue
-			}
-			a, _ := e["action"].(string)
-			if a != NoteActionWrite {
-				a = NoteActionRead
-			}
-			out = append(out, noteCandidate{path: p, action: a})
+	switch name {
+	case "read":
+		if p := toString(inputMap["path"]); p != "" {
+			return []noteCandidate{{path: p, action: NoteActionRead}}
 		}
-		return out
-	}
-
-	action := NoteActionRead
-	if noteWriteVerbRe.MatchString(name) {
-		action = NoteActionWrite
-	} else if noteReadVerbRe.MatchString(name) {
-		action = NoteActionRead
-	}
-	skim := action == NoteActionRead && noteSkimVerbRe.MatchString(name)
-
-	var out []noteCandidate
-	for k, v := range inputMap {
-		switch {
-		case notePathKeyRe.MatchString(k):
-			if s, ok := v.(string); ok && s != "" {
-				out = append(out, noteCandidate{path: s, action: action, skim: skim})
-			}
-		case notePathArrayKeyRe.MatchString(k):
-			if arr, ok := v.([]any); ok {
-				for _, e := range arr {
-					if s, ok := e.(string); ok && s != "" {
-						out = append(out, noteCandidate{path: s, action: action, skim: skim})
-					}
-				}
-			}
+	case "write", "edit":
+		if p := toString(inputMap["path"]); p != "" {
+			return []noteCandidate{{path: p, action: NoteActionWrite}}
 		}
-	}
-	if len(out) > 0 {
-		return out
-	}
-
-	// No structured path argument (Bash/shell-style tools): fall back to
-	// scanning the command string itself. Best-effort safety net, not a
-	// precise parse — unrecognized verbs are skipped rather than guessed.
-	if noteShellToolRe.MatchString(name) {
-		if cmd := firstNonEmpty(toString(inputMap["command"]), toString(inputMap["CommandLine"])); cmd != "" {
+	case "glob", "grep":
+		if p := toString(inputMap["path"]); p != "" {
+			return []noteCandidate{{path: p, action: NoteActionRead, skim: true}}
+		}
+	case "bash":
+		if cmd := toString(inputMap["command"]); cmd != "" {
 			return extractNotesFromShellCommand(cmd, known)
 		}
 	}
@@ -249,14 +186,10 @@ var (
 	shellReadVerbRe  = regexp.MustCompile(`^(cat|less|more|head|tail|grep|rg|find|ls|awk|wc|nl|sort|cut|stat)$`)
 	shellSkimVerbRe  = regexp.MustCompile(`^(grep|rg|find|ls|wc|stat)$`)
 	sedInPlaceRe     = regexp.MustCompile(`^(-[a-zA-Z]*i[a-zA-Z]*|--in-place.*)$`)
-	// A real output redirect: `>` / `>>` / `2>` with a target. Rules out
-	// `>=` inside awk/test expressions, `->` in text, and `2>/dev/null`.
+	// A real output redirect: `>` / `>>` / `2>` with a target.
 	shellRedirectRe = regexp.MustCompile(`(?:^|\s)(?:[0-9]|&)?>>?\s*("[^"]*"|'[^']*'|[^\s&=>]\S*)`)
 )
 
-// Only what a command demonstrably changes counts as a write: a redirect
-// target, the destination of cp, tee/rm/mv/touch/mkdir, or sed -i. Anything
-// else (cat, sed -n, awk, source files of cp) is a read.
 func extractNotesFromShellCommand(cmd string, known KnownNotes) []noteCandidate {
 	var out []noteCandidate
 	for _, c := range splitShell(cmd) {
@@ -265,7 +198,6 @@ func extractNotesFromShellCommand(cmd string, known KnownNotes) []noteCandidate 
 			continue
 		}
 		verb := fields[0]
-		// The hylo CLI takes vault paths; its commands are known, not guessed.
 		if path.Base(verb) == "hylo" {
 			if known != nil {
 				if accs, ok := known.Command(fields[1:]); ok {
@@ -320,12 +252,10 @@ func extractNotesFromShellCommand(cmd string, known KnownNotes) []noteCandidate 
 }
 
 type shellCommand struct {
-	raw   string   // the command as written
-	words []string // its words, quotes removed
+	raw   string
+	words []string
 }
 
-// splitShell splits a command line at unquoted ;, & and |, so a quoted
-// argument ("a; b") stays one word of one command.
 func splitShell(cmd string) []shellCommand {
 	var out []shellCommand
 	var words []string
@@ -380,6 +310,13 @@ func firstNonEmpty(vals ...string) string {
 		if v != "" {
 			return v
 		}
+	}
+	return ""
+}
+
+func toString(v any) string {
+	if s, ok := v.(string); ok {
+		return s
 	}
 	return ""
 }

@@ -7,7 +7,7 @@ Write a note from the user's material. Choose sensible defaults; ask only when a
 | They say | Take |
 | -------- | ---- |
 | "these notes", with `[[ ]]` in the message | those notes |
-| "this week's short notes", "what I jotted lately" | `short_list` over the window they name, 7 days by default |
+| "this week's short notes", "what I jotted lately" | `hylo_short_list` over the window they name, 7 days by default |
 | "what we just discussed" | this conversation: only the conclusions and what the user agreed with, never the back-and-forth |
 | "my notes on X" | find it in the order your instructions give |
 | one note + a form ("make a WeChat version", "a TL;DR of [[X]]") | that note; leave it untouched and save a new one |

@@ -65,7 +65,6 @@ func (h *MateAPI) MatesPOST(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name         string             `json:"name"`
 		Description  string             `json:"description"`
-		AgentID      string             `json:"agentId"`
 		Model        string             `json:"model"`
 		Color        string             `json:"color"`
 		SystemPrompt string             `json:"systemPrompt"`
@@ -88,7 +87,6 @@ func (h *MateAPI) MatesPOST(w http.ResponseWriter, r *http.Request) {
 	m := &mate.Mate{
 		Name:         strings.TrimSpace(body.Name),
 		Description:  body.Description,
-		AgentID:      body.AgentID,
 		Model:        body.Model,
 		Color:        body.Color,
 		SystemPrompt: body.SystemPrompt,
@@ -145,7 +143,6 @@ func (h *MateAPI) MatePUT(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Name         string                  `json:"name"`
 		Description  string                  `json:"description"`
-		AgentID      string                  `json:"agentId"`
 		Model        string                  `json:"model"`
 		Color        string                  `json:"color"`
 		SystemPrompt string                  `json:"systemPrompt"`
@@ -180,7 +177,6 @@ func (h *MateAPI) MatePUT(w http.ResponseWriter, r *http.Request) {
 
 	existing.Name = strings.TrimSpace(body.Name)
 	existing.Description = body.Description
-	existing.AgentID = body.AgentID
 	existing.Model = body.Model
 	existing.Color = body.Color
 	existing.SystemPrompt = body.SystemPrompt

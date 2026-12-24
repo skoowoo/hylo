@@ -48,7 +48,8 @@
     "allow-onboarding-path-needed",
     "allow-onboarding-add-to-path",
     "allow-onboarding-ready",
-    "allow-onboarding-agents",
+    "allow-onboarding-models",
+    "allow-onboarding-save-provider",
     "allow-onboarding-hello",
     "allow-onboarding-create-bot"
   ]

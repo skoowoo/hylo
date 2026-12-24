@@ -2,7 +2,7 @@
 
 Give them a Recall bot that brings their own notes back to them, as messages in its chat, in the ways they pick.
 
-**Condition:** skip it if `bot_list` already shows a bot named Recall.
+**Condition:** skip it if `hylo_bot_list` already shows a bot named Recall.
 
 ## Do
 
@@ -25,7 +25,7 @@ Give them a Recall bot that brings their own notes back to them, as messages in 
         - Never save notes or files; the reply is the only output.
         - Write in the language set in /_memory/_preferences.md.
         ```
-     - The built-in `hylo-recall` skill turned on for it with `skills_enable`; it's added already, so no `skills_add`.
+     - The built-in `hylo-recall` skill turned on for it with `hylo_skills_enable`; it's added already, so no `hylo_skills_add`.
      - One trigger per pick, named as in the choices, with its prompt word for word:
        - **Weekly review**: schedule `weekly mon 09:05` (after the main bot's daily memory update).
 
@@ -37,7 +37,7 @@ Give them a Recall bot that brings their own notes back to them, as messages in 
           ```
           Use the hylo-recall skill to bring back a few worthwhile passages the user may have forgotten from across their history, avoiding recent repeats. Let the original words lead, with source links and only brief introductions.
           ```
-     - Run one scheduled trigger once now, so they see what it brings: Look back if they picked it and have notes older than 90 days (`list {"end": "<the date 90 days ago>", "limit": 1}`), else Weekly review if they picked it and wrote or changed notes in the past week (`list {"latest": 7, "limit": 1}`), else none.
+     - Run one scheduled trigger once now, so they see what it brings: Look back if they picked it and have notes older than 90 days (`hylo_list {"end": "<the date 90 days ago>", "limit": 1}`), else Weekly review if they picked it and wrote or changed notes in the past week (`hylo_list {"latest": 7, "limit": 1}`), else none.
 
      End with its receipt: what arrives when.
 

@@ -5,4 +5,4 @@ Build the unit around the contribution that passed triage. Include only enough d
 - `## Sources` starts with this note.
 - Frontmatter: `source_notes` holds this note's path; `created_at` and `last_compiled_at` are now; `compile_count: 1`; `perspective` is the note's `source_perspective`.
 
-Write it with `create` at `/_knowledge/<Title>.md`.
+Write it with `hylo_create` at `/_knowledge/<Title>.md`.

@@ -30,7 +30,7 @@ A personal AI that knows you and works for you, not for a platform.
 
 - **Knows you.** Every conversation starts with your memory and knowledge, so you never have to explain yourself again.
 - **Works for you.** Bots act on their own when notes arrive or on a schedule: compiling what you clip, updating your memory, bringing old notes back. Add skills and they go further, like picking the news you'll care about. Talk to them in the app or from WeChat, Discord and Telegram.
-- **Not tied to a vendor.** Hylo drives the agent CLI you choose (**Claude Code, Codex, OpenCode, Cursor Agent, GitHub Copilot CLI or Pi**), and switching is a setting. Run the server on your own machine or cloud instance and it stays on with your laptop closed.
+- **Not tied to a vendor.** Hylo runs its built-in agent directly against the model provider you choose (**DeepSeek, Anthropic, OpenAI, Google Gemini, or any OpenAI-compatible endpoint**), and switching models is a setting. Run the server on your own machine or cloud instance and it stays on with your laptop closed.
 
 ## Get started
 
@@ -40,7 +40,7 @@ A personal AI that knows you and works for you, not for a platform.
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-2. **Onboarding** creates the main **Hylo** bot on your agent CLI, ready to compile clips and update your memory.
+2. **Onboarding** connects your model provider and creates the main **Hylo** bot, ready to compile clips and update your memory.
 3. **Clip extension** (optional). Download `hylo-clip-*.zip` from the same page, unzip it, and load it in `chrome://extensions/` with Developer mode on.
 4. **Always on** (optional). Install the server on another host and follow [Remote Deployment](./docs/remote-deployment.md):
 
@@ -57,7 +57,7 @@ Pick the vault folder under **Settings → Server → Config → Vault** and sav
 - **Keep folders flat.** One level of category folders works best.
 - **Keep filenames unique.** Wikilinks `[[name]]` point at filenames, not paths.
 - **`_` folders belong to Hylo.** `_knowledge/`, `_memory/`, `_shorts/` and similar are system folders; don't start your own folder names with `_`.
-- **Bring your own agent.** Install at least one of the supported agent CLIs first; Pi is recommended.
+- **Bring your own model key.** Configure an API key (DeepSeek, Anthropic, OpenAI, Google, or any OpenAI-compatible endpoint) during onboarding or under **Settings → Models**.
 
 ## Docs
 
@@ -76,5 +76,5 @@ Hylo Server is one self-contained Go binary with SQLite and a full-text index bu
                                ▼
                           Hylo Server
       ┌──────────────┬─────────┴────┬──────────────┐
-  Markdown files   SQLite     Full-text index   Agent CLIs
+  Markdown files   SQLite     Full-text index   LLM Providers
 ```

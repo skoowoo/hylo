@@ -11,14 +11,14 @@ Domain index files live at `/_knowledge/_indexes/<Domain>.md`. The compile skill
 
 A unit may appear in **at most 2** indexes: one primary domain, one secondary only when the unit genuinely straddles two.
 
-Tools named here are Hylo's MCP tools (server `hylo`, maybe shown as `mcp__hylo__read`). If they aren't in your tool list, search your deferred tools for "hylo"; if still missing, say Hylo's tools are unavailable and stop.
+Tools named here are Hylo's vault tools, with the `hylo_` prefix (`hylo_read`, `hylo_create`, …). If they aren't in your tool list, say Hylo's tools are unavailable and stop.
 
 **Run all steps to completion without stopping. Only speak at the end (Step 4 summary).**
 
 ## Step 1 — Find unindexed units
 
-- All units: `knowledge_list {"kind": "knowledge"}`.
-- All indexes: `knowledge_list_indexes`, then `knowledge_read` each and collect every `Path` value from its table.
+- All units: `hylo_knowledge_list {"kind": "knowledge"}`.
+- All indexes: `hylo_knowledge_list_indexes`, then `hylo_knowledge_read` each and collect every `Path` value from its table.
 
 A unit is **unindexed** if its vault-absolute path (e.g. `/_knowledge/Vertical Agent.md`) does not appear in any index table. Build a list of only these units.
 
@@ -28,7 +28,7 @@ If all units are already indexed, report and stop.
 
 For each unindexed unit, read its YAML front matter and first non-heading paragraph. Build an internal list:
 
-`extract_tag` returns the tags (front matter and inline `#tag`) and `extract_segment` with `head` the opening lines, without a full `read`.
+`hylo_extract_tag` returns the tags (front matter and inline `#tag`) and `hylo_extract_segment` with `head` the opening lines, without a full `hylo_read`.
 
 ```
 title          | entity_type | tags          | summary (≤80 chars)                              | vault-absolute path
@@ -48,7 +48,7 @@ For each unindexed unit, determine domain assignment:
 
 4. **Domain names** should be broad and stable (e.g. `AI`, `Business`, `Science`, `People`, `Philosophy`). Don't name a domain after a single entity unless it anchors a large cluster.
 
-For each affected domain index, add the new rows, update `unit_count` and `updated` in the frontmatter, and write the whole file back with `create` + `force`. A new domain is a new file at `/_knowledge/_indexes/<Domain>.md`, written with `create`:
+For each affected domain index, add the new rows, update `unit_count` and `updated` in the frontmatter, and write the whole file back with `hylo_create` + `force`. A new domain is a new file at `/_knowledge/_indexes/<Domain>.md`, written with `hylo_create`:
 
 ```markdown
 ---

@@ -50,7 +50,7 @@ func TestHandleImageTurn(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	m := &mate.Mate{Name: "A", AgentID: "pi", Enabled: true}
+	m := &mate.Mate{Name: "A", Enabled: true}
 	if err := store.CreateMate(m); err != nil {
 		t.Fatal(err)
 	}

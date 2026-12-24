@@ -527,7 +527,8 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         crate::shell_path::onboarding_path_needed,
         crate::shell_path::onboarding_add_to_path,
         crate::agent_setup::onboarding_ready,
-        crate::agent_setup::onboarding_agents,
+        crate::agent_setup::onboarding_models,
+        crate::agent_setup::onboarding_save_provider,
         crate::agent_setup::onboarding_hello,
         crate::agent_setup::onboarding_create_bot,
     ]

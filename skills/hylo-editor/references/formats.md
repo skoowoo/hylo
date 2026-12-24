@@ -66,7 +66,7 @@ Syntax highlighting covers JavaScript, TypeScript, JSON, Python, Go, Rust, Java,
 | `[[folder/Note name]]` | Vault path, only when two notes share a name |
 
 - The target is the **file name without `.md`**, not the title inside the note. Hylo enforces unique note names, so a bare name is almost always enough.
-- Links to notes that don't exist render as broken. Confirm targets with `resolve` (or `search` for fuzzy matches) before linking.
+- Links to notes that don't exist render as broken. Confirm targets with `hylo_resolve` (or `hylo_search` for fuzzy matches) before linking.
 - Typing `[[` doesn't pop autocomplete for the agent. Write the full link.
 - Don't use `[`, `]` or `|` inside the target or alias.
 
@@ -77,7 +77,7 @@ Syntax highlighting covers JavaScript, TypeScript, JSON, Python, Go, Rust, Java,
 ```
 
 - Embeds an image from the vault's image store, by file name.
-- The MCP tools cannot upload images. Only embed images you know exist, for example ones already referenced by other notes.
+- The editor tools cannot upload images. Only embed images you know exist, for example ones already referenced by other notes.
 - Standard `![alt](https://…)` images also render.
 
 ## Mindmap blocks
@@ -113,7 +113,7 @@ Tips:
 - Keep labels short (a few words, under ~40 characters). Detail belongs in the note body, not the map.
 - Two to four levels read best. Balance branches. Root children each get their own color.
 - Indent consistently (2 spaces per level).
-- To build a map from existing content, `editor_read` the note, then type the mindmap as a new block or `editor_rewrite` an existing outline into one. A fence lands as a single block, so a later revision is one `editor_rewrite` on that block id.
+- To build a map from existing content, `hylo_editor_read` the note, then type the mindmap as a new block or `hylo_editor_rewrite` an existing outline into one. A fence lands as a single block, so a later revision is one `hylo_editor_rewrite` on that block id.
 
 ## Embed cards
 
