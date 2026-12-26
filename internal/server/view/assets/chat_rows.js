@@ -501,19 +501,21 @@
     head.appendChild(label);
     var activity = blinkDots();
     head.appendChild(activity);
-    head.appendChild(svg(CHEVRON));
+    var chev = svg(CHEVRON);
+    head.appendChild(chev);
     var rail = el('div', 'seg-trace-rail');
     var shell = fold(rail, 'chat-fold seg-trace-shell');
     wrap.appendChild(head);
     wrap.appendChild(shell);
-    var live = null;
+    var live = null, expandable = null;
 
     function paint() {
-      var open = isOpen(msg, 'trace');
+      var open = expandable && isOpen(msg, 'trace');
       head.classList.toggle('open', open);
       setFold(shell, open);
     }
     head.addEventListener('click', function () {
+      if (!expandable) return;
       toggleOpen(msg, 'trace');
       paint();
     });
@@ -522,14 +524,19 @@
       node: wrap,
       rail: rail,
       avatar: avatar,
-      update: function (running, m, s) {
+      update: function (running, m, s, hasSteps, stopping) {
         syncAvatar(avatar, m, s);
         if (running !== live) {
           live = running;
           wrap.classList.toggle('is-live', live);
           show(activity, live);
         }
-        setText(label, running ? 'Working' : 'Worked');
+        if (hasSteps !== expandable) {
+          expandable = hasSteps;
+          head.disabled = !hasSteps;
+          show(chev, hasSteps);
+        }
+        setText(label, running ? (stopping ? 'Stopping' : 'Working') : 'Worked');
         paint();
       },
     };
@@ -794,12 +801,10 @@
       time: time,
       copy: copy,
       avatar: function () { return stateAvatar; },
-      update: function (m, snap) {
+      update: function (m, snap, hasTrace) {
         msg = m;
         var running = m.status === 'running';
-        // A status alone shows nothing of its own, so this slot stands in for it.
-        var shown = (m.segments || []).some(function (sg) { return sg.type !== 'status'; });
-        var st = running && snap.stoppingId === m.id ? 'Stopping' : (running && !shown ? 'Working' : '');
+        var st = running && !hasTrace && snap.stoppingId === m.id ? 'Stopping' : '';
         if (st !== shownState) {
           shownState = st;
           var node = st ? dots(st, m, snap) : null;
@@ -939,9 +944,12 @@
       }
 
       var top = [];
-      if (stepCount) {
+      var stopping = running && s.stoppingId === m.id;
+      // Show the trace head from the first running frame so the avatar stays put when steps arrive.
+      var showTrace = stepCount > 0 || (running && !texts.length && !rest.length);
+      if (showTrace) {
         if (!trace) trace = Trace(m, s);
-        trace.update(running, m, s);
+        trace.update(running, m, s, stepCount > 0, stopping);
         arrange(trace.rail, lead);
         top.push(trace.node);
       } else trace = null;
@@ -988,7 +996,7 @@
         } else bannerSlot.replaceChildren();
       }
 
-      footer.update(m, s);
+      footer.update(m, s, !!trace);
       built = true;
     }
 

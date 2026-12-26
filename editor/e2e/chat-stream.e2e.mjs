@@ -136,6 +136,8 @@ function sample() {
   }).observe(thread, { childList: true, subtree: true });
   const blocks = new Map();
   let nextId = 1;
+  const avatars = new Map();
+  let nextAvatarId = 1;
   // The live trace's box, and the line that stands for it.
   const traceFrame = (row) => {
     const trace = row && row.querySelector('.seg-trace');
@@ -146,6 +148,7 @@ function sample() {
     return {
       h: trace.getBoundingClientRect().height, head: head.getBoundingClientRect().height,
       text: head.textContent, animation: getComputedStyle(head.querySelector('.seg-trace-label')).animationName,
+      expandable: !head.disabled,
       order: [...head.children].map((n) => n.getAttribute('class') || n.tagName),
       dots: { count: dots.children.length, visible: getComputedStyle(dots).display !== 'none',
         animation: dot.animationName, duration: dot.animationDuration, width: dot.width, color: dot.color },
@@ -158,15 +161,25 @@ function sample() {
     const prose = rows.length > 1 && [...rows[rows.length - 1].querySelectorAll('.msg-body > .prose')].pop();
     const first = prose && prose.children.length > 1 && prose.firstElementChild;
     const live = rows.length > 1 && rows[rows.length - 1];
+    const avatar = live && live.querySelector('.avatar');
     if (first && !blocks.has(first)) blocks.set(first, nextId++);
+    if (avatar && !avatars.has(avatar)) avatars.set(avatar, nextAvatarId++);
+    const liveRect = live ? live.getBoundingClientRect() : null;
+    const avRect = avatar ? avatar.getBoundingClientRect() : null;
+    const scRect = sc.getBoundingClientRect();
     T.frames.push({
       t: performance.now(),
-      y: users.length ? users[users.length - 1].getBoundingClientRect().top - sc.getBoundingClientRect().bottom : null,
+      y: users.length ? users[users.length - 1].getBoundingClientRect().top - scRect.bottom : null,
       stuck: sc.classList.contains('is-stuck'),
       parts: live ? [...live.querySelectorAll('.msg-body > *, .seg-trace-rail > *')].map((n) => n.className.split(' ')[0] + '=' + n.getBoundingClientRect().height.toFixed(1)).join(' ') : '',
       first: first ? blocks.get(first) : 0,
       cards: rows.length > 1 ? rows[rows.length - 1].querySelectorAll('.seg-note-access-card').length : 0,
       trace: traceFrame(live),
+      avatarId: avatar ? avatars.get(avatar) : 0,
+      avatarY: avRect ? avRect.top - scRect.top : null,
+      avatarX: avRect ? avRect.left - scRect.left : null,
+      avatarInRow: avRect && liveRect ? avRect.top - liveRect.top : null,
+      rowH: liveRect ? liveRect.height : null,
       bodyStatus: !!(live && live.querySelector('.msg-body > .seg-status')),
     });
     requestAnimationFrame(() => setTimeout(tick));
@@ -314,7 +327,10 @@ test('a small scroll up mid-stream leaves the bottom and stays where the reader 
     await page.waitForSelector('.msg-row-assistant');
     await page.fill('#chat-textarea', '整理一下流式界面的问题');
     await page.press('#chat-textarea', 'Enter');
-    await page.waitForFunction(() => document.querySelectorAll('.msg-body > .prose > *').length > 4);
+    await page.waitForFunction(() => {
+      const sc = document.querySelector('#chat-scroll');
+      return sc && sc.scrollHeight > sc.clientHeight + 80;
+    });
     // Well inside the bottom's 64px stretch: the reader's direction alone has to count.
     await page.mouse.move(380, 300);
     for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -12); await page.waitForTimeout(16); }
@@ -383,6 +399,17 @@ test('a trace stays quiet through every step and opens in full', async (t) => {
     const T = await streamTurn(page, { steps: 10 });
     const live = T.frames.filter((f) => f.t > T.sentAt && f.t < T.endAt && f.trace);
     assert.ok(live.length, 'the trace showed while live');
+    const avatarIds = new Set(live.map((f) => f.avatarId).filter(Boolean));
+    assert.equal(avatarIds.size, 1, 'the bot avatar is never replaced when steps begin');
+    const waiting = live.filter((f) => !f.trace.expandable);
+    const workingOnly = live.filter((f) => f.trace.expandable && f.parts.indexOf('prose=') === -1 && f.parts.indexOf('chat-reveal=') === -1);
+    assert.ok(waiting.length && workingOnly.length, 'saw both waiting and working frames');
+    const preText = waiting.concat(workingOnly);
+    const span = (vals) => Math.max(...vals) - Math.min(...vals);
+    assert.ok(span(preText.map((f) => f.avatarY)) < 0.5, `avatar jumped vertically by ${span(preText.map((f) => f.avatarY)).toFixed(1)}px`);
+    assert.ok(span(preText.map((f) => f.avatarX)) < 0.5, `avatar jumped horizontally by ${span(preText.map((f) => f.avatarX)).toFixed(1)}px`);
+    assert.ok(span(preText.map((f) => f.avatarInRow)) < 0.5, `avatar shifted inside its row by ${span(preText.map((f) => f.avatarInRow)).toFixed(1)}px`);
+    assert.ok(span(preText.map((f) => f.rowH)) < 0.5, `row height jumped by ${span(preText.map((f) => f.rowH)).toFixed(1)}px when steps started`);
     live.forEach((f) => assert.ok(Math.abs(f.trace.h - f.trace.head) < 0.5 && Math.abs(f.trace.h - live[0].trace.h) < 0.5, `the live trace was ${f.trace.h.toFixed(1)}px, not one line`));
     const said = new Set(live.map((f) => f.trace.text));
     assert.deepEqual([...said], ['Working'], 'internal steps never surface in the collapsed line');

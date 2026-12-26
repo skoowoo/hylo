@@ -10,13 +10,31 @@ import { bundleOptions } from '../build-options.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VIEW = path.join(HERE, '../../internal/server/view');
+const THEME = path.join(HERE, '../../internal/ui/theme');
 const VENDOR = path.join(HERE, '../../internal/server/static/vendor');
 
-// The light theme's tokens, read from the Go strings the app injects them from.
+// The light theme's tokens, compiled from the same contract as theme.CSS().
 function tokensCSS() {
-  const go = ['shared_tokens.go', 'shared_content_tokens.go'].map((f) => fs.readFileSync(path.join(VIEW, f), 'utf8')).join('\n');
-  const pick = (name) => (new RegExp('const ' + name + ' = `([^`]*)`').exec(go) || [])[1] || '';
-  return ':root {' + ['appTokensShared', 'appTokensLight', 'contentTokensShared', 'contentTokensLight'].map(pick).join('') + '}';
+  const contract = JSON.parse(fs.readFileSync(path.join(THEME, 'contract.json'), 'utf8'));
+  const light = JSON.parse(fs.readFileSync(path.join(THEME, 'themes/default-light.json'), 'utf8'));
+  const vars = { ...contract.fixed };
+  for (const spec of Object.values(contract.tokens)) {
+    for (const alias of spec.aliases || []) vars[alias] = `var(${spec.css})`;
+    if (spec.default) vars[spec.css] = spec.default;
+    if (spec.modes && spec.modes[light.mode]) vars[spec.css] = spec.modes[light.mode];
+  }
+  const ref = /var\([ \t\f]*(--[\w-]+)/g;
+  for (const [name, raw] of Object.entries(light.tokens)) {
+    let val = raw.replace(ref, (_, k) => `var(${contract.tokens[k.slice(2)]?.css || k}`);
+    val = val.replace(/oklch\(from var\(--theme-ink-color\) l c h \/ ([^)]+)\)/g, 'oklch(var(--ink) / $1)');
+    vars[contract.tokens[name].css] = val;
+  }
+  if (vars['--theme-ink-color']) vars['--ink'] = vars['--theme-ink-color'].replace(/^oklch\(|\)$/g, '');
+  const hex = (light.tokens['accent-color'] || '#000000').replace(/^#/, '');
+  const full = hex.length === 3 ? hex.replace(/(.)/g, '$1$1') : hex;
+  vars['--accent-rgb'] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)).join(',');
+  const decls = Object.entries(vars).map(([k, v]) => `${k}:${v};`).join('');
+  return `:root{color-scheme:light;${decls}}\n` + fs.readFileSync(path.join(THEME, 'foundation.css'), 'utf8');
 }
 
 function chatPage() {
