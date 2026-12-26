@@ -51,8 +51,8 @@ func newRouter(
 
 	h := handler.New(logger, cfg)
 	cfgHTTP := handler.NewConfigHTTP(logger, cfg, cfgFileLoaded)
-	cfgHTTP.SetOnAxleChange(func(ctx context.Context, _ config.AxleConfig) {
-		ah.RefreshModels(ctx)
+	cfgHTTP.SetOnAxleChange(func(ctx context.Context, axleCfg config.AxleConfig) {
+		ah.ReloadAxle(ctx, axleCfg)
 	})
 	gh := handler.NewVault(vault)
 	sh := search.NewHandler(searchPlugin)
@@ -97,6 +97,9 @@ func newRouter(
 
 	if mateStore != nil {
 		ch := handler.NewConversationAPI(mateStore)
+		ch.SetOnDeleteSession(func(sid string) {
+			ah.DeleteAxleSessions(sid)
+		})
 		mux.HandleFunc("GET /api/conversations", ch.ConversationsGET)
 		mux.HandleFunc("GET /api/conversations/{id}", ch.ConversationGET)
 		mux.HandleFunc("DELETE /api/conversations/{id}", ch.ConversationDELETE)
@@ -105,6 +108,10 @@ func newRouter(
 
 		vh.SetMates(mateStore)
 		mh := handler.NewMateAPI(logger, mateStore, skillsMgr)
+		mh.SetOnBotChange(ah.InvalidateBot)
+		mh.SetOnDeleteSessions(func(sids []string) {
+			ah.DeleteAxleSessions(sids...)
+		})
 		if rounds != nil {
 			mh.SetOnProactive(func(p mate.ProactiveConfig) error {
 				if err := rounds.ApplyConfig(p); err != nil {
@@ -112,6 +119,7 @@ func newRouter(
 				}
 				desk.SetEnabled(p.Enabled)
 				ah.SetRounds(p.Enabled)
+				ah.InvalidateAllBots()
 				return nil
 			})
 		}

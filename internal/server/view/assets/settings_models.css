@@ -2,17 +2,19 @@
     .models-status-note {
       display: inline-flex; align-items: center; gap: var(--space-xs);
     }
-    .models-providers {
-      display: flex; flex-wrap: wrap; gap: var(--space-xs);
-      margin-bottom: var(--space-md);
+    .models-default-err { display: block; margin-top: var(--space-xs); }
+    .model-provider + .model-provider { border-top: var(--bd-w) solid var(--line-hair); }
+    /* Lines the expanded editor up with the provider name, past the 7px status dot. */
+    .model-provider-panel {
+      display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs);
+      padding: 0 0 var(--space-md) calc(7px + var(--space-md));
     }
-    .models-provider-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px;
-      border-radius: var(--r-full);
-      background: var(--surface-soft);
-      border: var(--bd-w) solid var(--line-hair);
-      font-size: var(--text-xs);
-      color: var(--muted);
+    .model-provider-form {
+      display: flex; align-items: center; gap: var(--space-xs); width: 100%;
     }
-    .models-provider-pill.is-on { color: var(--fg); }
+    .model-provider-key { flex: 1; min-width: 0; max-width: 340px; }
+    .model-provider-compat {
+      display: flex; flex-direction: column; gap: var(--space-xs);
+      width: 100%; max-width: 380px;
+    }
+    .model-provider-actions { display: flex; align-items: center; gap: var(--space-xs); }

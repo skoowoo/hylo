@@ -54,6 +54,7 @@
           this.cancelRecord();
           if (old === 'agent-bots') this.stopBotSetup();
           if (old === 'apps') this.closeAppConnect();
+          if (old === 'models') this.closeModelProvider();
           if (Alpine.store('settingsModal').open) this.loadTab(val);
         });
         this.$watch('$store.settingsModal.open', (open) => {
@@ -61,6 +62,7 @@
             this.cancelRecord();
             if (window.__hyloEscPop) window.__hyloEscPop('settings');
             this.closeAppConnect();
+            this.closeModelProvider();
             this.cancelChannelFlows();
             this.stopBotSetup();
             return;

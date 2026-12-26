@@ -15,10 +15,12 @@ import (
 
 // MateAPI handles /api/mates endpoints.
 type MateAPI struct {
-	logger      *slog.Logger
-	store       *mate.Store
-	skills      *skills.Manager
-	onProactive func(mate.ProactiveConfig) error
+	logger           *slog.Logger
+	store            *mate.Store
+	skills           *skills.Manager
+	onProactive      func(mate.ProactiveConfig) error
+	onBotChange      func(mateID string)
+	onDeleteSessions func(sessionIDs []string)
 }
 
 // NewMateAPI constructs the handler.
@@ -29,6 +31,16 @@ func NewMateAPI(logger *slog.Logger, store *mate.Store, skillsMgr *skills.Manage
 // SetOnProactive wires the live reload hook called after saving the main bot's proactive settings.
 func (h *MateAPI) SetOnProactive(fn func(mate.ProactiveConfig) error) {
 	h.onProactive = fn
+}
+
+// SetOnBotChange notifies listeners when a bot's config or lifecycle changes.
+func (h *MateAPI) SetOnBotChange(fn func(mateID string)) {
+	h.onBotChange = fn
+}
+
+// SetOnDeleteSessions cleans up Axle sessions belonging to a deleted bot.
+func (h *MateAPI) SetOnDeleteSessions(fn func(sessionIDs []string)) {
+	h.onDeleteSessions = fn
 }
 
 // MatesGET handles GET /api/mates.
@@ -141,13 +153,13 @@ func (h *MateAPI) MatePUT(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body struct {
-		Name         string                  `json:"name"`
-		Description  string                  `json:"description"`
-		Model        string                  `json:"model"`
-		Color        string                  `json:"color"`
-		SystemPrompt string                  `json:"systemPrompt"`
-		Enabled      bool                    `json:"enabled"`
-		Triggers     []mate.MateTrigger      `json:"triggers"`
+		Name         string                `json:"name"`
+		Description  string                `json:"description"`
+		Model        string                `json:"model"`
+		Color        string                `json:"color"`
+		SystemPrompt string                `json:"systemPrompt"`
+		Enabled      bool                  `json:"enabled"`
+		Triggers     []mate.MateTrigger    `json:"triggers"`
 		Proactive    *mate.ProactiveConfig `json:"proactive,omitempty"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -208,6 +220,9 @@ func (h *MateAPI) MatePUT(w http.ResponseWriter, r *http.Request) {
 			h.logger.Warn("apply proactive config failed", slog.String("err", err.Error()))
 		}
 	}
+	if h.onBotChange != nil {
+		h.onBotChange(id)
+	}
 	existing.Triggers = triggers
 	respondJSON(w, http.StatusOK, map[string]any{"mate": existing})
 }
@@ -241,9 +256,25 @@ func (h *MateAPI) MateDELETE(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the main bot can't be deleted", http.StatusBadRequest)
 		return
 	}
+	var sessionIDs []string
+	if h.onDeleteSessions != nil {
+		if convs, err := h.store.ListConversations(id); err == nil {
+			for _, conv := range convs {
+				if conv.SessionID != "" {
+					sessionIDs = append(sessionIDs, conv.SessionID)
+				}
+			}
+		}
+	}
 	if err := h.store.DeleteMate(id); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if h.onBotChange != nil {
+		h.onBotChange(id)
+	}
+	if len(sessionIDs) > 0 && h.onDeleteSessions != nil {
+		h.onDeleteSessions(sessionIDs)
 	}
 	// The folder is free for the next bot named the same; it shouldn't inherit these skills.
 	if m != nil && h.skills != nil {

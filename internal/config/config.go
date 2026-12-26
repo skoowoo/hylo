@@ -41,6 +41,7 @@ type AxleConfig struct {
 	Anthropic    AxleProviderConfig `mapstructure:"anthropic" json:"anthropic" toml:"anthropic"`
 	OpenAI       AxleProviderConfig `mapstructure:"openai" json:"openai" toml:"openai"`
 	Google       AxleProviderConfig `mapstructure:"google" json:"google" toml:"google"`
+	OpenCodeGo   AxleProviderConfig `mapstructure:"opencode_go" json:"opencode_go" toml:"opencode_go"`
 	Compat       AxleCompatConfig   `mapstructure:"compat" json:"compat" toml:"compat"`
 }
 

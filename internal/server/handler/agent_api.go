@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
+	"github.com/google/uuid"
 	"github.com/hardhacker/hylo/internal/agent"
 	"github.com/hardhacker/hylo/internal/apps"
 	"github.com/hardhacker/hylo/internal/client"
@@ -26,8 +26,8 @@ import (
 	"github.com/hardhacker/hylo/internal/skills"
 	"github.com/hardhacker/hylo/internal/storage"
 	"github.com/hardhacker/hylo/internal/util"
-	axleagent "github.com/skoowoo/axle/agent"
-	axleskills "github.com/skoowoo/axle/skills"
+	axleruntime "github.com/skoowoo/axle/runtime"
+	axleskill "github.com/skoowoo/axle/skill"
 )
 
 // AgentAPI serves /api/models, /api/chat, /api/runs, and /api/setup/*.
@@ -36,37 +36,65 @@ type AgentAPI struct {
 	cfg             *config.Config
 	vault           *storage.Vault
 	hub             *agent.Hub
-	store           *mate.Store // nil when store is unavailable; handles both mate config and chat history
-	modelCache      *agent.ModelCache
-	active          sync.Map        // runID -> context.CancelFunc
-	canceled        sync.Map        // runID -> true; set by RunCancelPOST so executeChat reports "canceled"
-	pathRuns        sync.Map        // vault path -> runID; set by Wake for wakes about a note
-	runner          *mate.Runner    // optional; set via SetMateRunner once the mate runner exists, for TriggerRunPOST
-	onWake          func(WakeEnd)   // optional; told when a wake's turn is over
-	editorBus       *editorbus.Bus  // optional; cancelled alongside a run so the editor stops typing
-	setupMu         sync.Mutex      // one first-bot setup at a time, so two can't both find no bots
-	lanes           sync.Map        // mateID -> *chatLane; one chat run at a time, the user's first
-	queued          sync.Map        // runID -> context.CancelFunc; a run still waiting for its bot's chat
-	runBots         sync.Map        // runID -> mateID while a bot's run is going; its tool calls name the run
-	rounds          atomic.Bool     // the main bot's own rounds run, so its agenda wakes it
-	apps            RunApps         // optional; the apps the user connected, each on for some bots
-	skills          *skills.Manager // optional; resolves enabled skills in-process without vault symlinks
-	inProcessClient *client.Client  // optional; backs native Hylo tools for embedded Axle
-	proxy           config.Proxy    // optional; outbound proxy for embedded Axle
-	life            context.Context // detached runs end with it; nil leaves them to their own lifetime
+	store           *mate.Store        // nil when store is unavailable; handles both mate config and chat history
+	active          sync.Map           // runID -> context.CancelFunc
+	canceled        sync.Map           // runID -> true; set by RunCancelPOST so executeChat reports "canceled"
+	pathRuns        sync.Map           // vault path -> runID; set by Wake for wakes about a note
+	runner          *mate.Runner       // optional; set via SetMateRunner once the mate runner exists, for TriggerRunPOST
+	onWake          func(WakeEnd)      // optional; told when a wake's turn is over
+	editorBus       *editorbus.Bus     // optional; cancelled alongside a run so the editor stops typing
+	setupMu         sync.Mutex         // one first-bot setup at a time, so two can't both find no bots
+	lanes           sync.Map           // mateID -> *chatLane; one chat run at a time, the user's first
+	queued          sync.Map           // runID -> context.CancelFunc; a run still waiting for its bot's chat
+	runBots         sync.Map           // runID -> mateID while a bot's run is going; its tool calls name the run
+	rounds          atomic.Bool        // the main bot's own rounds run, so its agenda wakes it
+	apps            RunApps            // optional; the apps the user connected, each on for some bots
+	skills          *skills.Manager    // optional; resolves enabled skills in-process without vault symlinks
+	inProcessClient *client.Client     // optional; backs native Hylo tools for embedded Axle
+	toolsMu         sync.Mutex         // guards lazily-built once-registered hyloTools
+	hyloTools       []axleruntime.Tool // built once from inProcessClient + editorBus; reads runID from ctx
+	engineMu        sync.Mutex         // guards lazy AxleEngine init for tests constructing &AgentAPI{}
+	engine          *agent.AxleEngine  // shared Router, JSONLStore, and per-bot Harness cache
+	life            context.Context    // detached runs end with it; nil leaves them to their own lifetime
 	runs            sync.WaitGroup
 }
 
 // NewAgentAPI constructs the chat/models/runs HTTP surface.
-func NewAgentAPI(logger *slog.Logger, cfg *config.Config, vault *storage.Vault, hub *agent.Hub, store *mate.Store, cache *agent.ModelCache) *AgentAPI {
-	return &AgentAPI{
-		logger:     logger,
-		cfg:        cfg,
-		vault:      vault,
-		hub:        hub,
-		store:      store,
-		modelCache: cache,
+func NewAgentAPI(logger *slog.Logger, cfg *config.Config, vault *storage.Vault, hub *agent.Hub, store *mate.Store) *AgentAPI {
+	var vaultRoot string
+	if vault != nil {
+		vaultRoot = vault.Root()
 	}
+	var axleCfg config.AxleConfig
+	if cfg != nil {
+		axleCfg = cfg.AxleSnapshot()
+	}
+	return &AgentAPI{
+		logger: logger,
+		cfg:    cfg,
+		vault:  vault,
+		hub:    hub,
+		store:  store,
+		engine: agent.NewAxleEngine(vaultRoot, axleCfg, config.Proxy{}),
+	}
+}
+
+func (a *AgentAPI) axleEngine() *agent.AxleEngine {
+	a.engineMu.Lock()
+	defer a.engineMu.Unlock()
+	if a.engine != nil {
+		return a.engine
+	}
+	var vaultRoot string
+	if a.vault != nil {
+		vaultRoot = a.vault.Root()
+	}
+	var axleCfg config.AxleConfig
+	if a.cfg != nil {
+		axleCfg = a.cfg.AxleSnapshot()
+	}
+	a.engine = agent.NewAxleEngine(vaultRoot, axleCfg, config.Proxy{})
+	return a.engine
 }
 
 // SetMateRunner wires in the mate runner so a trigger can be fired by hand.
@@ -111,33 +139,108 @@ func (a *AgentAPI) SetRounds(on bool) { a.rounds.Store(on) }
 func (a *AgentAPI) SetWakeEnd(fn func(WakeEnd)) { a.onWake = fn }
 
 // SetEditorBus lets a run cancel stop the editor from typing what the bot already sent.
-func (a *AgentAPI) SetEditorBus(b *editorbus.Bus) { a.editorBus = b }
-
-// SetInProcessClient enables native Hylo tools for embedded Axle.
-func (a *AgentAPI) SetInProcessClient(c *client.Client) { a.inProcessClient = c }
-
-// SetProxy sets the outbound HTTP proxy for embedded Axle runs and model probes.
-func (a *AgentAPI) SetProxy(p config.Proxy) {
-	a.proxy = p
-	if a.modelCache != nil {
-		a.modelCache.SetHTTPClient(a.axleHTTPClient())
+func (a *AgentAPI) SetEditorBus(b *editorbus.Bus) {
+	a.toolsMu.Lock()
+	a.editorBus = b
+	a.hyloTools = nil
+	a.toolsMu.Unlock()
+	if a.engine != nil {
+		a.engine.InvalidateAll()
 	}
 }
 
-func (a *AgentAPI) axleHTTPClient() *http.Client {
-	if a.proxy.Addr() == "" {
+// SetInProcessClient enables native Hylo tools for embedded Axle.
+func (a *AgentAPI) SetInProcessClient(c *client.Client) {
+	a.toolsMu.Lock()
+	a.inProcessClient = c
+	a.hyloTools = nil
+	a.toolsMu.Unlock()
+	if a.engine != nil {
+		a.engine.InvalidateAll()
+	}
+}
+
+func (a *AgentAPI) nativeTools() []axleruntime.Tool {
+	a.toolsMu.Lock()
+	defer a.toolsMu.Unlock()
+	if a.inProcessClient == nil {
 		return nil
 	}
-	tr := a.proxy.Transport()
-	tr.ResponseHeaderTimeout = 60 * time.Second
-	return &http.Client{Transport: tr}
+	if a.hyloTools == nil {
+		var opts []hylomcp.Option
+		if a.editorBus != nil {
+			opts = append(opts, hylomcp.WithEditorBus(a.editorBus))
+		}
+		a.hyloTools = hylomcp.NewAxleTools(a.inProcessClient, opts...)
+	}
+	return a.hyloTools
+}
+
+// SetProxy sets the outbound HTTP proxy for embedded Axle runs and model probes.
+func (a *AgentAPI) SetProxy(p config.Proxy) {
+	a.axleEngine().SetProxy(p)
+}
+
+// ReloadAxle hot-reloads provider credentials on the shared Axle Router without
+// rebuilding cached bot Harnesses, then refreshes the cached models list.
+func (a *AgentAPI) ReloadAxle(ctx context.Context, axleCfg config.AxleConfig) {
+	eng := a.axleEngine()
+	eng.Reload(axleCfg)
+	eng.Models(ctx, true)
+}
+
+// InvalidateBot retires cached Harnesses for a bot after its config changes.
+func (a *AgentAPI) InvalidateBot(mateID string) {
+	if a.engine != nil {
+		a.engine.InvalidateBot(mateID)
+	}
+}
+
+// InvalidateAllBots retires all cached bot Harnesses after global skills/apps changes.
+func (a *AgentAPI) InvalidateAllBots() {
+	if a.engine != nil {
+		a.engine.InvalidateAll()
+	}
+}
+
+// DeleteAxleSessions deletes persisted Axle JSONL session files and sweeps orphan blobs.
+func (a *AgentAPI) DeleteAxleSessions(sessionIDs ...string) {
+	eng := a.axleEngine()
+	deleted := false
+	for _, sid := range sessionIDs {
+		sid = strings.TrimSpace(sid)
+		if sid == "" {
+			continue
+		}
+		if err := eng.DeleteSession(sid); err != nil {
+			if a.logger != nil {
+				a.logger.Warn("axle: delete session", slog.String("sessionId", sid), slog.String("err", err.Error()))
+			}
+			continue
+		}
+		deleted = true
+	}
+	if deleted {
+		if _, err := eng.GCBlobs(); err != nil && a.logger != nil {
+			a.logger.Warn("axle: gc blobs", slog.String("err", err.Error()))
+		}
+	}
+}
+
+// Close releases all cached Axle bot Harnesses during graceful shutdown.
+func (a *AgentAPI) Close() error {
+	a.engineMu.Lock()
+	eng := a.engine
+	a.engineMu.Unlock()
+	if eng == nil {
+		return nil
+	}
+	return eng.Close()
 }
 
 // RefreshModels re-probes configured providers and models and updates the cache.
 func (a *AgentAPI) RefreshModels(ctx context.Context) {
-	if a.modelCache != nil {
-		a.modelCache.Refresh(ctx)
-	}
+	a.axleEngine().Models(ctx, true)
 }
 
 // SetLifetime ends detached runs when ctx ends.
@@ -198,7 +301,7 @@ func (a *AgentAPI) ModelsGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	force := r.URL.Query().Get("force") == "true"
-	st := a.modelCache.Get(r.Context(), force)
+	st := a.axleEngine().Models(r.Context(), force)
 	respondJSON(w, http.StatusOK, map[string]any{
 		"available":    st.Available,
 		"defaultModel": st.DefaultModel,
@@ -536,16 +639,9 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		}
 	}
 
-	var hyloTools []axleagent.Tool
-	if a.inProcessClient != nil {
-		var toolOpts []hylomcp.Option
-		if a.editorBus != nil {
-			toolOpts = append(toolOpts, hylomcp.WithEditorBus(a.editorBus))
-		}
-		if run.ID != "" {
-			toolOpts = append(toolOpts, hylomcp.WithRunID(run.ID))
-		}
-		hyloTools = hylomcp.NewAxleTools(a.inProcessClient, toolOpts...)
+	var hyloTools []axleruntime.Tool
+	if !body.oneShot {
+		hyloTools = a.nativeTools()
 	}
 
 	pr := prompt.Run{
@@ -677,16 +773,40 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		request = prompt.WakeRequest(a.store.WakeReason(body.TriggerID, mate.MateEventType(body.TriggerEvent)), request)
 	}
 	systemInstructions := prompt.SystemInstructions(prompt.System(pr))
-	turnContext := prompt.TurnContext(cwd, dir)
+	var turnContext string
+	if !body.oneShot {
+		turnContext = prompt.TurnContext(cwd, dir)
+	}
 	safeModel := agent.SanitizeModel(body.Model)
 
-	env := append([]string(nil), agent.ShellEnv()...)
-	env = mergeEnvKey(env, "PWD", cwd)
-	env = mergeEnvKey(env, agent.RunEnv, run.ID)
+	baseEnv := agent.ShellEnv()
+	envSet := map[string]string{"PWD": cwd}
+	if apiKey := envLookup(baseEnv, "HYLO_API_KEY"); apiKey != "" {
+		envSet["HYLO_API_KEY"] = apiKey
+	}
 	if body.MateID != "" && a.apps != nil {
 		for k, v := range a.apps.Env(appBot) {
-			env = mergeEnvKey(env, k, v)
+			envSet[k] = v
 		}
+	}
+
+	var botKey string
+	var prepareBotEnv func() (map[string]string, func())
+	if !body.oneShot && !body.Intro && body.MateID != "" {
+		slot := "chat"
+		if body.pulse {
+			slot = "pulse"
+		}
+		botKey = body.MateID + ":" + slot
+		mateID := body.MateID
+		// Give cached bot Harnesses a bot-scoped HYLO_RUN_ID for hylo CLI subprocesses.
+		prepareBotEnv = func() (map[string]string, func()) {
+			tok := uuid.NewString()
+			a.runBots.Store(tok, mateID)
+			return map[string]string{agent.RunEnv: tok}, func() { a.runBots.Delete(tok) }
+		}
+	} else if !body.oneShot && run.ID != "" {
+		envSet[agent.RunEnv] = run.ID
 	}
 
 	run.Start()
@@ -704,7 +824,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 	a.logger.Info("axle run", logFields...)
 
 	var turn agent.TurnLog
-	noteTracker := agent.NewNoteAccessTracker(cwd, a.vault.Root(), hyloNotes{a.vault})
+	noteTracker := agent.NewNoteAccessTracker(cwd, a.vault.Root())
 	emit := func(ev string, data any) {
 		if ev == "agent" {
 			if m, ok := data.(map[string]any); ok {
@@ -712,14 +832,12 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 			}
 		}
 		a.hub.Emit(run, ev, data)
-		if ev == "agent" {
-			if m, ok := data.(map[string]any); ok && m["type"] == "tool_use" {
-				for _, na := range noteTracker.Feed(m) {
-					a.hub.Emit(run, "agent", map[string]any{
-						"type": "note_access", "path": na.Path, "action": na.Action, "tool": na.Tool,
-					})
-				}
-			}
+	}
+	onLocations := func(toolName string, locs []axleruntime.Location) {
+		for _, na := range noteTracker.RecordLocations(toolName, locs) {
+			a.hub.Emit(run, "agent", map[string]any{
+				"type": "note_access", "path": na.Path, "action": na.Action, "tool": na.Tool,
+			})
 		}
 	}
 
@@ -732,33 +850,40 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		cancelRun()
 	}
 
-	httpClient := a.axleHTTPClient()
-
-	var axleCfg config.AxleConfig
-	if a.cfg != nil {
-		axleCfg = a.cfg.AxleSnapshot()
+	var skillSources []axleruntime.SkillSource
+	if !body.oneShot {
+		if src := a.buildSkillSource(dir); src != nil {
+			skillSources = []axleruntime.SkillSource{src}
+		}
 	}
 
-	skillSrc := a.buildSkillSource(dir)
+	var runMeta map[string]any
+	if run.ID != "" {
+		runMeta = map[string]any{hylomcp.RunMetaKey: run.ID}
+	}
 
-	resolvedSID, err := agent.ExecAxle(runCtx, agent.AxleRunParams{
-		AxleConfig:         axleCfg,
+	resolvedSID, err := a.axleEngine().Run(runCtx, agent.AxleRunParams{
+		BotKey:             botKey,
 		Cwd:                cwd,
 		VaultRoot:          a.vault.Root(),
 		Model:              safeModel,
 		Reasoning:          agent.DefaultReasoning,
 		Prompt:             request,
 		SystemInstructions: systemInstructions,
-		Instructions:       turnContext,
+		Reminder:           turnContext,
 		ImagePaths:         safeImages,
 		UploadRoot:         up,
 		SessionID:          sessionID,
 		NoPersist:          body.oneShot,
-		Env:                env,
-		HTTPClient:         httpClient,
+		DisableWorkspace:   body.oneShot,
+		Env:                baseEnv,
+		EnvSet:             envSet,
+		PrepareBotEnv:      prepareBotEnv,
+		Meta:               runMeta,
 		ExtraTools:         hyloTools,
-		SkillSource:        skillSrc,
+		Skills:             skillSources,
 		Emit:               emit,
+		OnLocations:        onLocations,
 	})
 
 	if err != nil {
@@ -774,7 +899,14 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		a.logger.Warn("axle exec failed",
 			slog.String("runId", run.ID),
 			slog.String("err", truncateStr(err.Error(), 256)))
-		a.hub.Emit(run, "error", map[string]any{"message": err.Error()})
+		errEv := map[string]any{"message": err.Error()}
+		if kind, retryable := axleruntime.ClassifyError(err); kind != "" {
+			errEv["errorKind"] = string(kind)
+			if retryable {
+				errEv["retryable"] = true
+			}
+		}
+		a.hub.Emit(run, "error", errEv)
 		if assistantMsgID != "" && a.store != nil {
 			_ = a.store.UpdateMessageDone(assistantMsgID, turn.Answer(), turn.JSON(), "failed")
 			_ = a.store.InsertMessageNoteAccess(assistantMsgID, toMateNoteAccess(noteTracker.Entries()))
@@ -867,7 +999,7 @@ func (a *AgentAPI) resolveSession(conversationID, cwd string) (sessionID string,
 			return conv.SessionID, false
 		}
 	}
-	sid := agent.NewSessionID()
+	sid := uuid.NewString()
 	if err := a.store.SetConversationSession(conversationID, cwd, sid); err != nil {
 		a.logger.Warn("chat: assign session", slog.String("err", err.Error()))
 		return "", false
@@ -932,34 +1064,32 @@ func toMateNoteAccess(entries []agent.NoteAccess) []mate.NoteAccessEntry {
 	return out
 }
 
-func mergeEnvKey(env []string, k, v string) []string {
-	m := map[string]string{}
+func envLookup(env []string, key string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	prefix := key + "="
 	for _, kv := range env {
-		if i := strings.IndexByte(kv, '='); i > 0 {
-			m[kv[:i]] = kv[i+1:]
+		if strings.HasPrefix(kv, prefix) {
+			return kv[len(prefix):]
 		}
 	}
-	m[k] = v
-	var out []string
-	for key, val := range m {
-		out = append(out, key+"="+val)
-	}
-	return out
+	return ""
 }
 
-func (a *AgentAPI) buildSkillSource(dir string) axleagent.SkillSource {
+func (a *AgentAPI) buildSkillSource(dir string) axleruntime.SkillSource {
 	if a.skills == nil && a.apps == nil {
 		return nil
 	}
 	seen := map[string]struct{}{}
-	var metas []axleagent.SkillMeta
+	var metas []axleruntime.SkillMeta
 	addRefs := func(refs []skills.SkillRef) {
 		for _, r := range refs {
 			if _, dup := seen[r.Name]; dup {
 				continue
 			}
 			seen[r.Name] = struct{}{}
-			metas = append(metas, axleagent.SkillMeta{
+			metas = append(metas, axleruntime.SkillMeta{
 				Name:        r.Name,
 				Description: r.Description,
 				Path:        r.Path,
@@ -974,5 +1104,5 @@ func (a *AgentAPI) buildSkillSource(dir string) axleagent.SkillSource {
 		refs, _ := a.apps.SkillsForDir(dir)
 		addRefs(refs)
 	}
-	return axleskills.NewPathSource(metas...)
+	return axleskill.NewPathSource(metas...)
 }

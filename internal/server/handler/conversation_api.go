@@ -12,12 +12,18 @@ import (
 
 // ConversationAPI handles conversation CRUD endpoints.
 type ConversationAPI struct {
-	store *mate.Store
+	store           *mate.Store
+	onDeleteSession func(sessionID string)
 }
 
 // NewConversationAPI constructs the handler.
 func NewConversationAPI(store *mate.Store) *ConversationAPI {
 	return &ConversationAPI{store: store}
+}
+
+// SetOnDeleteSession registers a hook to clean up the backing Axle session after deletion.
+func (c *ConversationAPI) SetOnDeleteSession(fn func(sessionID string)) {
+	c.onDeleteSession = fn
 }
 
 // ConversationsGET handles GET /api/conversations?mateId=xxx: the mate's chats,
@@ -105,9 +111,18 @@ func (c *ConversationAPI) ConversationDELETE(w http.ResponseWriter, r *http.Requ
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
+	var sessionID string
+	if c.onDeleteSession != nil {
+		if conv, err := c.store.GetConversation(id); err == nil {
+			sessionID = conv.SessionID
+		}
+	}
 	if err := c.store.DeleteConversation(id); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if sessionID != "" && c.onDeleteSession != nil {
+		c.onDeleteSession(sessionID)
 	}
 	respondJSON(w, http.StatusOK, map[string]any{"ok": true})
 }

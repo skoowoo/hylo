@@ -6,15 +6,14 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/editorbus"
-	"github.com/hardhacker/hylo/internal/storage"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	axleruntime "github.com/skoowoo/axle/runtime"
 )
 
-// A tool missing from noteTools would leave its bot runs' note activity unrecorded.
+// A tool missing from noteToolAction would omit its Locations from native Axle results.
 func TestEveryToolDeclaresItsNoteAccess(t *testing.T) {
 	ts := httptest.NewServer(NewHandler(client.NewInProcess(http.NotFoundHandler()), WithEditorBus(editorbus.New())))
 	defer ts.Close()
@@ -31,107 +30,38 @@ func TestEveryToolDeclaresItsNoteAccess(t *testing.T) {
 	listed := map[string]bool{}
 	for _, tool := range res.Tools {
 		listed[tool.Name] = true
-		if _, ok := noteTools[tool.Name]; !ok {
-			t.Errorf("%s: not in noteTools", tool.Name)
+		if _, ok := noteToolAction[tool.Name]; !ok {
+			t.Errorf("%s: not in noteToolAction", tool.Name)
 		}
 	}
-	for name := range noteTools {
+	for name := range noteToolAction {
 		if !listed[name] {
-			t.Errorf("noteTools has %s, which is no tool", name)
+			t.Errorf("noteToolAction has %s, which is no tool", name)
 		}
 	}
 }
 
-// fakeLookup holds notes by vault path; names resolve newest first in list order.
-type fakeLookup []storage.Note
-
-func (f fakeLookup) StatNote(p string) (storage.Note, error) {
-	for _, n := range f {
-		if n.PathString() == p || n.PathString() == p+".md" {
-			return n, nil
-		}
-	}
-	return storage.Note{}, storage.ErrNotFound
-}
-
-func (f fakeLookup) NotesByName(name string) ([]storage.Note, error) {
-	var out []storage.Note
-	for _, n := range f {
-		if n.Name == name {
-			out = append(out, n)
-		}
-	}
-	return out, nil
-}
-
-var notesFixture = fakeLookup{
-	{Dir: "/journal", Name: "today.md"},
-	{Dir: "/a", Name: "dup.md"},
-	{Dir: "/b", Name: "dup.md"},
-	{Dir: "/_knowledge", Name: "dup.md", Kind: storage.KindKnowledge},
-}
-
-func TestNotesTouchedResolvesAsTheToolDoes(t *testing.T) {
-	read := func(p string) []NoteAccess { return []NoteAccess{{Path: p}} }
-	write := func(p string) []NoteAccess { return []NoteAccess{{Path: p, Write: true}} }
-	for _, c := range []struct {
-		name  string
-		input map[string]any
-		want  []NoteAccess
+func TestToolLocations(t *testing.T) {
+	cases := []struct {
+		name string
+		in   any
+		out  any
+		want []axleruntime.Location
 	}{
-		{"hylo_read", map[string]any{"path": "/journal/today.md"}, read("/journal/today.md")},
-		{"hylo_read", map[string]any{"path": "today"}, read("/journal/today.md")},
-		{"hylo_read", map[string]any{"path": "journal/today"}, read("/journal/today.md")},
-		{"hylo_read", map[string]any{"path": "dup.md"}, nil}, // ambiguous: the tool fails
-		{"hylo_read", map[string]any{"path": "missing.md"}, nil},
-		{"hylo_knowledge_read", map[string]any{"path": "dup"}, read("/_knowledge/dup.md")},
-		{"hylo_extract_outline", map[string]any{"path": "dup"}, read("/a/dup.md")}, // latest wins
-		{"hylo_extract_outline", map[string]any{"path": "x/y"}, read("/x/y.md")},
-		{"hylo_prepend", map[string]any{"path": "/a.md"}, write("/a.md")},
-		{"hylo_create", map[string]any{"path": "ideas/new.md"}, nil}, // must be absolute
-		{"hylo_editor_read", map[string]any{"path": "/a.md"}, read("/a.md")},
-		{"hylo_editor_type", map[string]any{"content": "x"}, nil}, // the note in front of the user
-		{"hylo_move", map[string]any{"path": "/a/n.md", "new_dir": "/b"}, write("/b/n.md")},
-		{"hylo_rename", map[string]any{"path": "/a/n.md", "new_name": "m"}, write("/a/m.md")},
-		{"hylo_short_update", map[string]any{"id": "2026-11-01-101500"}, write("/_shorts/2026-11-01.md")},
-		{"hylo_short_create", map[string]any{"content": "x"}, write(storage.ShortDayPath(time.Now()).String())},
-		{"hylo_search", map[string]any{"query": "x"}, nil},
-	} {
-		tool, ok := ToolName(c.name)
-		if !ok {
-			t.Fatalf("%s: not a hylo tool", c.name)
-		}
-		got, ok := NotesTouched(notesFixture, tool, c.input)
-		if !ok || !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%s %v = %+v, want %+v", c.name, c.input, got, c.want)
-		}
+		{"read", readReq{Path: "today"}, readOut{Path: "/journal/today.md"}, []axleruntime.Location{{Path: "/journal/today.md", Action: "read"}}},
+		{"create", createReq{Path: "/ideas/new.md"}, writeOut{Path: "/ideas/new.md"}, []axleruntime.Location{{Path: "/ideas/new.md", Action: "write"}}},
+		{"move", moveReq{Path: "/a/n.md", NewDir: "/b"}, moveOut{Path: "/a/n.md", NewPath: "/b/n.md"}, []axleruntime.Location{{Path: "/b/n.md", Action: "write"}}},
+		{"rename", renameReq{Path: "/a/n.md", NewName: "m"}, renameOut{Path: "/a/n.md", NewPath: "/a/m.md"}, []axleruntime.Location{{Path: "/a/m.md", Action: "write"}}},
+		{"editor_type", editorTypeReq{Content: "hi"}, editorTypeOut{Path: "/active.md"}, []axleruntime.Location{{Path: "/active.md", Action: "write"}}},
+		{"short_get", shortIDReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "read"}}},
+		{"short_update", shortUpdateReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
+		{"short_delete", shortDeleteReq{ID: "2026-11-01-101500"}, okOut{OK: true}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
+		{"search", searchReq{Query: "x"}, nil, nil},
 	}
-	if _, ok := ToolName("Read"); ok {
-		t.Error("Read is no hylo tool")
-	}
-}
-
-func TestCommandNotesTouched(t *testing.T) {
-	for _, c := range []struct {
-		args []string
-		want []NoteAccess
-		ok   bool
-	}{
-		{[]string{"read", "/journal/today.md"}, []NoteAccess{{Path: "/journal/today.md"}}, true},
-		{[]string{"extract", "section", "/a.md", "Intro"}, []NoteAccess{{Path: "/a.md"}}, true},
-		{[]string{"extract", "segment", "--head", "20", "/a.md"}, []NoteAccess{{Path: "/a.md"}}, true},
-		{[]string{"append", "--table", "/a.md"}, []NoteAccess{{Path: "/a.md", Write: true}}, true},
-		{[]string{"create", "-c", "hello world", "/a.md"}, []NoteAccess{{Path: "/a.md", Write: true}}, true},
-		{[]string{"create", "--content=x", "/a.md"}, []NoteAccess{{Path: "/a.md", Write: true}}, true},
-		{[]string{"move", "/a/n.md", "/b"}, []NoteAccess{{Path: "/b/n.md", Write: true}}, true},
-		{[]string{"short", "delete", "--hash", "abc", "2026-11-01-101500"}, []NoteAccess{{Path: "/_shorts/2026-11-01.md", Write: true}}, true},
-		{[]string{"knowledge", "list-indexes"}, nil, true},
-		{[]string{"search", "x"}, nil, true},
-		{[]string{"init"}, nil, false},
-	} {
-		got, ok := CommandNotesTouched(notesFixture, c.args)
-		if ok != c.ok || !reflect.DeepEqual(got, c.want) {
-			t.Errorf("hylo %v = %+v %v, want %+v %v", c.args, got, ok, c.want, c.ok)
+	for _, c := range cases {
+		got := toolLocations(nil, c.name, c.in, c.out)
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("toolLocations(%q) = %+v, want %+v", c.name, got, c.want)
 		}
 	}
 }

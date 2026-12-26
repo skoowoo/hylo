@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	axleagent "github.com/skoowoo/axle/agent"
 	"github.com/hardhacker/hylo/internal/client"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	axleruntime "github.com/skoowoo/axle/runtime"
 )
 
 func newTestSession(t *testing.T) *sdk.ClientSession {
@@ -182,8 +182,14 @@ func TestNewAxleTools(t *testing.T) {
 	mux.HandleFunc("POST /api/status", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte(`{"notes":9,"indexed":9,"knowledge_notes":3,"short_days":2}`))
 	})
+	mux.HandleFunc("POST /api/vault/stat", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"dir":"/","name":"a.md"}`))
+	})
+	mux.HandleFunc("POST /api/vault/read", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte("# Title\nbody\n"))
+	})
 	tools := NewAxleTools(client.NewInProcess(mux), WithRunID("run-native-1"))
-	byName := map[string]axleagent.Tool{}
+	byName := map[string]axleruntime.Tool{}
 	for _, tl := range tools {
 		byName[tl.Spec().Name] = tl
 	}
@@ -197,12 +203,21 @@ func TestNewAxleTools(t *testing.T) {
 	if createTool, ok := byName["hylo_create"]; !ok || createTool.Spec().ReadOnly {
 		t.Errorf("expected hylo_create to exist and not be ReadOnly (ok=%v)", ok)
 	}
-	res, err := stTool.Execute(context.Background(), axleagent.ToolCall{ID: "c1", Name: "hylo_status", Input: json.RawMessage(`{}`)})
+	res, err := stTool.Execute(context.Background(), axleruntime.ToolCall{ID: "c1", Name: "hylo_status", Input: json.RawMessage(`{}`)})
 	if err != nil || res.IsError {
 		t.Fatalf("hylo_status execute failed: res=%+v err=%v", res, err)
 	}
 	if !strings.Contains(res.Content, `"notes":9`) {
 		t.Errorf("unexpected hylo_status content: %s", res.Content)
+	}
+
+	readTool := byName["hylo_read"]
+	readRes, err := readTool.Execute(context.Background(), axleruntime.ToolCall{ID: "c-read", Name: "hylo_read", Input: json.RawMessage(`{"path":"/a.md"}`)})
+	if err != nil || readRes.IsError {
+		t.Fatalf("hylo_read execute failed: res=%+v err=%v", readRes, err)
+	}
+	if len(readRes.Locations) != 1 || readRes.Locations[0].Path != "/a.md" || readRes.Locations[0].Action != "read" {
+		t.Errorf("hylo_read Locations = %+v, want [{Path:/a.md Action:read}]", readRes.Locations)
 	}
 
 	reg := &toolRegistrar{runID: "run-native-1"}
@@ -211,7 +226,7 @@ func TestNewAxleTools(t *testing.T) {
 		gotRunID = runFrom(ctx)
 		return map[string]string{"runId": gotRunID}, nil
 	})
-	if _, err := reg.tools[0].Execute(context.Background(), axleagent.ToolCall{ID: "c2", Name: "hylo_check_run"}); err != nil {
+	if _, err := reg.tools[0].Execute(context.Background(), axleruntime.ToolCall{ID: "c2", Name: "hylo_check_run"}); err != nil {
 		t.Fatal(err)
 	}
 	if gotRunID != "run-native-1" {

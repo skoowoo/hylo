@@ -1,4 +1,4 @@
-{{/* Models tab: configure LLM providers and default model for the built-in AI engine. */}}
+{{/* Models tab: connect one provider at a time and pick the default model. */}}
           <div class="settings-page" x-show="tab === 'models'">
             <div class="settings-body">
               <div class="settings-toolbar">
@@ -10,37 +10,108 @@
 {{template "toolbar-refresh" (dict "Loading" `modelsLoading` "Click" `loadModels(true)` "Busy" `Checking…`)}}
                 </div>
               </div>
-              <div class="models-providers" x-show="modelsProviders.length">
-                <template x-for="p in modelsProviders" :key="p.id">
-                  <span class="models-provider-pill" :class="{'is-on': p.configured}">
-                    <span class="dot" :class="p.configured ? 'dot--on' : 'dot--off'"></span>
-                    <span x-text="p.label"></span>
-                  </span>
-                </template>
-              </div>
-              <p class="settings-intro">Configure API keys or endpoints for your model providers. Changes apply immediately without restarting the server.</p>
-              <div class="settings-status" x-show="cfgLoading">Loading configuration…</div>
+              <div class="settings-status" x-show="cfgLoading && !modelsProviders.length">Loading configuration…</div>
               <div class="settings-status settings-status--err" x-show="(cfgError || modelsError) && !cfgLoading" x-text="'Error: ' + (cfgError || modelsError)"></div>
-              <div class="settings-list" x-show="!cfgLoading && !cfgError">
-                <template x-for="field in fieldsForSection('axle')" :key="field.key">
-{{template "cfg-field"}}
-                </template>
-              </div>
-            </div>
-            <div class="settings-foot" x-show="!cfgLoading && !cfgError">
-              <div class="settings-foot-status">
-                <span class="settings-msg settings-msg--ok" x-show="axleSaveOk && !axleHasDirty">Saved</span>
-                <span class="settings-msg settings-msg--err" x-show="axleSaveError" x-text="axleSaveError"></span>
-                <span class="badge" x-show="axleHasDirty"
-                      x-text="axleDirtyKeys().length + ' unsaved change' + (axleDirtyKeys().length !== 1 ? 's' : '')"></span>
-                <span class="settings-msg" x-show="!axleHasDirty && !axleSaveOk && !axleSaveError">
-                  Empty provider fields fall back to DEEPSEEK_API_KEY and the other standard provider environment variables.
-                </span>
-              </div>
-              <button type="button" class="btn-outline" x-show="axleHasDirty" @click="discardAxleConfig()">Discard</button>
-              <button type="button" class="btn-solid"
-                      @click="saveAxleConfig()"
-                      :disabled="!axleHasDirty || axleSaving"
-                      x-text="axleSaving ? 'Saving…' : 'Save'"></button>
+
+              <section class="settings-section" x-show="modelsAvailable && selectableModels().length">
+                <div class="settings-list">
+                  <div class="settings-row settings-row--input">
+                    <div>
+                      <span class="settings-label">Default model</span>
+                      <span class="settings-desc">Used by bots set to Default.</span>
+                    </div>
+                    <div class="settings-row-ctrl">
+{{template "cselect-open" `defaultModelLabel()`}}<button type="button" class="cselect-option" :class="!savedDefaultModel() ? 'sel' : ''" :disabled="modelDefaultSaving" @click="setDefaultModel(''); csOpen=false"><span class="dot dot--fg cselect-option-dot"></span><span x-text="modelsDefault && !savedDefaultModel() ? ('Auto (' + modelsDefault + ')') : 'Auto'"></span></button><template x-for="m in selectableModels()" :key="m.id"><button type="button" class="cselect-option" :class="savedDefaultModel() === m.id ? 'sel' : ''" :disabled="modelDefaultSaving" @click="setDefaultModel(m.id); csOpen=false"><span class="dot dot--fg cselect-option-dot"></span><span :title="(m.label && m.label !== m.id) ? m.label : ''" x-text="m.id"></span></button></template>{{template "cselect-close"}}
+                    </div>
+                  </div>
+                </div>
+                <span class="settings-msg settings-msg--err models-default-err" x-show="modelDefaultError" x-text="modelDefaultError"></span>
+              </section>
+
+              <section class="settings-section" x-show="modelsProviders.length">
+                <h3 class="settings-section-title"><span>Providers</span></h3>
+                <div class="settings-list">
+                  <template x-for="p in modelsProviders" :key="p.id">
+                    <div class="model-provider">
+                      <div class="settings-row settings-row--lead">
+                        <span class="dot" :class="p.configured ? 'dot--on' : 'dot--off'"></span>
+                        <div>
+                          <span class="settings-label" x-text="p.label"></span>
+                          <span class="settings-desc" x-text="modelProviderLine(p)"></span>
+                        </div>
+                        <div class="settings-row-ctrl">
+                          <button type="button" class="btn-outline btn--xs"
+                                  x-show="modelProviderOpen !== p.id"
+                                  :disabled="modelProviderBusy === p.id"
+                                  @click="openModelProvider(p)"
+                                  x-text="modelProviderActionLabel(p)"></button>
+                          <button type="button" class="btn-outline btn-outline--danger btn--xs"
+                                  x-show="modelProviderSaved(p.id)"
+                                  :disabled="modelProviderBusy === p.id"
+                                  @click="removeModelProvider(p)">Remove</button>
+                        </div>
+                      </div>
+
+                      <div class="model-provider-panel" x-show="modelProviderOpen === p.id">
+                        <template x-if="modelProviderOpen === p.id && p.id !== 'compat'">
+                          <form class="model-provider-form" @submit.prevent="saveModelProvider(p)">
+                            <div class="cfg-input-group model-provider-key">
+                              <input class="field-input field-input--mono"
+                                     :type="modelProviderReveal ? 'text' : 'password'"
+                                     autocomplete="off" spellcheck="false" x-ref="modelProviderInput"
+                                     :placeholder="modelProviderPlaceholder(p)"
+                                     x-model="modelProviderDraft.apiKey">
+                              <button type="button" class="icon-btn icon-btn--lg"
+                                      @click.stop="modelProviderReveal = !modelProviderReveal"
+                                      :title="modelProviderReveal ? 'Hide' : 'Reveal'">
+                                {{icon "eye" `x-show="!modelProviderReveal"`}}
+                                {{icon "eye-off" `x-show="modelProviderReveal"`}}
+                              </button>
+                            </div>
+                            <button type="submit" class="btn-solid btn--xs"
+                                    :disabled="!canSaveModelProvider(p) || modelProviderBusy === p.id"
+                                    x-text="modelProviderBusy === p.id ? 'Saving…' : 'Save'"></button>
+                            <button type="button" class="btn-ghost btn--xs" @click="closeModelProvider()">Cancel</button>
+                          </form>
+                        </template>
+
+                        <template x-if="modelProviderOpen === p.id && p.id === 'compat'">
+                          <form class="model-provider-compat" @submit.prevent="saveModelProvider(p)">
+                            <input class="field-input field-input--mono" type="text"
+                                   autocomplete="off" spellcheck="false" x-ref="modelProviderInput"
+                                   placeholder="Endpoint URL (e.g. http://127.0.0.1:11434/v1)"
+                                   x-model="modelProviderDraft.baseUrl">
+                            <input class="field-input field-input--mono" type="text"
+                                   autocomplete="off" spellcheck="false"
+                                   placeholder="Default model (e.g. llama3.2)"
+                                   x-model="modelProviderDraft.model">
+                            <div class="cfg-input-group">
+                              <input class="field-input field-input--mono"
+                                     :type="modelProviderReveal ? 'text' : 'password'"
+                                     autocomplete="off" spellcheck="false"
+                                     :placeholder="modelProviderSaved('compat') && secrets['axle.compat.api_key'] ? 'API key (saved; leave blank to keep)' : 'API key (optional)'"
+                                     x-model="modelProviderDraft.apiKey">
+                              <button type="button" class="icon-btn icon-btn--lg"
+                                      @click.stop="modelProviderReveal = !modelProviderReveal"
+                                      :title="modelProviderReveal ? 'Hide' : 'Reveal'">
+                                {{icon "eye" `x-show="!modelProviderReveal"`}}
+                                {{icon "eye-off" `x-show="modelProviderReveal"`}}
+                              </button>
+                            </div>
+                            <div class="model-provider-actions">
+                              <button type="submit" class="btn-solid btn--xs"
+                                      :disabled="!canSaveModelProvider(p) || modelProviderBusy === p.id"
+                                      x-text="modelProviderBusy === p.id ? 'Saving…' : 'Save'"></button>
+                              <button type="button" class="btn-ghost btn--xs" @click="closeModelProvider()">Cancel</button>
+                            </div>
+                          </form>
+                        </template>
+
+                        <span class="settings-msg settings-msg--err" x-show="modelProviderError" x-text="modelProviderError"></span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </section>
             </div>
           </div>

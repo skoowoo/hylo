@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -111,11 +112,18 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 	var mateStore *mate.Store
 	var mateRunner *mate.Runner
 	var channelHub *channels.Hub
+	var ah *handler.AgentAPI
+	var ahRef atomic.Pointer[handler.AgentAPI]
+	invalidateBots := func() {
+		if a := ahRef.Load(); a != nil {
+			a.InvalidateAllBots()
+		}
+	}
 	if ms, err := mate.Open(vault.Root()); err != nil {
 		logger.Warn("mate store unavailable", "err", err)
 	} else {
 		mateStore = ms
-		appsMgr = openApps(vault.Root(), ms, proxy, feed, logger)
+		appsMgr = openApps(vault.Root(), ms, proxy, feed, invalidateBots, logger)
 		skillsMgr.SetReserved(apps.SkillOwner)
 		for old, repl := range prompt.SupersededMain {
 			if err := ms.ReplaceMainPrompt(old, repl); err != nil {
@@ -138,6 +146,7 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 		channelHub = channels.NewHub(ms, vault.Root(), filepath.Join(vault.Root(), storage.UploadDir), logger, proxy)
 		ms.SetOnChange(func() {
 			feed.Notify(live.TopicBots)()
+			invalidateBots()
 			channelHub.Reload()
 			if appsMgr != nil {
 				// A new main bot gets its apps, a deleted bot's folder loses them.
@@ -165,8 +174,12 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 		mgr.Dispatch(e)
 	})
 
-	modelCache := agent.NewModelCache(cfg.AxleSnapshot)
-	ah := handler.NewAgentAPI(logger, cfg, vault, agent.NewHub(), mateStore, modelCache)
+	ah = handler.NewAgentAPI(logger, cfg, vault, agent.NewHub(), mateStore)
+	ahRef.Store(ah)
+	skillsMgr.SetOnChange(func() {
+		feed.Notify(live.TopicSkills)()
+		ah.InvalidateAllBots()
+	})
 	runsCtx, endRuns := context.WithCancel(context.Background())
 	ah.SetLifetime(runsCtx)
 	ah.SetSkills(skillsMgr)
@@ -222,15 +235,21 @@ func New(cfg *config.Config, cfgFileLoaded string, logger *slog.Logger, vault *s
 // openApps opens the user's connected apps, whose credentials and skills live
 // outside the vault while which bots use them lives in it, and checks them in
 // the background. Apps' skills sit apart from the user's.
-func openApps(root string, ms *mate.Store, proxy config.Proxy, feed *live.Feed, logger *slog.Logger) *apps.Manager {
+func openApps(root string, ms *mate.Store, proxy config.Proxy, feed *live.Feed, onChange func(), logger *slog.Logger) *apps.Manager {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		logger.Warn("apps unavailable", "err", err)
 		return nil
 	}
 	dir := filepath.Join(home, ".hylo", "apps")
+	notifyApps := func() {
+		feed.Notify(live.TopicApps)()
+		if onChange != nil {
+			onChange()
+		}
+	}
 	sk := skills.OpenAt(filepath.Join(dir, "skills"), root, filepath.Join(root, ".hylo", "app_skills.json"))
-	sk.SetOnChange(feed.Notify(live.TopicApps))
+	sk.SetOnChange(notifyApps)
 	m, err := apps.New(apps.Options{
 		Dir:       dir,
 		StateFile: filepath.Join(root, ".hylo", "apps.json"),
@@ -238,7 +257,7 @@ func openApps(root string, ms *mate.Store, proxy config.Proxy, feed *live.Feed, 
 		Skills:    sk,
 		HTTP:      &http.Client{Transport: proxy.Transport(), Timeout: 30 * time.Second},
 		Logger:    logger,
-		OnChange:  feed.Notify(live.TopicApps),
+		OnChange:  notifyApps,
 	})
 	if err != nil {
 		logger.Warn("apps unavailable", "err", err)
@@ -421,6 +440,9 @@ func (s *Server) shutdown(ctx context.Context, srv *http.Server, cancelBase cont
 	// Waited after the plugins, so no trigger or channel can start another run.
 	if !waitWithin(ctx, s.agent.Wait) {
 		s.logger.Warn("agent runs did not stop within shutdown timeout")
+	}
+	if err := s.agent.Close(); err != nil {
+		s.logger.Warn("agent close error", "err", err)
 	}
 
 	s.closeVault(ctx)

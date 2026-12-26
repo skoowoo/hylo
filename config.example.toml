@@ -32,6 +32,8 @@ format = "text" # text | json
 # api_key = ""
 # [axle.google]
 # api_key = ""
+# [axle.opencode_go]
+# api_key = ""
 # [axle.compat]
 # base_url = "http://127.0.0.1:11434/v1"
 # api_key = ""
