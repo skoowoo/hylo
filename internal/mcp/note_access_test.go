@@ -10,7 +10,7 @@ import (
 	"github.com/hardhacker/hylo/internal/client"
 	"github.com/hardhacker/hylo/internal/editorbus"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	axleruntime "github.com/skoowoo/axle/runtime"
+	"github.com/skoowoo/axle"
 )
 
 // A tool missing from noteToolAction would omit its Locations from native Axle results.
@@ -46,16 +46,16 @@ func TestToolLocations(t *testing.T) {
 		name string
 		in   any
 		out  any
-		want []axleruntime.Location
+		want []axle.Location
 	}{
-		{"read", readReq{Path: "today"}, readOut{Path: "/journal/today.md"}, []axleruntime.Location{{Path: "/journal/today.md", Action: "read"}}},
-		{"create", createReq{Path: "/ideas/new.md"}, writeOut{Path: "/ideas/new.md"}, []axleruntime.Location{{Path: "/ideas/new.md", Action: "write"}}},
-		{"move", moveReq{Path: "/a/n.md", NewDir: "/b"}, moveOut{Path: "/a/n.md", NewPath: "/b/n.md"}, []axleruntime.Location{{Path: "/b/n.md", Action: "write"}}},
-		{"rename", renameReq{Path: "/a/n.md", NewName: "m"}, renameOut{Path: "/a/n.md", NewPath: "/a/m.md"}, []axleruntime.Location{{Path: "/a/m.md", Action: "write"}}},
-		{"editor_type", editorTypeReq{Content: "hi"}, editorTypeOut{Path: "/active.md"}, []axleruntime.Location{{Path: "/active.md", Action: "write"}}},
-		{"short_get", shortIDReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "read"}}},
-		{"short_update", shortUpdateReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
-		{"short_delete", shortDeleteReq{ID: "2026-11-01-101500"}, okOut{OK: true}, []axleruntime.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
+		{"read", readReq{Path: "today"}, readOut{Path: "/journal/today.md"}, []axle.Location{{Path: "/journal/today.md", Action: "read"}}},
+		{"create", createReq{Path: "/ideas/new.md"}, writeOut{Path: "/ideas/new.md"}, []axle.Location{{Path: "/ideas/new.md", Action: "write"}}},
+		{"move", moveReq{Path: "/a/n.md", NewDir: "/b"}, moveOut{Path: "/a/n.md", NewPath: "/b/n.md"}, []axle.Location{{Path: "/b/n.md", Action: "write"}}},
+		{"rename", renameReq{Path: "/a/n.md", NewName: "m"}, renameOut{Path: "/a/n.md", NewPath: "/a/m.md"}, []axle.Location{{Path: "/a/m.md", Action: "write"}}},
+		{"editor_type", editorTypeReq{Content: "hi"}, editorTypeOut{Path: "/active.md"}, []axle.Location{{Path: "/active.md", Action: "write"}}},
+		{"short_get", shortIDReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axle.Location{{Path: "/_shorts/2026-11-01.md", Action: "read"}}},
+		{"short_update", shortUpdateReq{ID: "2026-11-01-101500"}, client.ShortEntry{ID: "2026-11-01-101500"}, []axle.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
+		{"short_delete", shortDeleteReq{ID: "2026-11-01-101500"}, okOut{OK: true}, []axle.Location{{Path: "/_shorts/2026-11-01.md", Action: "write"}}},
 		{"search", searchReq{Query: "x"}, nil, nil},
 	}
 	for _, c := range cases {

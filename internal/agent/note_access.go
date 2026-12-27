@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	axleruntime "github.com/skoowoo/axle/runtime"
+	"github.com/skoowoo/axle"
 )
 
 // Note access actions (mirrors mate.NoteAccessEntry.Action; kept independent
@@ -26,7 +26,7 @@ type NoteAccess struct {
 	Skim   bool
 }
 
-// NoteAccessTracker turns deterministic runtime.Location reports from Axle
+// NoteAccessTracker turns deterministic axle.Location reports from Axle
 // built-in tools (read/write/edit) and Hylo native tools (NewTypedTool) into
 // a deduplicated list of vault notes touched during one run.
 type NoteAccessTracker struct {
@@ -60,7 +60,7 @@ func (t *NoteAccessTracker) Entries() []NoteAccess { return t.order }
 
 // RecordLocations ingests structured tool result locations and returns newly
 // introduced entries or entries upgraded from read to write.
-func (t *NoteAccessTracker) RecordLocations(toolName string, locs []axleruntime.Location) []NoteAccess {
+func (t *NoteAccessTracker) RecordLocations(toolName string, locs []axle.Location) []NoteAccess {
 	if len(locs) == 0 {
 		return nil
 	}

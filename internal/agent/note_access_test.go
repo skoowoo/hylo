@@ -3,21 +3,21 @@ package agent
 import (
 	"testing"
 
-	axleruntime "github.com/skoowoo/axle/runtime"
+	"github.com/skoowoo/axle"
 )
 
 func TestNoteAccessTracker_AxleBuiltinLocations(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault", "/vault")
 
-	got := tr.RecordLocations("read", []axleruntime.Location{{Path: "/vault/journal/april.md", Action: "read"}})
+	got := tr.RecordLocations("read", []axle.Location{{Path: "/vault/journal/april.md", Action: "read"}})
 	assertPaths(t, got, []NoteAccess{{Path: "/journal/april.md", Action: NoteActionRead, Tool: "read"}})
 
 	// A later edit on the same note upgrades it from read to write and reports it again.
-	got = tr.RecordLocations("edit", []axleruntime.Location{{Path: "/vault/journal/april.md", Action: "write"}})
+	got = tr.RecordLocations("edit", []axle.Location{{Path: "/vault/journal/april.md", Action: "write"}})
 	assertPaths(t, got, []NoteAccess{{Path: "/journal/april.md", Action: NoteActionWrite, Tool: "edit"}})
 
 	// A repeat read of an already-upgraded path is not reported again.
-	if got := tr.RecordLocations("read", []axleruntime.Location{{Path: "/vault/journal/april.md", Action: "read"}}); len(got) != 0 {
+	if got := tr.RecordLocations("read", []axle.Location{{Path: "/vault/journal/april.md", Action: "read"}}); len(got) != 0 {
 		t.Fatalf("expected no new entries for repeat read, got %+v", got)
 	}
 	if entries := tr.Entries(); len(entries) != 1 || entries[0].Action != NoteActionWrite {
@@ -28,10 +28,10 @@ func TestNoteAccessTracker_AxleBuiltinLocations(t *testing.T) {
 func TestNoteAccessTracker_RelativeAndHyloVaultPaths(t *testing.T) {
 	tr := NewNoteAccessTracker("/vault/projects", "/vault")
 
-	got := tr.RecordLocations("write", []axleruntime.Location{{Path: "notes/todo.md", Action: "write"}})
+	got := tr.RecordLocations("write", []axle.Location{{Path: "notes/todo.md", Action: "write"}})
 	assertPaths(t, got, []NoteAccess{{Path: "/projects/notes/todo.md", Action: NoteActionWrite, Tool: "write"}})
 
-	got = tr.RecordLocations("hylo_read", []axleruntime.Location{{Path: "/journal/today.md", Action: "read"}})
+	got = tr.RecordLocations("hylo_read", []axle.Location{{Path: "/journal/today.md", Action: "read"}})
 	assertPaths(t, got, []NoteAccess{{Path: "/journal/today.md", Action: NoteActionRead, Tool: "hylo_read"}})
 }
 
@@ -52,7 +52,7 @@ func TestNoteAccessTracker_RejectsOutsideVaultNonMarkdownAndGlobs(t *testing.T) 
 		{"hylo_read", "/notes/a.txt"},
 	}
 	for _, c := range cases {
-		if got := tr.RecordLocations(c.tool, []axleruntime.Location{{Path: c.path, Action: "read"}}); len(got) != 0 {
+		if got := tr.RecordLocations(c.tool, []axle.Location{{Path: c.path, Action: "read"}}); len(got) != 0 {
 			t.Fatalf("expected rejection for %s %q, got %+v", c.tool, c.path, got)
 		}
 	}

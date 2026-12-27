@@ -10,7 +10,7 @@ import (
 
 	"github.com/hardhacker/hylo/internal/client"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	axleruntime "github.com/skoowoo/axle/runtime"
+	"github.com/skoowoo/axle"
 )
 
 func newTestSession(t *testing.T) *sdk.ClientSession {
@@ -189,7 +189,7 @@ func TestNewAxleTools(t *testing.T) {
 		w.Write([]byte("# Title\nbody\n"))
 	})
 	tools := NewAxleTools(client.NewInProcess(mux), WithRunID("run-native-1"))
-	byName := map[string]axleruntime.Tool{}
+	byName := map[string]axle.Tool{}
 	for _, tl := range tools {
 		byName[tl.Spec().Name] = tl
 	}
@@ -203,7 +203,7 @@ func TestNewAxleTools(t *testing.T) {
 	if createTool, ok := byName["hylo_create"]; !ok || createTool.Spec().ReadOnly {
 		t.Errorf("expected hylo_create to exist and not be ReadOnly (ok=%v)", ok)
 	}
-	res, err := stTool.Execute(context.Background(), axleruntime.ToolCall{ID: "c1", Name: "hylo_status", Input: json.RawMessage(`{}`)})
+	res, err := stTool.Execute(context.Background(), axle.ToolCall{ID: "c1", Name: "hylo_status", Input: json.RawMessage(`{}`)})
 	if err != nil || res.IsError {
 		t.Fatalf("hylo_status execute failed: res=%+v err=%v", res, err)
 	}
@@ -212,7 +212,7 @@ func TestNewAxleTools(t *testing.T) {
 	}
 
 	readTool := byName["hylo_read"]
-	readRes, err := readTool.Execute(context.Background(), axleruntime.ToolCall{ID: "c-read", Name: "hylo_read", Input: json.RawMessage(`{"path":"/a.md"}`)})
+	readRes, err := readTool.Execute(context.Background(), axle.ToolCall{ID: "c-read", Name: "hylo_read", Input: json.RawMessage(`{"path":"/a.md"}`)})
 	if err != nil || readRes.IsError {
 		t.Fatalf("hylo_read execute failed: res=%+v err=%v", readRes, err)
 	}
@@ -226,7 +226,7 @@ func TestNewAxleTools(t *testing.T) {
 		gotRunID = runFrom(ctx)
 		return map[string]string{"runId": gotRunID}, nil
 	})
-	if _, err := reg.tools[0].Execute(context.Background(), axleruntime.ToolCall{ID: "c2", Name: "hylo_check_run"}); err != nil {
+	if _, err := reg.tools[0].Execute(context.Background(), axle.ToolCall{ID: "c2", Name: "hylo_check_run"}); err != nil {
 		t.Fatal(err)
 	}
 	if gotRunID != "run-native-1" {

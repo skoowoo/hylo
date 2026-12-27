@@ -1,11 +1,13 @@
 // Package agent runs Hylo's embedded Axle agent SDK and manages active runs.
 package agent
 
+import "github.com/skoowoo/axle"
+
 // RunEnv carries the run id into tool subprocesses (e.g. the hylo CLI).
 const RunEnv = "HYLO_RUN_ID"
 
-// DefaultReasoning is the built-in reasoning effort used when a run does not override it.
-const DefaultReasoning = "medium"
+// DefaultReasoning is Hylo's fixed default reasoning effort when a run does not override it.
+const DefaultReasoning = axle.ReasoningLow
 
 // DefaultModelOption represents inheriting the global default model.
 var DefaultModelOption = ModelOption{ID: "default", Label: "Default"}

@@ -18,7 +18,7 @@ import (
 
 	"github.com/hardhacker/hylo/internal/build"
 	"github.com/hardhacker/hylo/internal/config"
-	"github.com/skoowoo/axle/harness"
+	"github.com/skoowoo/axle"
 	axleperm "github.com/skoowoo/axle/permission"
 	"github.com/skoowoo/axle/provider"
 	axleruntime "github.com/skoowoo/axle/runtime"
@@ -51,7 +51,7 @@ type AxleRunParams struct {
 	Cwd                string
 	VaultRoot          string
 	Model              string
-	Reasoning          string
+	Reasoning          axle.ReasoningEffort
 	Prompt             string
 	SystemInstructions string
 	Reminder           string
@@ -67,18 +67,18 @@ type AxleRunParams struct {
 	// PrepareBotEnv runs only when opening a new cached bot Harness, returning harness-scoped
 	// env vars (e.g. a bot-bound HYLO_RUN_ID) and a cleanup callback.
 	PrepareBotEnv func() (env map[string]string, onClose func())
-	// Meta is forwarded to RunInput.Meta (readable by native tools via runtime.RunInfoFromContext).
+	// Meta is forwarded to RunInput.Meta (readable by native tools via axle.RunInfoFromContext).
 	Meta           map[string]any
-	Provider       axleruntime.Provider // overrides the shared Router (primarily for tests)
-	ExtraTools     []axleruntime.Tool
-	Skills         []axleruntime.SkillSource
-	PermissionMode axleperm.Mode
+	Provider       axle.Provider // overrides the shared Router (primarily for tests)
+	ExtraTools     []axle.Tool
+	Skills         []axle.SkillSource
+	PermissionMode axle.PermissionMode
 	Emit           func(event string, data any)
-	OnLocations    func(toolName string, locs []axleruntime.Location)
+	OnLocations    func(toolName string, locs []axle.Location)
 }
 
 type cachedHarness struct {
-	h           *harness.Harness
+	h           *axle.Harness
 	fingerprint string
 	onClose     func()
 	refs        int
@@ -92,7 +92,7 @@ type AxleEngine struct {
 	vaultRoot    string
 	cfg          config.AxleConfig
 	httpClient   *http.Client
-	router       *provider.Router
+	router       *axle.Router
 	store        *session.JSONLStore
 	harnesses    map[string]*cachedHarness
 	modelsLoaded bool
@@ -108,7 +108,7 @@ func NewAxleEngine(vaultRoot string, initialCfg config.AxleConfig, proxy config.
 		vaultRoot:  vaultRoot,
 		cfg:        initialCfg,
 		httpClient: client,
-		router:     provider.BuildRouter(rcfg),
+		router:     axle.BuildRouter(rcfg),
 		harnesses:  make(map[string]*cachedHarness),
 	}
 }
@@ -130,22 +130,22 @@ func newAxleHTTPClient(proxy config.Proxy) *http.Client {
 
 // buildAxleRouterConfig overlays Hylo's [axle] config with standard provider
 // env vars without reading ~/.config/axle.
-func buildAxleRouterConfig(a config.AxleConfig, client *http.Client) provider.RouterConfig {
-	return provider.RouterConfig{
+func buildAxleRouterConfig(a config.AxleConfig, client *http.Client) axle.RouterConfig {
+	return axle.RouterConfig{
 		DefaultModel: a.DefaultModel,
 		UserAgent:    "hylo/" + build.Get().Version,
 		HTTPClient:   client,
-		DeepSeek:     provider.EndpointConfig{APIKey: a.DeepSeek.APIKey, BaseURL: a.DeepSeek.BaseURL},
-		Anthropic:    provider.EndpointConfig{APIKey: a.Anthropic.APIKey, BaseURL: a.Anthropic.BaseURL},
-		OpenAI:       provider.EndpointConfig{APIKey: a.OpenAI.APIKey, BaseURL: a.OpenAI.BaseURL},
-		Google:       provider.EndpointConfig{APIKey: a.Google.APIKey, BaseURL: a.Google.BaseURL},
-		OpenCodeGo:   provider.EndpointConfig{APIKey: a.OpenCodeGo.APIKey, BaseURL: a.OpenCodeGo.BaseURL},
-		Compat:       provider.EndpointConfig{APIKey: a.Compat.APIKey, BaseURL: a.Compat.BaseURL, Model: a.Compat.Model},
+		DeepSeek:     axle.EndpointConfig{APIKey: a.DeepSeek.APIKey, BaseURL: a.DeepSeek.BaseURL},
+		Anthropic:    axle.EndpointConfig{APIKey: a.Anthropic.APIKey, BaseURL: a.Anthropic.BaseURL},
+		OpenAI:       axle.EndpointConfig{APIKey: a.OpenAI.APIKey, BaseURL: a.OpenAI.BaseURL},
+		Google:       axle.EndpointConfig{APIKey: a.Google.APIKey, BaseURL: a.Google.BaseURL},
+		OpenCodeGo:   axle.EndpointConfig{APIKey: a.OpenCodeGo.APIKey, BaseURL: a.OpenCodeGo.BaseURL},
+		Compat:       axle.EndpointConfig{APIKey: a.Compat.APIKey, BaseURL: a.Compat.BaseURL, Model: a.Compat.Model},
 	}.WithEnv()
 }
 
 // Router returns the shared hot-reloadable provider Router.
-func (e *AxleEngine) Router() *provider.Router {
+func (e *AxleEngine) Router() *axle.Router {
 	return e.router
 }
 
@@ -192,7 +192,7 @@ func (e *AxleEngine) Models(ctx context.Context, force bool) ModelsState {
 	return st
 }
 
-func probeModels(ctx context.Context, cfg provider.RouterConfig, router *provider.Router) ModelsState {
+func probeModels(ctx context.Context, cfg axle.RouterConfig, router *axle.Router) ModelsState {
 	builtins := provider.BuiltinProviders()
 	providers := make([]ProviderStatus, 0, len(builtins))
 	for _, bp := range builtins {
@@ -369,9 +369,13 @@ func (e *AxleEngine) Run(ctx context.Context, p AxleRunParams) (string, error) {
 	if model == "" || model == "default" {
 		model = rcfg.DefaultModel
 	}
-	reasoning := strings.TrimSpace(p.Reasoning)
-	if reasoning == "" || reasoning == "default" {
-		reasoning = DefaultReasoning
+	reasoning := DefaultReasoning
+	if strings.TrimSpace(string(p.Reasoning)) != "" {
+		parsed, ok := axle.ParseReasoningEffort(string(p.Reasoning))
+		if !ok {
+			return sessionID, fmt.Errorf("axle: unknown reasoning effort %q (want none|low|medium|high|max)", p.Reasoning)
+		}
+		reasoning = parsed
 	}
 
 	emit := p.Emit
@@ -386,13 +390,13 @@ func (e *AxleEngine) Run(ctx context.Context, p AxleRunParams) (string, error) {
 
 	permMode := p.PermissionMode
 	if permMode == "" {
-		permMode = axleperm.ModeStandard
+		permMode = axle.ModeStandard
 	}
 	if _, ok := axleperm.ParseMode(string(permMode)); !ok {
 		return sessionID, fmt.Errorf("axle: unknown permission mode %q", permMode)
 	}
 
-	var store axleruntime.SessionStore
+	var store axle.SessionStore
 	if !p.NoPersist {
 		st, serr := e.sessionStore()
 		if serr != nil {
@@ -427,9 +431,10 @@ func (e *AxleEngine) Run(ctx context.Context, p AxleRunParams) (string, error) {
 func (e *AxleEngine) acquireBotHarness(
 	ctx context.Context,
 	p AxleRunParams,
-	model, reasoning string,
-	permMode axleperm.Mode,
-	store axleruntime.SessionStore,
+	model string,
+	reasoning axle.ReasoningEffort,
+	permMode axle.PermissionMode,
+	store axle.SessionStore,
 ) (*cachedHarness, error) {
 	fp := harnessFingerprint(ctx, p, permMode)
 
@@ -520,7 +525,7 @@ func closeCachedHarness(ch *cachedHarness) error {
 	return err
 }
 
-func harnessFingerprint(ctx context.Context, p AxleRunParams, permMode axleperm.Mode) string {
+func harnessFingerprint(ctx context.Context, p AxleRunParams, permMode axle.PermissionMode) string {
 	h := sha256.New()
 	write := func(s string) {
 		_, _ = h.Write([]byte(s))
@@ -562,30 +567,31 @@ func harnessFingerprint(ctx context.Context, p AxleRunParams, permMode axleperm.
 
 func runOneShot(
 	ctx context.Context,
-	prov axleruntime.Provider,
-	model, reasoning string,
+	prov axle.Provider,
+	model string,
+	reasoning axle.ReasoningEffort,
 	p AxleRunParams,
 	emit func(string, any),
 ) (string, error) {
 	ag, err := axleruntime.New(
 		axleruntime.WithProvider(prov),
 		axleruntime.WithModel(model),
-		axleruntime.WithReasoning(axleruntime.ReasoningEffort(reasoning)),
+		axleruntime.WithReasoning(reasoning),
 		axleruntime.WithInstructions(p.SystemInstructions),
-		axleruntime.WithMaxSteps(1),
+		axle.WithMaxSteps(1),
 	)
 	if err != nil {
 		return p.SessionID, err
 	}
-	res, err := ag.Run(ctx, axleruntime.RunInput{
+	res, err := ag.Run(ctx, axle.RunInput{
 		SessionID: p.SessionID,
 		Blocks:    buildAxleBlocks(p.Prompt, p.ImagePaths, p.UploadRoot),
 		Model:     model,
-		Reasoning: axleruntime.ReasoningEffort(reasoning),
+		Reasoning: reasoning,
 		Reminder:  p.Reminder,
 		NoPersist: true,
 		Sink:      newAxleEventBridge(emit, p.OnLocations),
-		Approver:  axleruntime.DenyApprover(),
+		Approver:  axle.DenyApprover(),
 		Meta:      p.Meta,
 	})
 	if res != nil && res.SessionID != "" {
@@ -596,13 +602,14 @@ func runOneShot(
 
 func openHarness(
 	ctx context.Context,
-	prov axleruntime.Provider,
-	cfg provider.RouterConfig,
-	store axleruntime.SessionStore,
-	model, reasoning string,
-	permMode axleperm.Mode,
+	prov axle.Provider,
+	cfg axle.RouterConfig,
+	store axle.SessionStore,
+	model string,
+	reasoning axle.ReasoningEffort,
+	permMode axle.PermissionMode,
 	p AxleRunParams,
-) (*harness.Harness, error) {
+) (*axle.Harness, error) {
 	// Approver stays nil/DenyApprover so Ask verdicts fail closed without interactive prompts.
 	fc, _ := axleperm.FileConfig(permMode)
 	if p.VaultRoot != "" {
@@ -617,13 +624,13 @@ func openHarness(
 		}
 	}
 
-	return harness.Open(ctx, harness.Config{
+	return axle.Open(ctx, axle.Config{
 		Provider:  prov,
 		Router:    cfg,
 		Model:     model,
-		Reasoning: axleruntime.ReasoningEffort(reasoning),
+		Reasoning: reasoning,
 		Cwd:       p.Cwd,
-		Workspace: &harness.WorkspaceConfig{
+		Workspace: &axle.WorkspaceConfig{
 			Shell: &workspace.AgshConfig{
 				FileConfig: &fc,
 				BaseEnv:    p.Env,
@@ -639,20 +646,21 @@ func openHarness(
 
 func runOnHarness(
 	ctx context.Context,
-	h *harness.Harness,
-	model, reasoning string,
+	h *axle.Harness,
+	model string,
+	reasoning axle.ReasoningEffort,
 	p AxleRunParams,
 	emit func(string, any),
 ) (string, error) {
-	res, err := h.Run(ctx, axleruntime.RunInput{
+	res, err := h.Run(ctx, axle.RunInput{
 		SessionID: p.SessionID,
 		Blocks:    buildAxleBlocks(p.Prompt, p.ImagePaths, p.UploadRoot),
 		Model:     model,
-		Reasoning: axleruntime.ReasoningEffort(reasoning),
+		Reasoning: reasoning,
 		Reminder:  p.Reminder,
 		NoPersist: p.NoPersist,
 		Sink:      newAxleEventBridge(emit, p.OnLocations),
-		Approver:  axleruntime.DenyApprover(),
+		Approver:  axle.DenyApprover(),
 		Meta:      p.Meta,
 	})
 	if res != nil && res.SessionID != "" {
@@ -661,12 +669,12 @@ func runOnHarness(
 	return p.SessionID, err
 }
 
-func buildAxleBlocks(prompt string, imagePaths []string, uploadRoot string) []axleruntime.ContentBlock {
-	var blocks []axleruntime.ContentBlock
+func buildAxleBlocks(prompt string, imagePaths []string, uploadRoot string) []axle.ContentBlock {
+	var blocks []axle.ContentBlock
 	if prompt != "" {
-		blocks = append(blocks, axleruntime.TextBlock(prompt))
+		blocks = append(blocks, axle.TextBlock(prompt))
 	}
-	images, err := workspace.ImageFileBlocks(imagePaths, workspace.ImageFileOptions{
+	images, err := axle.ImageFileBlocks(imagePaths, axle.ImageFileOptions{
 		Root:          uploadRoot,
 		MaxFileBytes:  axleMaxImageBytes,
 		MaxTotalBytes: axleMaxImageBytes,
@@ -679,33 +687,33 @@ func buildAxleBlocks(prompt string, imagePaths []string, uploadRoot string) []ax
 	return append(blocks, images...)
 }
 
-func newAxleEventBridge(emit func(string, any), onLocations func(string, []axleruntime.Location)) axleruntime.EventSink {
+func newAxleEventBridge(emit func(string, any), onLocations func(string, []axle.Location)) axle.EventSink {
 	started := time.Now()
 	sentFirstText := false
 	inThought := false
 
-	return axleruntime.EventSinkFunc(func(ev axleruntime.Event) {
+	return axle.EventSinkFunc(func(ev axle.Event) {
 		switch ev.Type {
-		case axleruntime.EventRunStart:
+		case axle.EventRunStart:
 			emit("agent", map[string]any{"type": "status", "label": "working"})
-		case axleruntime.EventStepStart:
+		case axle.EventStepStart:
 			inThought = false
 			emit("agent", map[string]any{"type": "status", "label": "thinking"})
-		case axleruntime.EventCompactStart:
+		case axle.EventCompactStart:
 			inThought = false
 			emit("agent", map[string]any{"type": "status", "label": "compacting"})
-		case axleruntime.EventCompactEnd:
+		case axle.EventCompactEnd:
 			evData := map[string]any{"type": "compact"}
 			if ev.Compact != nil {
 				evData["beforeTokens"] = ev.Compact.BeforeTokens
 				evData["afterTokens"] = ev.Compact.AfterTokens
 			}
 			emit("agent", evData)
-		case axleruntime.EventStatus:
+		case axle.EventStatus:
 			if s := strings.TrimSpace(ev.Status); s != "" {
 				emit("agent", map[string]any{"type": "status", "label": s})
 			}
-		case axleruntime.EventThoughtDelta:
+		case axle.EventThoughtDelta:
 			if ev.Delta == "" {
 				return
 			}
@@ -714,7 +722,7 @@ func newAxleEventBridge(emit func(string, any), onLocations func(string, []axler
 				emit("agent", map[string]any{"type": "thinking_start"})
 			}
 			emit("agent", map[string]any{"type": "thinking_delta", "delta": ev.Delta})
-		case axleruntime.EventTextDelta:
+		case axle.EventTextDelta:
 			if ev.Delta == "" {
 				return
 			}
@@ -732,7 +740,7 @@ func newAxleEventBridge(emit func(string, any), onLocations func(string, []axler
 				})
 			}
 			emit("agent", map[string]any{"type": "text_delta", "delta": ev.Delta})
-		case axleruntime.EventToolStart:
+		case axle.EventToolStart:
 			inThought = false
 			if ev.ToolCall == nil {
 				return
@@ -752,7 +760,7 @@ func newAxleEventBridge(emit func(string, any), onLocations func(string, []axler
 				"name":  ev.ToolCall.Name,
 				"input": input,
 			})
-		case axleruntime.EventToolEnd:
+		case axle.EventToolEnd:
 			if ev.ToolResult == nil {
 				return
 			}
@@ -765,7 +773,7 @@ func newAxleEventBridge(emit func(string, any), onLocations func(string, []axler
 			if !ev.ToolResult.IsError && len(ev.ToolResult.Locations) > 0 && onLocations != nil {
 				onLocations(ev.ToolResult.Name, ev.ToolResult.Locations)
 			}
-		case axleruntime.EventUsage:
+		case axle.EventUsage:
 			if ev.Usage == nil {
 				return
 			}
@@ -774,7 +782,7 @@ func newAxleEventBridge(emit func(string, any), onLocations func(string, []axler
 				"usage":      ev.Usage,
 				"durationMs": ev.DurationMs,
 			})
-		case axleruntime.EventError:
+		case axle.EventError:
 			if ev.Error != "" {
 				errEv := map[string]any{"type": "error", "message": ev.Error}
 				if ev.ErrorKind != "" {
