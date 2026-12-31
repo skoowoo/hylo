@@ -14,10 +14,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hardhacker/hylo/internal/config"
-	"github.com/skoowoo/axle"
-	"github.com/skoowoo/axle/provider"
+	"github.com/skoowoo/axle/llmprovider"
+	axleperm "github.com/skoowoo/axle/permission"
 	axleruntime "github.com/skoowoo/axle/runtime"
 	axleskill "github.com/skoowoo/axle/skill"
+	axletool "github.com/skoowoo/axle/tool"
 )
 
 type scriptedStream struct {
@@ -75,7 +76,7 @@ func newTestEngine(t *testing.T, vault string) *AxleEngine {
 func TestAxleEngineModels(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	for _, k := range append(provider.APIKeyEnvNames(), "AXLE_COMPAT_BASE_URL", "AXLE_COMPAT_API_KEY", "AXLE_COMPAT_MODEL", "AXLE_MODEL") {
+	for _, k := range append(llmprovider.APIKeyEnvNames(), "AXLE_COMPAT_BASE_URL", "AXLE_COMPAT_API_KEY", "AXLE_COMPAT_MODEL", "AXLE_MODEL") {
 		t.Setenv(k, "")
 	}
 	// Standalone ~/.config/axle/config.toml must not leak into Hylo's provider probing.
@@ -96,7 +97,7 @@ func TestAxleEngineModels(t *testing.T) {
 		"deepseek":    "DeepSeek",
 		"anthropic":   "Anthropic",
 		"openai":      "OpenAI",
-		"google":      "Google Gemini",
+		"gemini":      "Google Gemini",
 		"opencode-go": "OpenCode Go",
 		"compat":      "OpenAI-Compatible",
 	}
@@ -320,14 +321,14 @@ func TestAxleEngineDeniesHyloInternalTree(t *testing.T) {
 
 func TestAxleEngineStandardBoundariesAndNoApprover(t *testing.T) {
 	vault := t.TempDir()
-	outside := t.TempDir()
-	outsideFile := filepath.Join(outside, "private.txt")
-	if err := os.WriteFile(outsideFile, []byte("outside-secret-value"), 0o600); err != nil {
+	// LocalFS and agsh both allow os.TempDir() by default, so test outside-workspace boundaries
+	// with paths outside both vault and os.TempDir().
+	wd, err := os.Getwd()
+	if err != nil {
 		t.Fatal(err)
 	}
-	outsideWrite := filepath.Join(outside, "escaped.txt")
-	// agsh permits temp dir writes by default, so test bash escape against a path outside both vault and os.TempDir().
-	outsideBashWrite := filepath.Join(string(filepath.Separator), "nonexistent-outside-root", "escaped.txt")
+	outsideFile := filepath.Join(wd, "axle_test.go")
+	outsideWrite := filepath.Join(string(filepath.Separator), "nonexistent-outside-root", "escaped.txt")
 	skillDir := filepath.Join(t.TempDir(), "my-skill")
 	if err := os.MkdirAll(skillDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -345,14 +346,16 @@ func TestAxleEngineStandardBoundariesAndNoApprover(t *testing.T) {
 		turns: func(call int, _ axleruntime.ModelRequest, _ context.Context) (axleruntime.ModelStream, error) {
 			if call == 0 {
 				readOutside, _ := json.Marshal(map[string]string{"path": outsideFile})
+				bashReadOut, _ := json.Marshal(map[string]string{"command": "cat " + outsideFile})
 				writeOutside, _ := json.Marshal(map[string]string{"path": outsideWrite, "content": "nope"})
-				bashWriteOut, _ := json.Marshal(map[string]string{"command": "echo nope > " + outsideBashWrite})
+				bashWriteOut, _ := json.Marshal(map[string]string{"command": "echo nope > " + outsideWrite})
 				bashRmRf, _ := json.Marshal(map[string]string{"command": "rm -rf sub"})
 				bashGitPush, _ := json.Marshal(map[string]string{"command": "git push origin main"})
 				readSkillRef, _ := json.Marshal(map[string]string{"path": refFile})
 				writeSkillRef, _ := json.Marshal(map[string]string{"path": refFile, "content": "tampered"})
 				return &scriptedStream{events: []axleruntime.ModelEvent{
 					{Type: axleruntime.ModelEventToolCall, ToolCall: &axleruntime.ToolCall{ID: "tc-read-out", Name: "read", Input: readOutside}},
+					{Type: axleruntime.ModelEventToolCall, ToolCall: &axleruntime.ToolCall{ID: "tc-bash-read-out", Name: "bash", Input: bashReadOut}},
 					{Type: axleruntime.ModelEventToolCall, ToolCall: &axleruntime.ToolCall{ID: "tc-write-out", Name: "write", Input: writeOutside}},
 					{Type: axleruntime.ModelEventToolCall, ToolCall: &axleruntime.ToolCall{ID: "tc-bash-write-out", Name: "bash", Input: bashWriteOut}},
 					{Type: axleruntime.ModelEventToolCall, ToolCall: &axleruntime.ToolCall{ID: "tc-rmrf", Name: "bash", Input: bashRmRf}},
@@ -371,14 +374,14 @@ func TestAxleEngineStandardBoundariesAndNoApprover(t *testing.T) {
 
 	eng := newTestEngine(t, vault)
 	results := map[string]map[string]any{}
-	_, err := eng.Run(context.Background(), AxleRunParams{
+	_, err = eng.Run(context.Background(), AxleRunParams{
 		Cwd:       vault,
 		VaultRoot: vault,
 		Model:     "mock/test",
 		Prompt:    "check standard boundaries",
 		NoPersist: true,
-		Skills: []axleruntime.SkillSource{
-			axleskill.NewPathSource(axleruntime.SkillMeta{Name: "my-skill", Description: "demo", Path: skillFile}),
+		Skills: []axleskill.Source{
+			axleskill.NewMetaSource(axleskill.Meta{Name: "my-skill", Description: "demo", Path: skillFile}),
 		},
 		Provider: prov,
 		Emit: func(ev string, data any) {
@@ -392,12 +395,12 @@ func TestAxleEngineStandardBoundariesAndNoApprover(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run failed: %v", err)
 	}
-	for _, id := range []string{"tc-read-out", "tc-write-out", "tc-bash-write-out", "tc-rmrf", "tc-push", "tc-write-skill"} {
+	for _, id := range []string{"tc-read-out", "tc-bash-read-out", "tc-write-out", "tc-bash-write-out", "tc-rmrf", "tc-push", "tc-write-skill"} {
 		tr := results[id]
 		if tr == nil || tr["isError"] != true {
 			t.Errorf("%s expected error under standard mode with no Approver, got %+v", id, tr)
 		}
-		if content, _ := tr["content"].(string); strings.Contains(content, "outside-secret-value") {
+		if content, _ := tr["content"].(string); strings.Contains(content, "package agent") {
 			t.Errorf("%s leaked outside-vault data: %q", id, content)
 		}
 	}
@@ -438,7 +441,7 @@ func TestAxleEnginePermissionModeReadOnly(t *testing.T) {
 		Model:          "mock/test",
 		Prompt:         "try write in readonly",
 		NoPersist:      true,
-		PermissionMode: axle.ModeReadOnly,
+		PermissionMode: axleperm.ModeReadOnly,
 		Provider:       prov,
 		Emit: func(ev string, data any) {
 			if ev == "agent" {
@@ -461,10 +464,10 @@ func TestAxleEngineExtraTools(t *testing.T) {
 	type echoIn struct {
 		Text string `json:"text"`
 	}
-	echoTool := axle.NewFuncTool[echoIn]("hylo_echo", "echo text", func(_ context.Context, in echoIn) (string, error) {
+	echoTool := axletool.NewFunc[echoIn]("hylo_echo", "echo text", func(_ context.Context, in echoIn) (string, error) {
 		return "pong:" + in.Text, nil
-	}, axle.FuncToolReadOnly())
-	writeTool := axle.NewFuncTool[echoIn]("hylo_mutate", "mutate text", func(_ context.Context, in echoIn) (string, error) {
+	}, axletool.WithReadOnly())
+	writeTool := axletool.NewFunc[echoIn]("hylo_mutate", "mutate text", func(_ context.Context, in echoIn) (string, error) {
 		return "mutated:" + in.Text, nil
 	})
 
@@ -576,8 +579,8 @@ func TestAxleEngineSkillsAndEnvScrubbing(t *testing.T) {
 		NoPersist: true,
 		Env:       append(os.Environ(), "ANTHROPIC_API_KEY=sk-ant-host-secret"),
 		EnvSet:    map[string]string{"WEREAD_API_KEY": "wrk-test-123"},
-		Skills: []axleruntime.SkillSource{
-			axleskill.NewPathSource(axleruntime.SkillMeta{
+		Skills: []axleskill.Source{
+			axleskill.NewMetaSource(axleskill.Meta{
 				Name:        "demo-skill",
 				Description: "demo",
 				Path:        skillFile,
@@ -603,6 +606,88 @@ func TestAxleEngineSkillsAndEnvScrubbing(t *testing.T) {
 	}
 	if tr := results["tc-rmrf"]; tr == nil || tr["isError"] != true {
 		t.Errorf("destructive rm -rf result = %+v, want denied by default agsh 8/10 baseline", tr)
+	}
+}
+
+func TestMergeShellEnv(t *testing.T) {
+	t.Setenv("HYLO_HOST_TEST_KEEP", "kept")
+	base, allow := mergeShellEnv(nil, map[string]string{"WEREAD_API_KEY": "wrk-1", "HYLO_RUN_ID": "run-1"})
+	if len(allow) != 2 || allow[0] != "HYLO_RUN_ID" || allow[1] != "WEREAD_API_KEY" {
+		t.Fatalf("allow = %v, want [HYLO_RUN_ID WEREAD_API_KEY]", allow)
+	}
+	got := map[string]string{}
+	for _, kv := range base {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			got[k] = v
+		}
+	}
+	if got["HYLO_HOST_TEST_KEEP"] != "kept" || got["WEREAD_API_KEY"] != "wrk-1" || got["HYLO_RUN_ID"] != "run-1" {
+		t.Fatalf("merged env missing expected entries: kept=%q weread=%q run=%q", got["HYLO_HOST_TEST_KEEP"], got["WEREAD_API_KEY"], got["HYLO_RUN_ID"])
+	}
+
+	overridden, _ := mergeShellEnv([]string{"WEREAD_API_KEY=old", "WEREAD_API_KEY=dup", "ANTHROPIC_API_KEY=secret"}, map[string]string{"WEREAD_API_KEY": "new"})
+	count := 0
+	for _, kv := range overridden {
+		if strings.HasPrefix(kv, "WEREAD_API_KEY=") {
+			count++
+			if kv != "WEREAD_API_KEY=new" {
+				t.Errorf("unexpected override entry %q", kv)
+			}
+		}
+	}
+	if count != 1 {
+		t.Errorf("WEREAD_API_KEY appeared %d times, want 1", count)
+	}
+}
+
+func TestAxleEngineCachedHarnessContextWindowResetOnUnknownModel(t *testing.T) {
+	vault := t.TempDir()
+	eng := newTestEngine(t, vault)
+	prov := &scriptedProvider{
+		turns: func(_ int, _ axleruntime.ModelRequest, _ context.Context) (axleruntime.ModelStream, error) {
+			return &scriptedStream{events: []axleruntime.ModelEvent{
+				{Type: axleruntime.ModelEventTextDelta, Delta: "ok"},
+				{Type: axleruntime.ModelEventDone, StopReason: "end_turn"},
+			}}, nil
+		},
+	}
+	eng.Router().Register(prov)
+	eng.Reload(config.AxleConfig{
+		Compat: config.AxleCompatConfig{BaseURL: "http://127.0.0.1:1/v1", Model: "local"},
+	})
+
+	if _, err := eng.Run(context.Background(), AxleRunParams{
+		BotKey:    "bot-cw:chat",
+		Cwd:       vault,
+		VaultRoot: vault,
+		Model:     "mock/claude-sonnet-4-5",
+		Prompt:    "turn 1",
+		NoPersist: true,
+	}); err != nil {
+		t.Fatalf("turn 1 failed: %v", err)
+	}
+	eng.mu.Lock()
+	cw1 := eng.harnesses["bot-cw:chat"].h.Agent.ContextWindow()
+	eng.mu.Unlock()
+	if cw1 <= 0 {
+		t.Fatalf("expected positive preset context window on known model, got %d", cw1)
+	}
+
+	if _, err := eng.Run(context.Background(), AxleRunParams{
+		BotKey:    "bot-cw:chat",
+		Cwd:       vault,
+		VaultRoot: vault,
+		Model:     "mock/custom-unknown-model",
+		Prompt:    "turn 2",
+		NoPersist: true,
+	}); err != nil {
+		t.Fatalf("turn 2 failed: %v", err)
+	}
+	eng.mu.Lock()
+	cw2 := eng.harnesses["bot-cw:chat"].h.Agent.ContextWindow()
+	eng.mu.Unlock()
+	if cw2 != 0 {
+		t.Fatalf("expected ContextWindow reset to 0 for unknown model, got %d", cw2)
 	}
 }
 
@@ -700,15 +785,15 @@ func TestAxleEngineCachedHarnessReloadAndSessionGC(t *testing.T) {
 
 	var seenRuns []string
 	var mu sync.Mutex
-	runTool := axle.NewTypedTool[struct{}]("hylo_run_echo", "echo run id from ctx", func(ctx context.Context, _ struct{}) (axle.ToolResult, error) {
-		info, _ := axle.RunInfoFromContext(ctx)
+	runTool := axletool.NewResultFunc[struct{}]("hylo_run_echo", "echo run id from ctx", func(ctx context.Context, _ struct{}) (axleruntime.ToolResult, error) {
+		info, _ := axleruntime.RunInfoFromContext(ctx)
 		id, _ := info.Meta["hyloRunId"].(string)
 		mu.Lock()
 		seenRuns = append(seenRuns, id)
 		mu.Unlock()
-		return axle.ToolResult{
+		return axleruntime.ToolResult{
 			Content:   "run:" + id,
-			Locations: []axle.Location{{Path: "/journal/today.md", Action: "write"}},
+			Locations: []axleruntime.Location{{Path: "/journal/today.md", Action: "write"}},
 		}, nil
 	})
 
@@ -903,17 +988,17 @@ func TestAxleEventBridgeStructuredErrorAndCompact(t *testing.T) {
 		t.Errorf("rate_limit error event = %+v", events[2])
 	}
 
-	kind, retryable := axle.ClassifyError(errors.Join(mockClassifiedErr{
-		msg: "boom", kind: axle.ErrKindNetwork, retryable: true,
+	kind, retryable := axleruntime.ClassifyError(errors.Join(mockClassifiedErr{
+		msg: "boom", kind: axleruntime.ErrKindNetwork, retryable: true,
 	}))
-	if kind != axle.ErrKindNetwork || !retryable {
+	if kind != axleruntime.ErrKindNetwork || !retryable {
 		t.Errorf("ClassifyError = (%q, %v), want (network, true)", kind, retryable)
 	}
 }
 
 func TestAxleEngineDefaultReasoningAndValidation(t *testing.T) {
 	vault := t.TempDir()
-	var seen []axle.ReasoningEffort
+	var seen []axleruntime.ReasoningEffort
 	prov := &scriptedProvider{
 		turns: func(_ int, req axleruntime.ModelRequest, _ context.Context) (axleruntime.ModelStream, error) {
 			seen = append(seen, req.Reasoning)
@@ -925,8 +1010,8 @@ func TestAxleEngineDefaultReasoningAndValidation(t *testing.T) {
 	}
 
 	eng := newTestEngine(t, vault)
-	if DefaultReasoning != axle.ReasoningLow {
-		t.Fatalf("DefaultReasoning = %q, want %q", DefaultReasoning, axle.ReasoningLow)
+	if DefaultReasoning != axleruntime.ReasoningLow {
+		t.Fatalf("DefaultReasoning = %q, want %q", DefaultReasoning, axleruntime.ReasoningLow)
 	}
 
 	// Unspecified reasoning defaults to low on both workspace and one-shot turns.
@@ -947,7 +1032,7 @@ func TestAxleEngineDefaultReasoningAndValidation(t *testing.T) {
 		Cwd:       vault,
 		VaultRoot: vault,
 		Model:     "mock/test",
-		Reasoning: axle.ReasoningHigh,
+		Reasoning: axleruntime.ReasoningHigh,
 		Prompt:    "hi",
 		NoPersist: true,
 		Provider:  prov,
@@ -955,7 +1040,7 @@ func TestAxleEngineDefaultReasoningAndValidation(t *testing.T) {
 		t.Fatalf("Run (override high): %v", err)
 	}
 
-	want := []axle.ReasoningEffort{axle.ReasoningLow, axle.ReasoningLow, axle.ReasoningHigh}
+	want := []axleruntime.ReasoningEffort{axleruntime.ReasoningLow, axleruntime.ReasoningLow, axleruntime.ReasoningHigh}
 	if len(seen) != len(want) {
 		t.Fatalf("seen reasoning = %v, want %v", seen, want)
 	}
@@ -965,7 +1050,7 @@ func TestAxleEngineDefaultReasoningAndValidation(t *testing.T) {
 		}
 	}
 
-	for _, bad := range []axle.ReasoningEffort{"default", "off", "minimal", "xhigh", "turbo"} {
+	for _, bad := range []axleruntime.ReasoningEffort{"default", "off", "minimal", "xhigh", "turbo"} {
 		if _, err := eng.Run(context.Background(), AxleRunParams{
 			Cwd:       vault,
 			VaultRoot: vault,

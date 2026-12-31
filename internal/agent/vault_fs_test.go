@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	axleperm "github.com/skoowoo/axle/permission"
 	"github.com/skoowoo/axle/workspace"
 )
 
@@ -23,19 +24,15 @@ func TestAgshPathGuardBlocksPrivateTree(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	fc := workspace.DefaultAgshFileConfig()
+	fc, _ := axleperm.Preset(axleperm.ModeStandard)
 	fc.Path.DenyRead = append(fc.Path.DenyRead, secretDir)
 	fc.Path.DenyWrite = append(fc.Path.DenyWrite, secretDir)
-	agExec, err := workspace.NewAgshExec(workspace.AgshConfig{
-		FileConfig: &fc,
-		DefaultCwd: vault,
-	})
+	eng, err := fc.BuildEngine(vault)
 	if err != nil {
-		t.Fatalf("NewAgshExec: %v", err)
+		t.Fatalf("BuildEngine: %v", err)
 	}
-	defer agExec.Close()
 
-	fs := workspace.NewLocalFS(vault).WithPathGuard(agExec.PathGuard())
+	fs := workspace.NewLocalFS(vault).WithPathGuard(eng.PathGuard())
 	if _, err := fs.ReadFile("hello.md"); err != nil {
 		t.Fatalf("note read: %v", err)
 	}
@@ -46,16 +43,10 @@ func TestAgshPathGuardBlocksPrivateTree(t *testing.T) {
 		t.Fatal("expected .hylo write to fail")
 	}
 
-	var seen []string
-	if err := fs.Walk("", func(path string, isDir bool) error {
-		seen = append(seen, path)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
+	if _, err := fs.Stat(".hylo/meta.db"); err == nil {
+		t.Fatal("expected .hylo stat to fail")
 	}
-	for _, p := range seen {
-		if filepath.Base(p) == ".hylo" || filepath.Base(filepath.Dir(p)) == ".hylo" {
-			t.Fatalf("walk leaked private path %s", p)
-		}
+	if _, err := fs.Resolve(".hylo/meta.db"); err == nil {
+		t.Fatal("expected .hylo resolve to fail")
 	}
 }

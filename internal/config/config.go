@@ -40,9 +40,20 @@ type AxleConfig struct {
 	DeepSeek     AxleProviderConfig `mapstructure:"deepseek" json:"deepseek" toml:"deepseek"`
 	Anthropic    AxleProviderConfig `mapstructure:"anthropic" json:"anthropic" toml:"anthropic"`
 	OpenAI       AxleProviderConfig `mapstructure:"openai" json:"openai" toml:"openai"`
-	Google       AxleProviderConfig `mapstructure:"google" json:"google" toml:"google"`
+	Gemini       AxleProviderConfig `mapstructure:"gemini" json:"gemini" toml:"gemini"`
+	Google       AxleProviderConfig `mapstructure:"google" json:"-" toml:"-"` // legacy alias migrated to Gemini
 	OpenCodeGo   AxleProviderConfig `mapstructure:"opencode_go" json:"opencode_go" toml:"opencode_go"`
 	Compat       AxleCompatConfig   `mapstructure:"compat" json:"compat" toml:"compat"`
+}
+
+func (a *AxleConfig) normalizeLegacy() {
+	if a.Gemini.APIKey == "" {
+		a.Gemini.APIKey = a.Google.APIKey
+	}
+	if a.Gemini.BaseURL == "" {
+		a.Gemini.BaseURL = a.Google.BaseURL
+	}
+	a.Google = AxleProviderConfig{}
 }
 
 // AxleSnapshot returns a concurrency-safe copy of the embedded Axle configuration.
@@ -253,6 +264,7 @@ func load(cfgFile, vaultRoot string) (*Config, string, error) {
 	if err := v.Unmarshal(cfg); err != nil {
 		return nil, configFileUsed, fmt.Errorf("unmarshaling config: %w", err)
 	}
+	cfg.Axle.normalizeLegacy()
 	migrateFrom := configFileUsed
 	if vaultRoot != "" {
 		cfg.Vault.Path = vaultRoot
@@ -300,6 +312,7 @@ func MergedFromOptionalFile(absPath string) (*Config, error) {
 	if err := v.Unmarshal(cfg); err != nil {
 		return nil, fmt.Errorf("unmarshaling config: %w", err)
 	}
+	cfg.Axle.normalizeLegacy()
 	if err := resetVaultScoped(cfg); err != nil {
 		return nil, err
 	}

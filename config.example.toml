@@ -30,7 +30,7 @@ format = "text" # text | json
 # api_key = ""
 # [axle.openai]
 # api_key = ""
-# [axle.google]
+# [axle.gemini]
 # api_key = ""
 # [axle.opencode_go]
 # api_key = ""

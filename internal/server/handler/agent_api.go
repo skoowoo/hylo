@@ -26,7 +26,7 @@ import (
 	"github.com/hardhacker/hylo/internal/skills"
 	"github.com/hardhacker/hylo/internal/storage"
 	"github.com/hardhacker/hylo/internal/util"
-	"github.com/skoowoo/axle"
+	axleruntime "github.com/skoowoo/axle/runtime"
 	axleskill "github.com/skoowoo/axle/skill"
 )
 
@@ -52,7 +52,7 @@ type AgentAPI struct {
 	skills          *skills.Manager    // optional; resolves enabled skills in-process without vault symlinks
 	inProcessClient *client.Client     // optional; backs native Hylo tools for embedded Axle
 	toolsMu         sync.Mutex         // guards lazily-built once-registered hyloTools
-	hyloTools       []axle.Tool // built once from inProcessClient + editorBus; reads runID from ctx
+	hyloTools       []axleruntime.Tool // built once from inProcessClient + editorBus; reads runID from ctx
 	engineMu        sync.Mutex         // guards lazy AxleEngine init for tests constructing &AgentAPI{}
 	engine          *agent.AxleEngine  // shared Router, JSONLStore, and per-bot Harness cache
 	life            context.Context    // detached runs end with it; nil leaves them to their own lifetime
@@ -160,7 +160,7 @@ func (a *AgentAPI) SetInProcessClient(c *client.Client) {
 	}
 }
 
-func (a *AgentAPI) nativeTools() []axle.Tool {
+func (a *AgentAPI) nativeTools() []axleruntime.Tool {
 	a.toolsMu.Lock()
 	defer a.toolsMu.Unlock()
 	if a.inProcessClient == nil {
@@ -639,7 +639,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		}
 	}
 
-	var hyloTools []axle.Tool
+	var hyloTools []axleruntime.Tool
 	if !body.oneShot {
 		hyloTools = a.nativeTools()
 	}
@@ -833,7 +833,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		}
 		a.hub.Emit(run, ev, data)
 	}
-	onLocations := func(toolName string, locs []axle.Location) {
+	onLocations := func(toolName string, locs []axleruntime.Location) {
 		for _, na := range noteTracker.RecordLocations(toolName, locs) {
 			a.hub.Emit(run, "agent", map[string]any{
 				"type": "note_access", "path": na.Path, "action": na.Action, "tool": na.Tool,
@@ -850,10 +850,10 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 		cancelRun()
 	}
 
-	var skillSources []axle.SkillSource
+	var skillSources []axleskill.Source
 	if !body.oneShot {
 		if src := a.buildSkillSource(dir); src != nil {
-			skillSources = []axle.SkillSource{src}
+			skillSources = []axleskill.Source{src}
 		}
 	}
 
@@ -900,7 +900,7 @@ func (a *AgentAPI) executeChat(ctx context.Context, run *agent.Run, body chatBod
 			slog.String("runId", run.ID),
 			slog.String("err", truncateStr(err.Error(), 256)))
 		errEv := map[string]any{"message": err.Error()}
-		if kind, retryable := axle.ClassifyError(err); kind != "" {
+		if kind, retryable := axleruntime.ClassifyError(err); kind != "" {
 			errEv["errorKind"] = string(kind)
 			if retryable {
 				errEv["retryable"] = true
@@ -1077,19 +1077,19 @@ func envLookup(env []string, key string) string {
 	return ""
 }
 
-func (a *AgentAPI) buildSkillSource(dir string) axle.SkillSource {
+func (a *AgentAPI) buildSkillSource(dir string) axleskill.Source {
 	if a.skills == nil && a.apps == nil {
 		return nil
 	}
 	seen := map[string]struct{}{}
-	var metas []axle.SkillMeta
+	var metas []axleskill.Meta
 	addRefs := func(refs []skills.SkillRef) {
 		for _, r := range refs {
 			if _, dup := seen[r.Name]; dup {
 				continue
 			}
 			seen[r.Name] = struct{}{}
-			metas = append(metas, axle.SkillMeta{
+			metas = append(metas, axleskill.Meta{
 				Name:        r.Name,
 				Description: r.Description,
 				Path:        r.Path,
@@ -1104,5 +1104,5 @@ func (a *AgentAPI) buildSkillSource(dir string) axle.SkillSource {
 		refs, _ := a.apps.SkillsForDir(dir)
 		addRefs(refs)
 	}
-	return axleskill.NewPathSource(metas...)
+	return axleskill.NewMetaSource(metas...)
 }

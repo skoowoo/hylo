@@ -209,3 +209,36 @@ func TestConfigPatchAxleHotReloadAndSecretMask(t *testing.T) {
 		t.Errorf("expected masked api_key=nil, got %v", dsMap["api_key"])
 	}
 }
+
+func TestLegacyGoogleConfigMigratesToGeminiAndMasks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.toml")
+	if err := os.WriteFile(path, []byte("[vault]\npath = "+`"`+filepath.Join(dir, "vault")+`"`+"\n\n[axle.google]\napi_key = \"AIza-legacy\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Axle.Gemini.APIKey != "AIza-legacy" || cfg.Axle.Google.APIKey != "" {
+		t.Fatalf("expected legacy google migrated to gemini, got gemini=%q google=%q", cfg.Axle.Gemini.APIKey, cfg.Axle.Google.APIKey)
+	}
+	h := NewConfigHTTP(slog.New(slog.NewTextHandler(io.Discard, nil)), cfg, path)
+	rec := httptest.NewRecorder()
+	h.Get(rec, httptest.NewRequest(http.MethodGet, "/api/config", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /api/config: %d %s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "AIza-legacy") {
+		t.Fatalf("legacy gemini api key leaked in GET /api/config: %s", rec.Body.String())
+	}
+	var resp struct {
+		Secrets map[string]bool `json:"secrets"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if !resp.Secrets["axle.gemini.api_key"] {
+		t.Fatalf("expected secrets[axle.gemini.api_key]=true, got %+v", resp.Secrets)
+	}
+}

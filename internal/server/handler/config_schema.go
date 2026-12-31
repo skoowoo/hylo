@@ -93,7 +93,7 @@ func buildConfigSchema() []SchemaField {
 		{Key: "axle.openai.api_key", Type: "string", Section: "axle", Label: "OpenAI API key",
 			Description: "API key for OpenAI models (or set OPENAI_API_KEY).",
 			Sensitive:   true, Default: ""},
-		{Key: "axle.google.api_key", Type: "string", Section: "axle", Label: "Google Gemini API key",
+		{Key: "axle.gemini.api_key", Type: "string", Section: "axle", Label: "Google Gemini API key",
 			Description: "API key for Gemini models (or set GEMINI_API_KEY).",
 			Sensitive:   true, Default: ""},
 		{Key: "axle.opencode_go.api_key", Type: "string", Section: "axle", Label: "OpenCode Go API key",

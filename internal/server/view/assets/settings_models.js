@@ -2,7 +2,7 @@
     'deepseek':    { key: 'deepseek',    env: 'DEEPSEEK_API_KEY',  placeholder: 'sk-…',     desc: 'DeepSeek models' },
     'anthropic':   { key: 'anthropic',   env: 'ANTHROPIC_API_KEY', placeholder: 'sk-ant-…', desc: 'Claude models' },
     'openai':      { key: 'openai',      env: 'OPENAI_API_KEY',    placeholder: 'sk-…',     desc: 'GPT models' },
-    'google':      { key: 'google',      env: 'GEMINI_API_KEY',    placeholder: 'AIza…',    desc: 'Gemini models' },
+    'gemini':      { key: 'gemini',      env: 'GEMINI_API_KEY',    placeholder: 'AIza…',    desc: 'Gemini models' },
     'opencode-go': { key: 'opencode_go', env: 'OPENCODE_API_KEY',  placeholder: 'API key',  desc: 'OpenCode Go models' },
     'compat':      { key: 'compat',      env: 'AXLE_COMPAT_BASE_URL', placeholder: '',      desc: 'Ollama, OpenRouter, or custom endpoint' },
   };

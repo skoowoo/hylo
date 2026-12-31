@@ -78,6 +78,7 @@ func MapToConfig(m map[string]any) (*Config, error) {
 	if err := dec.Decode(m); err != nil {
 		return nil, err
 	}
+	cfg.Axle.normalizeLegacy()
 	return &cfg, nil
 }
 

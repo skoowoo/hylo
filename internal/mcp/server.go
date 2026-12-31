@@ -14,7 +14,8 @@ import (
 	"github.com/hardhacker/hylo/internal/notes"
 	"github.com/hardhacker/hylo/internal/storage"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/skoowoo/axle"
+	axleruntime "github.com/skoowoo/axle/runtime"
+	axletool "github.com/skoowoo/axle/tool"
 )
 
 const instructions = `Paths are vault-absolute and start with "/" (e.g. /journal/today.md). ` +
@@ -44,7 +45,7 @@ func WithRunID(id string) Option { return func(o *options) { o.runID = id } }
 type toolRegistrar struct {
 	srv    *sdk.Server
 	client *client.Client
-	tools  []axle.Tool
+	tools  []axleruntime.Tool
 	runID  string
 }
 
@@ -68,9 +69,9 @@ func registerAll(r *toolRegistrar, c *client.Client, o options) {
 
 // NewAxleTools returns Hylo's tools as native in-process Axle tools, avoiding
 // MCP JSON-RPC framing and handshake overhead for the embedded agent.
-// Tools read the active run ID from axle.RunInfoFromContext(ctx), so the
+// Tools read the active run ID from runtime.RunInfoFromContext(ctx), so the
 // returned slice can be built once and reused across bots and turns.
-func NewAxleTools(c *client.Client, opts ...Option) []axle.Tool {
+func NewAxleTools(c *client.Client, opts ...Option) []axleruntime.Tool {
 	var o options
 	for _, opt := range opts {
 		opt(&o)
@@ -143,7 +144,7 @@ func runFrom(ctx context.Context) string {
 	if run, _ := ctx.Value(runKey{}).(string); run != "" {
 		return run
 	}
-	if info, ok := axle.RunInfoFromContext(ctx); ok {
+	if info, ok := axleruntime.RunInfoFromContext(ctx); ok {
 		if id, _ := info.Meta[RunMetaKey].(string); id != "" {
 			return id
 		}
@@ -196,31 +197,31 @@ func addTool[In, Out any](r *toolRegistrar, name, desc string, eff effect, h fun
 
 	runID := r.runID
 	c := r.client
-	var opts []axle.FuncToolOption
+	var opts []axletool.Option
 	if eff == readOnly {
-		opts = append(opts, axle.FuncToolReadOnly())
+		opts = append(opts, axletool.WithReadOnly())
 	}
-	// Omit FuncToolDestructive until Hylo wires an interactive Approver; ModeStandard fails closed on Ask.
-	r.tools = append(r.tools, axle.NewTypedTool[In](AxleToolPrefix+name, desc, func(ctx context.Context, in In) (axle.ToolResult, error) {
+	// Omit WithDestructive until Hylo wires an interactive Approver; ModeStandard fails closed on Ask.
+	r.tools = append(r.tools, axletool.NewResultFunc[In](AxleToolPrefix+name, desc, func(ctx context.Context, in In) (axleruntime.ToolResult, error) {
 		if runID != "" && runFrom(ctx) == "" {
 			ctx = context.WithValue(ctx, runKey{}, runID)
 		}
 		out, err := h(ctx, in)
 		if err != nil {
-			return axle.ToolResult{}, err
+			return axleruntime.ToolResult{}, err
 		}
 		b, err := json.Marshal(out)
 		if err != nil {
-			return axle.ToolResult{}, err
+			return axleruntime.ToolResult{}, err
 		}
-		return axle.ToolResult{
+		return axleruntime.ToolResult{
 			Content:   string(b),
 			Locations: toolLocations(c, name, in, out),
 		}, nil
 	}, opts...))
 }
 
-func toolLocations(c *client.Client, name string, in any, out any) []axle.Location {
+func toolLocations(c *client.Client, name string, in any, out any) []axleruntime.Location {
 	action := noteToolAction[name]
 	if action == "" {
 		return nil
@@ -271,5 +272,5 @@ func toolLocations(c *client.Client, name string, in any, out any) []axle.Locati
 	if p == "" {
 		return nil
 	}
-	return []axle.Location{{Path: p, Action: action}}
+	return []axleruntime.Location{{Path: p, Action: action}}
 }
