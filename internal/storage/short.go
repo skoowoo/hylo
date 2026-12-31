@@ -38,6 +38,46 @@ type shortSegment struct {
 	from, to int
 }
 
+func parseShortHeading(line string) (time.Time, bool) {
+	s := strings.TrimSpace(line)
+	trimmed := strings.TrimLeft(s, "#")
+	hashes := len(s) - len(trimmed)
+	if hashes < 1 || hashes > 6 {
+		return time.Time{}, false
+	}
+	stamp, ok := strings.CutPrefix(trimmed, " Short Note:")
+	if !ok {
+		return time.Time{}, false
+	}
+	t, err := time.ParseInLocation(shortStampLayout, strings.TrimSpace(stamp), time.Local)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return t, true
+}
+
+func isShortDayFilename(name string) bool {
+	if !strings.HasSuffix(strings.ToLower(name), ".md") {
+		return false
+	}
+	stem := name[:len(name)-3]
+	if len(stem) != len("2006-01-02") {
+		return false
+	}
+	_, err := time.Parse("2006-01-02", stem)
+	return err == nil
+}
+
+func isShortNoteFile(p Path, data []byte) bool {
+	if !strings.HasPrefix(p.String(), ShortDir+"/") {
+		return false
+	}
+	if util.IsShortNote(data) {
+		return true
+	}
+	return p.Dir() == ShortDir && isShortDayFilename(p.Base())
+}
+
 func parseShortDay(raw []byte, p Path) []shortSegment {
 	_, body := util.ParseFrontmatter(raw)
 	start := len(raw) - len(body)
@@ -54,18 +94,16 @@ func parseShortDay(raw []byte, p Path) []shortSegment {
 		from += strings.Index(chunk, trimmed)
 		seg := shortSegment{from: from, to: from + len(trimmed)}
 		head, rest, _ := strings.Cut(trimmed, "\n")
-		if stamp, ok := strings.CutPrefix(strings.TrimSpace(head), shortHeadingPrefix); ok {
-			if t, err := time.ParseInLocation(shortStampLayout, strings.TrimSpace(stamp), time.Local); err == nil {
-				id := stem + "-" + t.Format("150405")
-				seen[id]++
-				if n := seen[id]; n > 1 {
-					id += "-" + strconv.Itoa(n)
-				}
-				content := strings.TrimSpace(rest)
-				seg.ShortEntry = ShortEntry{
-					ID: id, Content: content, Hash: shortHash(content), CreatedAt: t, Path: p.String(),
-					Tags: util.ExtractTags([]byte(content)).Inline,
-				}
+		if t, ok := parseShortHeading(head); ok {
+			id := stem + "-" + t.Format("150405")
+			seen[id]++
+			if n := seen[id]; n > 1 {
+				id += "-" + strconv.Itoa(n)
+			}
+			content := strings.TrimSpace(rest)
+			seg.ShortEntry = ShortEntry{
+				ID: id, Content: content, Hash: shortHash(content), CreatedAt: t, Path: p.String(),
+				Tags: util.ExtractTags([]byte(content)).Inline,
 			}
 		}
 		segs = append(segs, seg)

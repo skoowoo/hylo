@@ -1426,11 +1426,8 @@ func (g *Vault) ScanAndRegisterFull() (int, error) {
 			}
 		}
 
-		// Detect short note daily files by `kind: short` frontmatter under ShortDir.
-		if n.Kind == "" && strings.HasPrefix(slashRel, ShortDir+"/") {
-			if readErr == nil && util.IsShortNote(data) {
-				n.Kind = KindShort
-			}
+		if n.Kind == "" && isShortNoteFile(Path(slashRel), data) {
+			n.Kind = KindShort
 		}
 
 		if readErr == nil {
@@ -1644,6 +1641,9 @@ func fileNoteMeta(meta Note, p Path, data []byte, info os.FileInfo) Note {
 	meta.Name = p.Base()
 	meta.Size = info.Size()
 	meta.UpdatedAt = info.ModTime()
+	if meta.Kind == "" && isShortNoteFile(p, data) {
+		meta.Kind = KindShort
+	}
 	meta.Tags = util.ExtractTags(data).All()
 	meta.Preview = notePreviewFromSummary(util.GeneratePreview(data, 0))
 	return meta

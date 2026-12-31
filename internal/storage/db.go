@@ -11,7 +11,7 @@ import (
 	_ "modernc.org/sqlite" // pure-Go SQLite driver
 )
 
-const currentDBVersion = 26
+const currentDBVersion = 27
 
 // schema is the notes table DDL.
 //
@@ -197,6 +197,15 @@ var migrations = []struct {
 	}},
 	{26, "drop images.linked_notes (superseded by note_assets kind=image)", func(tx *sql.Tx) error {
 		return dropColumnIfPresent(tx, "images", "linked_notes")
+	}},
+	{27, "backfill kind=short for daily files under /_shorts", func(tx *sql.Tx) error {
+		_, err := tx.Exec(`
+			UPDATE notes
+			SET kind = ?, indexed = 0
+			WHERE dir = ? AND kind = ''
+			  AND name GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md'`,
+			string(KindShort), ShortDir)
+		return err
 	}},
 }
 
@@ -603,7 +612,7 @@ func dbScan_(rows *sql.Rows) ([]Note, error) {
 }
 
 // dbUpsert inserts or updates the metadata row for a note.
-// On conflict, title is only overwritten when the incoming
+// On conflict, kind and title are only overwritten when the incoming
 // value is non-empty, so plain content updates never clobber plugin-set metadata.
 func dbUpsert(db *sql.DB, n Note) error {
 	now := time.Now().UnixNano()
@@ -618,6 +627,7 @@ func dbUpsert(db *sql.DB, n Note) error {
 		    size        = excluded.size,
 		    updated_at  = excluded.updated_at,
 		    indexed     = CASE WHEN excluded.updated_at > notes.updated_at THEN 0 ELSE notes.indexed END,
+		    kind        = CASE WHEN excluded.kind != '' THEN excluded.kind ELSE notes.kind END,
 		    title       = CASE WHEN excluded.title != '' THEN excluded.title ELSE notes.title END,
 		    tags        = excluded.tags,
 		    preview     = excluded.preview`,

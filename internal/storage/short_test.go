@@ -1,7 +1,10 @@
 package storage
 
 import (
+	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -230,5 +233,163 @@ func TestShortTags(t *testing.T) {
 	}
 	if entries, _ := v.ListShortEntries(ShortListOptions{Tag: "day"}); len(entries) != 0 {
 		t.Errorf("front matter tag matched entries: %v", entries)
+	}
+}
+
+func TestParseLegacyShortHeadingsAndScanWithoutFrontmatter(t *testing.T) {
+	v := newTestVault(t)
+	shortsDir := filepath.Join(v.Root(), "_shorts")
+	if err := os.MkdirAll(shortsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	legacyH2 := "## Short Note: 2026-05-18 10:46:02\n\nlegacy h2 body\n\n***\n\n## Short Note: 2026-05-18 10:46:06\n\nsecond entry\n"
+	legacyH6 := "###### Short Note: 2026-05-23 14:54:03\n\nlegacy h6 without frontmatter\n"
+	standard := "---\nkind: short\ndate: 2026-12-30\n---\n\n###### Short Note: 2026-12-30 02:11:35\n\nmodern entry\n"
+
+	for name, body := range map[string]string{
+		"2026-05-18.md": legacyH2,
+		"2026-05-23.md": legacyH6,
+		"2026-12-30.md": standard,
+	} {
+		if err := os.WriteFile(filepath.Join(shortsDir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := v.ScanAndRegisterFull(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := v.ListShortEntries(ShortListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantIDs := []string{
+		"2026-12-30-021135",
+		"2026-05-23-145403",
+		"2026-05-18-104606",
+		"2026-05-18-104602",
+	}
+	var gotIDs []string
+	for _, e := range entries {
+		gotIDs = append(gotIDs, e.ID)
+	}
+	if !slices.Equal(gotIDs, wantIDs) {
+		t.Fatalf("entries = %v, want %v", gotIDs, wantIDs)
+	}
+}
+
+func TestDBUpsertBackfillsKindWithoutClobberingExisting(t *testing.T) {
+	v := newTestVault(t)
+	shortPath := Path("/_shorts/2026-12-30.md")
+	now := time.Now().UnixNano()
+	if _, err := v.db.Exec(
+		`INSERT INTO notes(dir, name, size, created_at, updated_at, indexed, kind) VALUES (?, ?, 0, ?, ?, 1, '')`,
+		shortPath.Dir(), shortPath.Base(), now, now,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.WriteNote(shortPath, []byte("---\nkind: short\n---\n\n###### Short Note: 2026-12-30 09:00:00\n\nhi\n"), ""); err != nil {
+		t.Fatal(err)
+	}
+	got, err := v.StatNote(shortPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Kind != KindShort {
+		t.Fatalf("short kind = %q, want %q", got.Kind, KindShort)
+	}
+
+	knowPath := Path("/_knowledge/topic.md")
+	if err := v.WriteNote(knowPath, []byte("v1"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.MarkNoteAsKnowledge(knowPath, "Topic", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.WriteNote(knowPath, []byte("v2"), ""); err != nil {
+		t.Fatal(err)
+	}
+	gotK, err := v.StatNote(knowPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotK.Kind != KindKnowledge {
+		t.Fatalf("knowledge kind clobbered to %q, want %q", gotK.Kind, KindKnowledge)
+	}
+}
+
+func TestMigration27BackfillsShortKind(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(vaultInternalPath(root), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	seed, err := sql.Open("sqlite", vaultDBPath(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seed.Exec(schema); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UnixNano()
+	rows := []struct {
+		dir, name, kind string
+		indexed         int
+	}{
+		{ShortDir, "2026-05-18.md", "", 1},
+		{ShortDir, "2026-12-30.md", string(KindShort), 1},
+		{ShortDir, "notes.md", "", 1},
+		{"/", "2026-05-18.md", "", 1},
+	}
+	for _, r := range rows {
+		if _, err := seed.Exec(
+			`INSERT INTO notes(dir, name, size, created_at, updated_at, indexed, kind) VALUES (?, ?, 10, ?, ?, ?, ?)`,
+			r.dir, r.name, now, now, r.indexed, r.kind,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := seed.Exec(`PRAGMA user_version = 26`); err != nil {
+		t.Fatal(err)
+	}
+	if err := seed.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	v, err := New(root)
+	if err != nil {
+		t.Fatalf("New after v26 seed: %v", err)
+	}
+	defer v.Close()
+
+	fixed, err := dbGet(v.db, Path("/_shorts/2026-05-18.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixed.Kind != KindShort || fixed.Indexed {
+		t.Fatalf("2026-05-18.md = {Kind:%q Indexed:%v}, want {Kind:%q Indexed:false}", fixed.Kind, fixed.Indexed, KindShort)
+	}
+
+	already, err := dbGet(v.db, Path("/_shorts/2026-12-30.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if already.Kind != KindShort || !already.Indexed {
+		t.Fatalf("2026-12-30.md = {Kind:%q Indexed:%v}, want untouched indexed=true", already.Kind, already.Indexed)
+	}
+
+	other, err := dbGet(v.db, Path("/_shorts/notes.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.Kind != "" {
+		t.Fatalf("non-daily file kind = %q, want empty", other.Kind)
+	}
+
+	rootDate, err := dbGet(v.db, Path("/2026-05-18.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rootDate.Kind != "" {
+		t.Fatalf("root date file kind = %q, want empty", rootDate.Kind)
 	}
 }
