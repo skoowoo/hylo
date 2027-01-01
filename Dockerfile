@@ -9,7 +9,7 @@ RUN go mod download
 COPY . .
 ARG VERSION=dev COMMIT=unknown BUILD_DATE=unknown
 ARG MODULE=github.com/hardhacker/hylo
-RUN CGO_ENABLED=1 go build -trimpath -buildvcs=false \
+RUN CGO_ENABLED=1 GOWORK=off go build -trimpath -buildvcs=false \
       -ldflags "-s -w -linkmode external -extldflags -static \
         -X $MODULE/internal/build.Version=$VERSION \
         -X $MODULE/internal/build.Commit=$COMMIT \

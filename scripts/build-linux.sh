@@ -19,6 +19,7 @@ docker run --rm --platform linux/amd64 \
   -v hylo-go-mod:/go/pkg/mod \
   -v hylo-go-build:/root/.cache/go-build \
   -e CGO_ENABLED=1 \
+  -e GOWORK=off \
   "$IMAGE" sh -c "
     set -eu
     apk add --no-cache g++ musl-dev git >/dev/null

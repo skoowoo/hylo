@@ -24,6 +24,9 @@ LDFLAGS := -s -w \
   -X $(MODULE)/internal/build.Commit=$(COMMIT) \
   -X $(MODULE)/internal/build.BuildDate=$(BUILD_DATE)
 
+# Packaged binaries resolve axle from go.mod, not the local workspace checkout.
+dist-all dist-cli-snapshot dist-cli-linux dist-docker dist-dmg: export GOWORK = off
+
 .PHONY: build test test-js icons editor desktop-ui dist-all dist-clean dist-cli-snapshot dist-cli-linux dist-docker dist-clip dist-dmg dist-notarize dist-checksum help
 
 ## build: compile the binary into ./bin/hylo
@@ -101,10 +104,12 @@ dist-dmg: dist-cli-snapshot
 	  env -u APPLE_ID -u APPLE_PASSWORD -u APPLE_TEAM_ID \
 	      -u APPLE_API_KEY -u APPLE_API_ISSUER -u APPLE_API_KEY_PATH \
 	      APPLE_SIGNING_IDENTITY="$$IDENTITY" \
-	      npm run build -- --bundles dmg --config src-tauri/tauri.dist.macos.json
+	      npm run build -- --bundles app --config src-tauri/tauri.dist.macos.json
+	@IDENTITY=$$(sh desktop-tauri/scripts/signing-identity.sh); \
+	  APPLE_SIGNING_IDENTITY="$$IDENTITY" bash desktop-tauri/scripts/make-dmg.sh
 	@VER=$$(node -p "require('./desktop-tauri/src-tauri/tauri.conf.json').version"); \
 	  DMG=$$(find desktop-tauri/src-tauri/target/release/bundle/dmg -name '*.dmg' | head -1); \
-	  test -n "$$DMG" || (echo "Error: Tauri DMG not found"; exit 1); \
+	  test -n "$$DMG" || (echo "Error: DMG not found"; exit 1); \
 	  cp "$$DMG" "dist/Hylo-$$VER.dmg"; \
 	  bash desktop-tauri/scripts/notarize-dmg.sh "dist/Hylo-$$VER.dmg"
 	@rm -rf desktop-tauri/bundled

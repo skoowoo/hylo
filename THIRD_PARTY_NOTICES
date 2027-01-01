@@ -4,6 +4,15 @@ Third-party notices
 Hylo includes material from the projects below, each under its own license.
 
 
+## create-dmg
+
+Source: https://github.com/create-dmg/create-dmg
+Used in: desktop-tauri/scripts/bundle_dmg.sh (from Tauri's macOS bundler)
+
+MIT License / Apache License 2.0
+
+
+
 ## Lucide icons
 
 Source: https://lucide.dev (https://github.com/lucide-icons/lucide)

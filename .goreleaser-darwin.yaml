@@ -1,6 +1,9 @@
 version: 2
 project_name: hylo
 
+env:
+  - GOWORK=off
+
 before:
   hooks:
     - go mod tidy
@@ -15,6 +18,7 @@ builds:
       - arm64
     env:
       - CGO_ENABLED=1
+      - GOWORK=off
     ldflags:
       - -s -w
       - -X github.com/hardhacker/hylo/internal/build.Version={{.Version}}
